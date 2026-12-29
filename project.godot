@@ -67,6 +67,7 @@ molhado={
 "type": "float",
 "value": 0.0
 }
+ruido_tex={"type": "sampler2D","value": "res://texturas/ruido.res"}
 nivel_agua={
 "type": "float",
 "value": -1.5

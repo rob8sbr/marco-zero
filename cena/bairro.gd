@@ -8,9 +8,10 @@ var carros := []
 var total_tri := 0
 var edificios := []      # {id, nome, ano, t, caixa}: o que se pode escolher com o clique
 var selos := Node3D.new()
+var obras := []
 const VERDE := ["#1f4d3a", "#6b1f22", "#1d3f66"]
 
-func peca(f: Callable, t := Transform3D.IDENTITY, de := 0.0, ate := 0.0, sombra := true) -> void: pecas.append([f, t, de, ate, sombra])
+func peca(f: Callable, t := Transform3D.IDENTITY, de := 0.0, ate := 0.0, sombra := 1) -> void: pecas.append([f, t, de, ate, sombra])
 
 func predio(classe, d: Dictionary, t: Transform3D, perto := 50.0) -> void: # versão completa de perto, simples de longe
 	var w: float = d.w if d.has("w") else d.larg + d.torre * 2.0; var p: float = d.d if d.has("d") else d.fundo + 8.0; var h: float; var nome: String
@@ -18,7 +19,7 @@ func predio(classe, d: Dictionary, t: Transform3D, perto := 50.0) -> void: # ver
 	elif classe == Igreja: h = d.h + 9.0; nome = "Igreja do largo"
 	else: h = 4.6 + d.pav * d.pe + 3.0; nome = ("Edifício de escritórios, %d andares" if "pele" in d.cols else "Edifício de %d andares") % (d.pav + 1)
 	edificios.append({id = "%s_%d_%d" % [nome.get_slice(" ", 0), roundi(t.origin.x * 10), roundi(t.origin.z * 10)], nome = nome, t = t, caixa = AABB(Vector3(-w / 2, 0, -p), Vector3(w, h, p + 0.6))})
-	peca(func(m): classe.constroi(m, d), t, 0.0, perto); var l := d.duplicate(true); l.longe = true; peca(func(m): classe.constroi(m, l), t, perto, 0.0)
+	peca(func(m): classe.constroi(m, d), t, 0.0, perto, 0); var l := d.duplicate(true); l.longe = true; peca(func(m): classe.constroi(m, l), t, perto, 0.0); var s := l.duplicate(true); s.sombra = true; peca(func(m): classe.constroi(m, s), t, 0.0, perto, 3)
 
 func fila(o: Vector3, giro: float, larg: float, media: float, sem: int, fixo := {}) -> void: # rua de casas coladas, da esquerda para a direita de quem olha
 	var n := maxi(1, roundi(larg / media)); var r := RandomNumberGenerator.new(); r.seed = sem; var ws := []; var soma := 0.0
@@ -104,9 +105,9 @@ func monta() -> void:
 	while not WorkerThreadPool.is_group_task_completed(g): andou.emit(0.05 + 0.55 * WorkerThreadPool.get_group_processed_element_count(g) / pecas.size(), "Desenhando as construções"); await get_tree().process_frame
 	WorkerThreadPool.wait_for_group_task_completion(g)
 	for i in pecas.size():
-		var p: Array = pecas[i]; var n := MeshInstance3D.new(); total_tri += M[i].triangulos(); n.mesh = M[i].pronta(Materiais.de); n.transform = p[1]; n.visibility_range_begin = p[2]; n.visibility_range_end = p[3]
+		var p: Array = pecas[i]; var n := MeshInstance3D.new(); total_tri += M[i].triangulos(); n.mesh = M[i].pronta(Materiais.de); n.transform = p[1]; n.cast_shadow = p[4]; n.visibility_range_begin = p[2]; n.visibility_range_end = p[3]
 		if p[2] > 0: n.visibility_range_begin_margin = 0.0
-		n.gi_mode = GeometryInstance3D.GI_MODE_STATIC; add_child(n); M[i] = null
+		n.gi_mode = GeometryInstance3D.GI_MODE_STATIC; add_child(n); obras.append(n); M[i] = null
 		if i % 6 == 0: andou.emit(0.6 + 0.15 * i / pecas.size(), "Assentando telhas e janelas"); await get_tree().process_frame
 	andou.emit(0.76, "Moldando o terreno e o rio"); await get_tree().process_frame; chao()
 	andou.emit(0.82, "Plantando as árvores"); await get_tree().process_frame; planta()
@@ -122,11 +123,11 @@ func planta() -> void:
 	var tipos := {}; var chaves := []
 	for v in verdes: for q in [1.0, 0.3]: var k := "%s/%d/%s" % [v[0], v[1], q]; if not tipos.has(k): tipos[k] = null; chaves.append([k, v[0], v[1], q])
 	var nomes := ["mangueira", "oiti", "ipe", "palmeira"]
-	for e in 4: for v in 2: chaves.append(["mata/%d" % (e * 2 + v), nomes[e], v + 5, 0.16])
+	for e in 4: for v in 2: chaves.append(["mata/%d" % (e * 2 + v), nomes[e], v + 5, 0.1])
 	var R := []; R.resize(chaves.size()); var g := WorkerThreadPool.add_group_task(func(i): var m := Malha.new(); Arvore.constroi(m, chaves[i][1], chaves[i][2] + 1, chaves[i][3]); R[i] = m, chaves.size()); WorkerThreadPool.wait_for_group_task_completion(g)
 	for i in chaves.size(): tipos[chaves[i][0]] = R[i].pronta(Materiais.de)
-	for v in verdes: for q in [[1.0, 0.0, 48.0], [0.3, 48.0, 0.0]]:
-		var n := MeshInstance3D.new(); n.mesh = tipos["%s/%d/%s" % [v[0], v[1], q[0]]]; n.transform = v[2]; n.visibility_range_begin = q[1]; n.visibility_range_end = q[2]; n.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; n.extra_cull_margin = 1.5; add_child(n)
+	for v in verdes: for q in [[1.0, 0.0, 34.0, 0], [0.3, 34.0, 0.0, 1], [0.3, 0.0, 34.0, 3]]:
+		var n := MeshInstance3D.new(); n.mesh = tipos["%s/%d/%s" % [v[0], v[1], q[0]]]; n.transform = v[2]; n.visibility_range_begin = q[1]; n.visibility_range_end = q[2]; n.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; n.extra_cull_margin = 1.5; n.cast_shadow = q[3]; add_child(n)
 	var D: Dictionary = Plantas.mata()[0]
 	for c in D:
 		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = tipos["mata/%d" % c.z]; var L: Array = D[c]; mm.instance_count = L.size()

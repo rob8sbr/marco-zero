@@ -51,7 +51,7 @@ static func constroi(m: Malha, d: Dictionary) -> void:
 	m.T = t0
 
 static func agua(m: Malha, o: Vector3, x: Vector3, s: Vector3, larg: float, d: Dictionary) -> void:
-	if d.get("longe", false): Casario.agua_longe(m, o, x, s, larg, d.conserva)
+	if d.get("longe", false): Casario.agua_longe(m, o, x, s, larg, d.conserva, d.has("sombra"))
 	else: Casario.agua(m, o, x, s, larg, d.semente, d.conserva)
 
 static func frontao(m: Malha, d: Dictionary, L: float, H: float, c: Color, cm: Color, T: String) -> void:

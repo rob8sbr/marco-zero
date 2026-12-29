@@ -51,9 +51,16 @@ func _process(dt: float) -> void:
 	if antes != [nublado, vento, molhado, chuva]: aplica()
 	var c := get_viewport().get_camera_3d(); if c == null: return
 	gotas.emitting = chuva > 0.3; gotas.amount_ratio = chuva; gotas.global_position = c.global_position + Vector3(0, 11, 0) - c.global_basis.z * 8.0
-	if reflete > 0.0: # espelha a câmera no nível da água
+	var ve := reflete > 0.0 and ve_rio(c); espelho.render_target_update_mode = SubViewport.UPDATE_ALWAYS if ve else SubViewport.UPDATE_DISABLED
+	if ve: # espelha a câmera no nível da água
 		var t := c.global_transform; var h := 2.0 * Relevo.AGUA; var f := -t.basis.z; var u := t.basis.y; var r := t.basis.x; var m := func(v: Vector3) -> Vector3: return Vector3(v.x, -v.y, v.z)
-		cam_e.global_transform = Transform3D(Basis(m.call(r), -m.call(u), -m.call(f)), Vector3(t.origin.x, h - t.origin.y, t.origin.z)); cam_e.fov = c.fov; cam_e.near = 0.1; cam_e.far = c.far
+		cam_e.global_transform = Transform3D(Basis(m.call(r), -m.call(u), -m.call(f)), Vector3(t.origin.x, h - t.origin.y, t.origin.z)); cam_e.fov = c.fov; cam_e.near = 0.1; cam_e.far = 420.0
+
+## O reflexo só é desenhado quando algum trecho do rio está na tela
+func ve_rio(c: Camera3D) -> bool:
+	for i in 33: for s in [-1.0, 0.0, 1.0]:
+		var x := (i - 16) * 11.0; if c.is_position_in_frustum(Vector3(x, Relevo.AGUA, Relevo.rio(x) + s * Relevo.MEIO)): return true
+	return false
 
 func tamanho(v: Vector2i) -> void: espelho.size = Vector2i(maxi(64, int(v.x * reflete)), maxi(64, int(v.y * reflete))) if reflete > 0 else Vector2i(64, 64)
 func liga_reflexo(f: float) -> void:

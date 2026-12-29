@@ -183,7 +183,7 @@ static func telhado(m: Malha, d: Dictionary, H: float) -> void:
 		m.tri("reboco_rustico", Vector3(s * w / 2, H, 0), Vector3(s * w / 2, H, -p), Vector3(s * w / 2, H + hc, -p / 2), Vector3(s, 0, 0), g)
 	var y0 := H - b * AGUA + 0.05; var lg: bool = d.get("longe", false)
 	if lg:
-		agua_longe(m, Vector3(-w / 2 - lado, y0, b), Vector3.RIGHT, Vector3(0, hc + b * AGUA, -p / 2 - b), w + 2 * lado, d.conserva); agua_longe(m, Vector3(w / 2 + lado, H - 0.6 * AGUA + 0.05, -p - 0.6), Vector3.LEFT, Vector3(0, hc + 0.6 * AGUA, p / 2 + 0.6), w + 2 * lado, d.conserva); return
+		agua_longe(m, Vector3(-w / 2 - lado, y0, b), Vector3.RIGHT, Vector3(0, hc + b * AGUA, -p / 2 - b), w + 2 * lado, d.conserva, d.has("sombra")); agua_longe(m, Vector3(w / 2 + lado, H - 0.6 * AGUA + 0.05, -p - 0.6), Vector3.LEFT, Vector3(0, hc + 0.6 * AGUA, p / 2 + 0.6), w + 2 * lado, d.conserva, d.has("sombra")); return
 	agua(m, Vector3(-w / 2 - lado, y0, b), Vector3.RIGHT, Vector3(0, hc + b * AGUA, -p / 2 - b), w + 2 * lado, d.semente, d.conserva)
 	agua(m, Vector3(w / 2 + lado, H - 0.6 * AGUA + 0.05, -p - 0.6), Vector3.LEFT, Vector3(0, hc + 0.6 * AGUA, p / 2 + 0.6), w + 2 * lado, d.semente + 1, d.conserva)
 	if b > 0: # forro do beiral
@@ -195,8 +195,8 @@ static func calha(m: Malha, o: Vector3, d: Vector3, R: float, c: Color) -> void:
 	var u := d.normalized(); var l := u.cross(Vector3.UP).normalized()
 	for i in 6: var a := PI * i / 6; var b := PI * (i + 1) / 6; var A := l * cos(a) * R + Vector3.UP * sin(a) * R; var B := l * cos(b) * R + Vector3.UP * sin(b) * R; m.quad("telha_solta", o + B, o + A, o + A + d, o + B + d, c)
 
-static func agua_longe(m: Malha, o: Vector3, x: Vector3, s: Vector3, larg: float, conserva: float) -> void:
-	var n := x.cross(s).normalized() * 0.07; m.quad("telha", o + n, o + x * larg + n, o + x * larg + s + n, o + s + n, Color(0.92, 0.84, 0.80, conserva)); m.quad("telha", o - n * 0.3, o + x * larg - n * 0.3, o + x * larg + n, o + n, Color(0.5, 0.42, 0.4, conserva))
+static func agua_longe(m: Malha, o: Vector3, x: Vector3, s: Vector3, larg: float, conserva: float, sombra := false) -> void:
+	var n := x.cross(s).normalized() * (0.07 if not sombra else -0.06); m.quad("telha", o + n, o + x * larg + n, o + x * larg + s + n, o + s + n, Color(0.92, 0.84, 0.80, conserva)); m.quad("telha", o - n * 0.3, o + x * larg - n * 0.3, o + x * larg + n, o + n, Color(0.5, 0.42, 0.4, conserva))
 
 ## Água de telhas de verdade: capa e canal, fiada por fiada. o = canto do beiral, x ao longo dele, s até a cumeeira
 static func agua(m: Malha, o: Vector3, x: Vector3, s: Vector3, larg: float, sem: int, conserva: float) -> void:
