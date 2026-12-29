@@ -1,0 +1,62 @@
+extends Node3D
+## Estúdio de fotos: ergue uma peça e grava a imagem. Uso: godot --path . res://cena/estudio.tscn -- <cena> <arquivo.png>
+var cam := Camera3D.new(); var sol := DirectionalLight3D.new(); var env := Environment.new(); var ceu := ShaderMaterial.new()
+
+func _ready() -> void:
+	var a := OS.get_cmdline_user_args(); var q: String = a[0]
+	ceu.shader = load("res://shaders/ceu.gdshader"); var sk := Sky.new(); sk.sky_material = ceu; env.background_mode = Environment.BG_SKY; env.sky = sk; env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.ambient_light_energy = 0.85
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.tonemap_exposure = 0.95; env.ssao_enabled = true; env.ssao_radius = 0.8; env.glow_enabled = true; env.glow_intensity = 0.3; env.adjustment_enabled = true; env.adjustment_contrast = 1.12; env.adjustment_saturation = 1.08; get_viewport().use_taa = true
+	var we := WorldEnvironment.new(); we.environment = env; add_child(we); sol.shadow_enabled = true; sol.light_energy = 1.9; sol.light_color = Color(1, .93, .82); sol.light_angular_distance = 0.3; sol.directional_shadow_max_distance = 90; add_child(sol); add_child(cam); cam.current = true
+	luz(Vector3(-0.55, 0.62, 0.55))
+	call(q)
+	for k in 18: await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(a[1]); get_tree().quit()
+
+func luz(d: Vector3) -> void: sol.look_at_from_position(d.normalized() * 10, Vector3.ZERO); ceu.set_shader_parameter("sol_dir", d.normalized())
+func olha(de: Vector3, para: Vector3, fov: float) -> void: cam.fov = fov; cam.look_at_from_position(de, para)
+func poe(m: Malha) -> MeshInstance3D: var i := MeshInstance3D.new(); i.mesh = m.pronta(Materiais.de); add_child(i); print("triângulos: ", m.triangulos()); return i
+
+func rua(x: float, antiga: bool, cal := 2.2) -> void:
+	var m := Malha.new(); m.quad("paralelo" if antiga else "asfalto", Vector3(-x, -0.15, cal + 40), Vector3(x, -0.15, cal + 40), Vector3(x, -0.15, cal), Vector3(-x, -0.15, cal)); m.quad("cais" if antiga else "calcada", Vector3(-x, 0, cal), Vector3(x, 0, cal), Vector3(x, 0, -30), Vector3(-x, 0, -30)); m.caixa("cantaria" if antiga else "concreto", Vector3(0, -0.15, cal + 0.09), Vector3(2 * x, 0.17, 0.2), Color("#cfc8bb")); poe(m)
+
+func sobrado() -> void:
+	rua(60, true); var m := Malha.new(); var x := -10.0
+	for q in [[2, {w = 8.6, n = 4, pav = 2, parede = "reboco", cor = Color("#8fb3c9"), esq = Color("#1d3f66"), mold = Color("#f5f0e4"), topo = "platibanda", sacada = "nenhuma", conserva = 0.9, arco = 0.0}], [21, {w = 9.6, n = 4, pav = 2, parede = "reboco", cor = Color("#e6bd62"), esq = Color("#1f4d3a"), mold = Color("#f5f0e4"), arco = 0.18, sacada = "corrida", topo = "beiral", base = "pedra", conserva = 0.66, folhas = true, lampiao = true, vasos = true, portao = 1, loja = false}], [5, {w = 7.2, n = 3, pav = 1, parede = "reboco_rustico", cor = Color("#f1e8d4"), esq = Color("#6b1f22"), conserva = 0.5, topo = "beiral", folhas = true}]]:
+		var d := Casario.receita(q[0], q[1]); m.T = Transform3D(Basis(), Vector3(x + d.w / 2, 0, 0)); Casario.constroi(m, d); x += d.w
+	poe(m); olha(Vector3(-5.4, 1.75, 13.6), Vector3(3.2, 3.9, 0), 46)
+
+func detalhe() -> void: sobrado(); olha(Vector3(0.2, 5.3, 4.6), Vector3(3.6, 5.1, 0), 50)
+
+func fileira() -> void:
+	rua(80, true); var m := Malha.new(); var x := -33.0; var L := Casario.rua(40, 66.0)
+	for d in L: m.T = Transform3D(Basis(), Vector3(x + d.w / 2, 0, 0)); Casario.constroi(m, d); x += d.w
+	print("casas: ", L.size()); poe(m); olha(Vector3(-9, 7, 37), Vector3(1.5, 4.6, 0), 50)
+
+func predio() -> void:
+	rua(90, false, 6.0); var m := Malha.new(); Predio.constroi(m, Predio.receita(3, {pav = 12, cols = PackedStringArray(["varanda", "varanda", "cego", "janela", "varanda"]) as Array, rev = "parede", cor = Color("#f1ede4"), rev2 = "madeira", cor2 = Color(1.5, 1.3, 1.1), guarda = "vidro", terreo = "saguao", desalinho = false, topo = "pergola", caixilho = Color("#26292c"), planta = 0.7, prof = 1.7})); poe(m)
+	for q in [["oiti", -14.5, 3.6, 2], ["oiti", 14.5, 3.6, 5], ["ipe", 23, 3.2, 8]]: arv(q[0], Vector3(q[1], 0, q[2]), q[3])
+	olha(Vector3(-23, 6.5, 40), Vector3(1, 20.5, 0), 55)
+
+func predios() -> void:
+	rua(160, false, 9.0); var L := Predio.rua(30, 7); var tot := 0.0; var m := Malha.new()
+	for d in L: tot += d.w + (11.0 if d.forma == "podio" else 4.5)
+	var x := -tot / 2
+	for d in L:
+		var g: float = 5.5 if d.forma == "podio" else 2.25; x += g; m.T = Transform3D(Basis(), Vector3(x + d.w / 2, 0, 0)); Predio.constroi(m, d); x += d.w + g
+	poe(m)
+	for k in 11: arv("oiti" if k % 3 else "ipe", Vector3(-68 + k * 13.6, 0, 7.4), k)
+	olha(Vector3(-34, 17, 98), Vector3(1, 21, 0), 47)
+
+func tabela() -> void:
+	luz(Vector3(-0.62, 0.42, 0.62)); var K := ["palha", "taipa", "zinco", "zinco_velho", "bloco", "bloco_concreto", "pastilha", "tabua_pintada", "cantaria", "pedra_cinza", "travertino", "marmore", "granito", "granilite", "porcelanato", "ardosia", "metal", "musgo", "vidro_antigo", "vidro_alto"]
+	var C := {"palha": Color("#ffe9b4") * 1.7, "pastilha": Color("#8fb8c4"), "tabua_pintada": Color("#9cc0a8"), "bloco_concreto": Color("#f2f1ec") * 1.25}
+	for k in K.size():
+		var m := Malha.new(); var c: Color = C.get(K[k], Color(1, 1, 1)); c.a = 1.0; m.caixa(K[k], Vector3(0, -1.25, 0), Vector3(2.5, 2.5, 0.25), c if not K[k].begins_with("vidro") else Color(0.4, 0, 0.3)); var i := poe(m); i.position = Vector3((k % 5 - 2) * 2.85, 8.0 + 1.25 - (k / 5) * 3.6, 0); i.rotation_degrees.x = -24
+	var f := Malha.new(); f.pano("parede", -40, -20, 40, 40, -1.7, Color("#a9a196")); poe(f); olha(Vector3(0, 3.75, 25.5), Vector3(0, 3.75, 0), 32.5)
+
+func arv(e: String, p: Vector3, s: int) -> void: var m := Malha.new(); m.T = Transform3D(Basis(Vector3.UP, s * 1.3), Vector3.ZERO); Arvore.constroi(m, e, s); poe(m).position = p
+
+func arvores() -> void:
+	RenderingServer.global_shader_parameter_set("vento_forca", 0.4); var m := Malha.new(); m.quad("grama", Vector3(-90, 0, 90), Vector3(90, 0, 90), Vector3(90, 0, -90), Vector3(-90, 0, -90), Color(0.8, 0.85, 0.75)); poe(m)
+	arv("mangueira", Vector3(-11.5, 0, 0), 1); arv("ipe", Vector3(-1.6, 0, 1), 4); arv("oiti", Vector3(6.6, 0, 1.5), 2); arv("palmeira", Vector3(13.5, 0, 0), 3); olha(Vector3(0.8, 2.6, 27), Vector3(0.8, 6.2, 0), 44)

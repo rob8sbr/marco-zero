@@ -1,0 +1,10 @@
+# Marco Zero: notas para o Claude
+
+- Projeto independente. O repositório `cidade-viva-3d` serve só para consulta: nunca altere nada nele. Nenhuma decisão de um projeto vale para o outro.
+- Plano: https://claude.ai/artifact/UXWPFzrG9vCx5BipdhbmyV (seis etapas; cada uma só começa se a anterior for aprovada no PC com RTX 3080 e no Mac M5).
+- João aprova prévias antes de cada construção nova. Decisões dele ficam em `docs/decisoes.md`.
+- Prédio nunca é modelo fixo: é receita com sorteio (`receita()` e `constroi()`), e vizinhos não se repetem (`rua()`).
+- Construção nova entra em `dados/cobertura.py`; antes de commitar, rode `python3 testes/cobertura.py`.
+- Cor de vértice vai de 0 a 1; para clarear além da foto, use `clara` em `materiais.gd`.
+- Texturas entram sem compressão no desenvolvimento (`importer_defaults` em `project.godot`). Para gerar o jogo, é preciso ligar a compressão, que é lenta.
+- Textos em português do Brasil.
