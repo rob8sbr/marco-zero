@@ -12,3 +12,4 @@
 ## Medições
 - 29/12/2026, Mac M2, janela 2940 x 1846, Média, escala 0,66: 18 quadros por segundo em média (bairro 14, largo 20, praça 19, prédios 19, rio 18, margem 18), 11 nos piores momentos.
 - Depois dessa medição, os triângulos por quadro caíram de cerca de 23 milhões para menos de 4 milhões: árvores com três níveis de detalhe, sombras projetadas por versões simples, reflexo só com o rio na tela e ruído lido de textura. Falta medir de novo.
+- 29/12/2026, Mac M2, janela 3840 x 2160, Média, escala 0,50, versão mais leve: 34 em média (bairro 26, largo 42, praça 38, prédios 39, rio 30, margem 29), 25 nos piores momentos. Na vista do bairro: tudo 25, sem reflexo 37, sem sombras 32, sem capim 25, sem oclusão 27, metade dos pontos 32, sem construções 27. Próximo corte: reflexo (cerca de 13 ms de 40), depois sombras (cerca de 9 ms).
