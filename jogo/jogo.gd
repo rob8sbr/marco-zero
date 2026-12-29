@@ -1,0 +1,311 @@
+extends Node3D
+## Marco Zero: a partida. Junta as regras (programa ao lado), o mundo e o painel.
+const NIVEIS := ["Baixa", "Média", "Alta", "Máxima"]
+const VERSAO := "0.2"
+var regras := Regras.new(); var mapa := Mapa.new(); var cid := Cidade.new(); var amb: Ambiente; var cam: CameraLivre; var ui := Painel.new()
+var vel := 0; var vel_antes := 1; var tempo := 0.0; var espera_passo := false; var sem := 2500.0; var fundada := false; var nome := ""; var ferr := "ver"; var tem_linha := false; var zsub := ""; var ancora := -1; var ini_arr := -1; var ponto := -1; var risca_n := 0; var risca_ult := []; var risca_espera := false; var pini := Vector2.ZERO; var arrasta := false; var esc_i := -1; var em_jogo := false; var qual := 1; var passa := false; var salva_como := ""; var depois := Callable(); var ultimo_auto := 0; var estilos := {}; var menu: Control; var carga_t := ""; var escolha := {}; var medindo := false; var over := ""; var bot_q := []; var rel: Label; var regua: HSlider; var teste := false; var ultimo := {}; var suja_capa := false; var pan := Vector2.ZERO; var pan_on := false; var dir_salvos := "user://salvos"; var vivo := true; var base_sombra := 130.0
+
+func _ready() -> void:
+	get_tree().auto_accept_quit = false; DirAccess.make_dir_recursive_absolute(dir_salvos); amb = Ambiente.new(); amb.simples = true; add_child(amb); amb.env.fog_density = 0.0002; cam = CameraLivre.new(); cam.no_mapa = true; add_child(cam); cam.far = 5200.0; cam.near = 0.2; cam.current = true; cam.livre = false; add_child(mapa); add_child(cid); cid.mapa = mapa; add_child(ui); add_child(regras); sol()
+	ui.tocou.connect(_tocou); ui.pediu.connect(_pediu); cam.clicou.connect(_clicou); cam.cancelou.connect(cancela); regras.chegou.connect(_chegou); var placa := RenderingServer.get_video_adapter_name(); qual = 1 if placa.containsn("apple") or placa.containsn("intel") else (0 if placa.containsn("llvmpipe") else 2); le_opcoes(); monta_vista(); qualidade(qual); get_window().size_changed.connect(func(): qualidade(qual))
+	get_viewport().disable_3d = true; tela_menu()
+	if not regras.abre(): ui.pergunta("O jogo não encontrou as regras", regras.erro, [["Sair", func(): get_tree().quit()]])
+	var a := OS.get_cmdline_user_args(); if a.size() and a[0] == "jogo": teste = true; roteiro(a.slice(1))
+
+func sol() -> void: # sombra leve e aproximada, por decisão do João
+	var s := amb.sol; s.light_specular = 0.3; s.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; s.directional_shadow_split_1 = 0.28; s.shadow_blur = 2.2; s.light_angular_distance = 0.0; s.directional_shadow_blend_splits = false; s.shadow_normal_bias = 2.0; s.shadow_bias = 0.12
+
+# ---------------------------------------------------------------- respostas das regras
+func manda(m: Dictionary) -> void: regras.manda(m)
+func _chegou(m: Dictionary) -> void:
+	match m.t:
+		"pronto": manda({"c": "estilos"})
+		"estilos": estilos = m
+		"mundo": _mundo(m)
+		"estado": _estado(m)
+		"painel": ui.mostra_lado(m)
+		"bandeja": ferr = m.f; tem_linha = m.linha > 0; zsub = m.sub; cam.ferramenta = ferr != "ver" and ferr != "expl"; ancora = -1; ini_arr = -1; m.dica = "" if ferr == "ver" and fundada else m.dica; ui.bandeja(m); _previa([]); mapa.mostra_zona = ferr == "zona"; suja_capa = true
+		"risca":
+			risca_espera = false
+			if int(m.n) == risca_n: _previa(m.ok, Color("#ff5a3c") if m.e or ferr == "dest" else (Mapa.COR_Z.get(int(zsub), Color("#7ec4ff")) if ferr == "zona" and zsub.is_valid_int() else Color("#ffd873"))); if m.m != "": ui.pista(m.m, m.e > 0)
+		"ficha":
+			esc_i = int(m.i); if m.it.is_empty(): esc_i = -1
+			ui.mostra_ficha(m); _marca()
+		"confirma": ui.pergunta("Destruir?", m.m, [["Destruir", func(): ui.fecha_janela(); manda({"c": "solta", "a": m.a, "b": m.b, "sim": 1})], ["Cancelar", func(): ui.fecha_janela(); _previa([])]])
+		"aviso": ui.diz(m.m)
+		"erro": ui.diz(m.m, 7.0); risca_espera = false; espera_passo = false; if teste: print("erro: ", m.m)
+		"vai": vai(int(m.i))
+		"salvo": _salvo(m.s)
+
+func _mundo(m: Dictionary) -> void:
+	em_jogo = false; fundada = false; ultimo = {}; esc_i = -1; cid.limpa(); mapa.cria(m); cid.aldeias(m.ald, Marshalls.base64_to_raw(m.al)); ui.fecha_janela(); ui.fecha_aba(); ui.ficha.visible = false
+func _estado(m: Dictionary) -> void:
+	espera_passo = false; ultimo = m; sem = m.sem; nome = m.nome; if m.has("zone"): mapa.zona = Marshalls.base64_to_raw(m.zone); suja_capa = true
+	var tr := Time.get_ticks_usec(); cid.recebe(m); pior_rec = maxf(pior_rec, (Time.get_ticks_usec() - tr) / 1000.0)
+	if m.has("sab"): mapa.sab = cid.sab; suja_capa = true
+	if m.has("vias") or m.has("B"): _marca()
+	ui.estado(m); var nova: bool = m.fund and not fundada; fundada = bool(m.fund)
+	if not em_jogo: _entra(m)
+	elif nova: ui.no_jogo.visible = true; vai(int(m.cen), 95.0); velocidade(1); manda({"c": "pega", "f": "ver"}); ui.ficha.visible = false; ui.diz("%s nasceu. Marque zonas de moradia e de lavoura perto das ruas para receber gente." % nome, 9.0)
+	for l in m.get("log", []): if not m.has("tudo") and fundada: ui.diz(l.txt if l.has("txt") else str(l), 5.0); break
+	if m.has("jan"): _pausa_por_janela(); ui.janela(m.jan)
+	elif ui.ult_jan != "própria" and ui.jan.visible:
+		ui.janela({}); if vel == 0 and vel_antes and fundada: velocidade(vel_antes)
+	if m.over != "" and over == "": over = m.over; velocidade(0); ui.pergunta("Fim de %s" % nome, m.over, [["Menu", func(): over = ""; tela_menu()]])
+	if ui.aba != "" and Time.get_ticks_msec() - t_lado > 1500: t_lado = Time.get_ticks_msec(); manda({"c": "painel", "g": ui.aba})
+	if fundada and int(m.ano) - ultimo_auto >= 5: ultimo_auto = int(m.ano); salva_como = "Automático"; manda({"c": "salvar"})
+var t_lado := 0; var pior_rec := 0.0
+func _pausa_por_janela() -> void: if vel: vel_antes = vel; velocidade(0, false)
+
+func _entra(m: Dictionary) -> void:
+	em_jogo = true; over = ""; ultimo_auto = int(m.ano); fundada = bool(m.fund); amb.aplica(); cam.livre = true; vai(int(m.cen) if m.fund else int(m.get("onde", m.cen)), 95.0 if m.fund else 150.0, true); ui.no_jogo.visible = true; velocidade(0); manda({"c": "pega", "f": "ver"}); cid.olho = cam.alvo
+	for k in 3: await get_tree().process_frame
+	var t0 := Time.get_ticks_msec(); while cid.trabalhando() and Time.get_ticks_msec() - t0 < 25000: await get_tree().process_frame
+	get_viewport().disable_3d = false; await get_tree().process_frame; fecha_menu()
+	if m.fund: vel_antes = 1; ui.diz("%s, %d. Escolha a velocidade no alto da tela para o tempo andar." % [nome, m.ano], 6.0)
+	else: manda({"c": "avalia", "i": int(m.get("onde", m.cen))})
+
+func vai(i: int, d := 0.0, ja := false) -> void:
+	if i < 0: return
+	cam.alvo = Mapa.meio(i) + Vector3(0, 1.5, 0); if d > 0: cam.dist = d; cam.inclina = 0.55; cam.fov = 45.0
+	if ja: cam._a = cam.alvo; cam._d = cam.dist; cam._i = cam.inclina; cam._g = cam.giro
+
+# ---------------------------------------------------------------- tempo
+func velocidade(v: int, guarda := true) -> void:
+	vel = v; if guarda: vel_antes = v
+	ui.velocidade(v)
+func _process(dt: float) -> void:
+	if not em_jogo: return
+	cid.olho = cam.global_position.lerp(cam.alvo, 0.35); cid.move(dt)
+	if vel and fundada and not espera_passo and not medindo:
+		tempo += dt * 1000.0 * vel
+		if tempo >= sem: var n := mini(int(tempo / sem), 4); tempo = minf(tempo - n * sem, sem); espera_passo = true; manda({"c": "passo", "n": n})
+	amb.sol.directional_shadow_max_distance = clampf(cam._d * 2.4, base_sombra, 900.0)
+	if suja_capa: suja_capa = false; mapa.pinta()
+	if passa: amb.hora = fmod(amb.hora + dt * 0.05, 24.0); amb.aplica(); regua.set_value_no_signal(amb.hora); hora_txt()
+	_risca(); if ui.fps and Engine.get_process_frames() % 20 == 0: ui.fps.text = "%d quadros por segundo" % Engine.get_frames_per_second()
+
+# ---------------------------------------------------------------- mapa: toque, arrasto e prévia
+func quadra(p: Vector2) -> int: var o := cam.project_ray_origin(p); var d := cam.project_ray_normal(p); var h := mapa.raio(o, d); return Mapa.quadra(h) if h != Vector3.INF else -1
+func _clicou(p: Vector2) -> void:
+	if not em_jogo or ferr not in ["ver", "expl"]: return
+	var i := cid.acha(cam.project_ray_origin(p), cam.project_ray_normal(p)); if i < 0: i = quadra(p)
+	if i < 0: return
+	if not fundada: esc_i = i; manda({"c": "avalia", "i": i})
+	else: manda({"c": "clica", "i": i})
+func _unhandled_input(e: InputEvent) -> void:
+	if not em_jogo or not cam.ferramenta: return
+	if e is InputEventMouseMotion:
+		if pan_on: cam.arrasta(-e.relative.x, -e.relative.y); return
+		if ini_arr >= 0 and e.position.distance_to(pini) > 8.0: arrasta = true
+		ponto = quadra(e.position)
+	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		var i := quadra(e.position); ponto = i
+		if e.pressed: ui.encolhe(zsub != ""); pini = e.position; arrasta = false; ini_arr = i; return
+		if ini_arr < 0 or i < 0: ini_arr = -1; return
+		var a := ini_arr; ini_arr = -1
+		if not tem_linha:
+			if not arrasta: manda({"c": "solta", "a": i, "b": i}); _previa([])
+		elif ferr == "via" and not arrasta:
+			if ancora < 0: ancora = i; ui.pista("Agora clique onde a via termina. Botão direito cancela.")
+			else: manda({"c": "solta", "a": ancora, "b": i}); ancora = -1; _previa([])
+		else: manda({"c": "solta", "a": a, "b": i}); _previa([])
+func _risca() -> void: # pede a prévia do que está sob o cursor, uma de cada vez
+	if not cam.ferramenta or ponto < 0 or risca_espera: return
+	var a := ini_arr if ini_arr >= 0 and arrasta and tem_linha else (ancora if ancora >= 0 else ponto); var q := [a, ponto, zsub, ferr]
+	if q == risca_ult: return
+	risca_ult = q; if ferr == "obra" and zsub == "": return
+	risca_n += 1; risca_espera = true; manda({"c": "risca", "a": a, "b": ponto, "n": risca_n})
+func _previa(l: Array, c := Color.WHITE) -> void:
+	mapa.previa = {}; for i in l: mapa.previa[int(i)] = 1
+	mapa.previa_cor = c; suja_capa = true; if l.is_empty(): risca_ult = []
+func _marca() -> void: # quadras do que foi escolhido
+	if ferr not in ["ver", "expl"]: return
+	mapa.previa = {}; if esc_i >= 0 and ui.ficha.visible: var b: Dictionary = cid.pred.get(cid.ocupa.get(esc_i, -1), {}); mapa.previa_cor = Color("#ffc85a"); for j in b.get("c", [esc_i]): mapa.previa[int(j)] = 1
+	suja_capa = true
+func cancela() -> void:
+	if not em_jogo or not fundada: return
+	if ancora >= 0: ancora = -1; _previa([]); return
+	if ferr != "ver": manda({"c": "pega", "f": "ver"})
+	ui.ficha.visible = false; esc_i = -1; _marca()
+
+func _unhandled_key_input(e: InputEvent) -> void:
+	if not e.pressed or e.echo: return
+	match e.keycode:
+		KEY_F11: get_window().mode = Window.MODE_WINDOWED if get_window().mode != Window.MODE_WINDOWED else Window.MODE_FULLSCREEN
+		KEY_ESCAPE:
+			if em_jogo and (ferr != "ver" or ui.ficha.visible): cancela()
+			elif em_jogo: menu_jogo()
+		KEY_SPACE: if em_jogo and fundada and not ui.jan.visible: velocidade(0 if vel else maxi(1, vel_ant))
+		KEY_H: if em_jogo: ui.no_jogo.visible = not ui.no_jogo.visible; cid.selos.visible = ui.no_jogo.visible
+		KEY_1, KEY_2, KEY_3: if em_jogo and fundada and not ui.jan.visible: velocidade([1, 3, 8][e.keycode - KEY_1])
+var vel_ant := 1
+
+# ---------------------------------------------------------------- toques no painel
+func _tocou(onde: String, ds: Dictionary) -> void:
+	match onde:
+		"lado": manda({"c": "lado", "ds": ds})
+		"bandeja": ui.curta = ds.has("s") or ds.has("n2"); manda({"c": "bandeja", "ds": ds})
+		"ficha": manda({"c": "toca", "i": esc_i, "ds": ds})
+		"janela": ui.ult_jan = ""; manda({"c": "escolhe", "ds": ds})
+func _pediu(o: String, v: Variant) -> void:
+	match o:
+		"vel": if fundada: vel_ant = vel if vel else vel_ant; velocidade(v)
+		"ferr":
+			if fundada: ui.curta = false; manda({"c": "pega", "f": v})
+			else: ui.diz("Primeiro, escolha onde fincar o marco zero.")
+		"aba": manda({"c": "painel", "g": v})
+		"armazem": manda({"c": "mostra", "v": "armazem"})
+		"historico": manda({"c": "historico", "id": v})
+		"fecha_ficha": ui.ficha.visible = false; esc_i = -1; _marca()
+		"fecha_janela": manda({"c": "fecha"})
+		"vista": ui.vista.visible = not ui.vista.visible; ui.ficha.visible = false
+		"menu": menu_jogo()
+
+func menu_jogo() -> void:
+	var v := vel; velocidade(0); var volta := func(): ui.fecha_janela(); velocidade(v)
+	ui.pergunta("Menu", "%s, %s." % [nome, ui.data.text], [["Continuar", volta], ["Salvar", func(): ui.fecha_janela(); velocidade(v); salva(nome)], ["Livro da cidade", func(): ui.fecha_janela(); velocidade(v); manda({"c": "mostra", "v": "livro"})], ["Tela inicial", func(): ui.fecha_janela(); guarda_e(tela_menu)], ["Sair do jogo", func(): ui.fecha_janela(); guarda_e(func(): get_tree().quit())]])
+func salva(n: String) -> void: salva_como = n; depois = _salvou; manda({"c": "salvar"})
+func _salvou() -> void: ui.diz("Partida salva.")
+func guarda_e(f: Callable) -> void:
+	if fundada and em_jogo: salva_como = "Automático"; depois = f; manda({"c": "salvar"})
+	else: f.call()
+func _notification(w: int) -> void: if w == NOTIFICATION_WM_CLOSE_REQUEST and vivo: vivo = false; get_tree().create_timer(4.0).timeout.connect(func(): get_tree().quit()); guarda_e(func(): get_tree().quit())
+func _salvo(s: String) -> void:
+	var f := FileAccess.open(dir_salvos.path_join(salva_como.validate_filename() + ".json"), FileAccess.WRITE)
+	if f: f.store_string(JSON.stringify({"nome": nome, "ano": ultimo.get("ano", 0), "pop": ultimo.get("pop", 0), "q": Time.get_datetime_string_from_system(), "s": s})); f.close()
+	else: ui.diz("Não consegui salvar a partida.")
+	if depois.is_valid(): var d := depois; depois = Callable(); d.call()
+
+# ---------------------------------------------------------------- tela inicial
+func salvos() -> Array:
+	var o := []; for a in DirAccess.get_files_at(dir_salvos): var m: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir_salvos.path_join(a))); if m is Dictionary and m.has("s"): m["arq"] = a; o.append(m)
+	o.sort_custom(func(a, b): return a.q > b.q); return o
+func fecha_menu() -> void: if menu: menu.queue_free(); menu = null
+func folha() -> VBoxContainer:
+	fecha_menu(); menu = ColorRect.new(); menu.color = Color("#11171c"); menu.set_anchors_preset(Control.PRESET_FULL_RECT); ui.raiz.add_child(menu); ui.raiz.move_child(menu, 1); var c := CenterContainer.new(); c.set_anchors_preset(Control.PRESET_FULL_RECT); menu.add_child(c); var v := Painel.coluna(12); c.add_child(v); return v
+func tela_menu() -> void:
+	em_jogo = false; velocidade(0); ui.diz("", 0.0); ui.no_jogo.visible = false; ui.vista.visible = false; get_viewport().disable_3d = true; cam.livre = false; var v := folha(); v.custom_minimum_size.x = 380; var t := Painel.rot("Marco Zero", 60); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(t); var s := salvos()
+	var L := []
+	if s.size(): L.append(["Continuar: %s, %d" % [s[0].nome, s[0].ano], func(): abre(s[0])])
+	L.append(["Nova cidade", tela_nova])
+	if s.size(): L.append(["Abrir outra partida", func(): tela_abrir(s)])
+	L.append(["Bairro de teste", func(): guarda_e(func(): get_tree().change_scene_to_file("res://principal.tscn"))]); L.append(["Sair", func(): get_tree().quit()])
+	for q in L: var b := Painel.bot(q[0], q[1], "#7a5a22" if q == L[0] else "#2a363e"); b.custom_minimum_size.y = 46; b.add_theme_font_size_override("font_size", 18); v.add_child(b)
+	var r := Painel.rot("Versão %s, primeira partida jogável" % VERSAO, 13, Painel.MEIO); r.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(r)
+func tela_abrir(s: Array) -> void:
+	var v := folha(); v.custom_minimum_size.x = 520; v.add_child(Painel.rot("Abrir partida", 34))
+	for m in s.slice(0, 9): var b := Painel.bot("%s, %d, %s moradores%s" % [m.nome, m.ano, ui.mil(m.pop), "   (automático)" if m.arq.begins_with("Autom") else ""], func(): abre(m)); b.custom_minimum_size.y = 42; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; v.add_child(b)
+	v.add_child(Painel.bot("Voltar", tela_menu))
+func carregando(t: String) -> void: var v := folha(); v.add_child(Painel.rot(t, 26)); await get_tree().process_frame; await get_tree().process_frame
+func abre(m: Dictionary) -> void: await carregando("Abrindo %s" % m.nome); manda({"c": "abrir", "s": m.s})
+func _escolhe(k: String, q: Array, B: Array, d: Label, campo: LineEdit) -> void:
+	escolha[k] = q[0]; d.text = q[2]; for z in B: z[1].set_pressed_no_signal(z[0] == q[0])
+	if k == "estilo" and campo.text in estilos.nomes.values(): campo.text = estilos.nomes[q[0]]
+func tela_nova() -> void:
+	if estilos.is_empty(): ui.diz("As regras ainda estão abrindo. Tente de novo em um instante."); return
+	var v := folha(); v.custom_minimum_size.x = 900; v.add_child(Painel.rot("Nova cidade", 34)); escolha = {"estilo": "baia", "ini": 1750, "dif": 1, "rit": 0}; var campo := LineEdit.new(); campo.text = estilos.nomes["baia"]; campo.add_theme_font_size_override("font_size", 18); campo.custom_minimum_size.y = 42; campo.max_length = 40; v.add_child(Painel.rot("Nome", 15, Painel.MEIO)); v.add_child(campo)
+	var grupo := func(tit: String, k: String, l: Array): # l = [[valor, nome, explicação], ...]
+		v.add_child(Painel.rot(tit, 15, Painel.MEIO)); var f := Painel.fluxo(); v.add_child(f); var d := Painel.rot("", 14, Painel.MEIO); v.add_child(d); var B := []
+		for q in l: var b := Painel.bot(q[1], Callable()); b.toggle_mode = true; b.pressed.connect(func(): _escolhe(k, q, B, d, campo)); f.add_child(b); B.append([q[0], b]); if escolha[k] == q[0]: b.button_pressed = true; d.text = q[2]
+	grupo.call("Terreno", "estilo", estilos.l.map(func(q): return [q.k, q.n, q.d])); grupo.call("Começo", "ini", [[1500, "1500", "A colônia: feitorias, pau-brasil, açúcar e povos de fora."], [1750, "1750", "A vila: trinta colonos e um marco."]])
+	var i := [-1]; grupo.call("Dificuldade", "dif", estilos.dif.map(func(q): i[0] += 1; return [i[0], q.n, q.d])); var j := [-1]; grupo.call("Ritmo", "rit", estilos.rit.map(func(q): j[0] += 1; return [j[0], q.n, q.d]))
+	var l := Painel.linha(8); v.add_child(l); var ok := Painel.bot("Começar", func(): comeca(campo.text.strip_edges()), "#7a5a22"); ok.custom_minimum_size = Vector2(180, 44); l.add_child(ok); l.add_child(Painel.bot("Voltar", tela_menu))
+
+func comeca(n: String) -> void: var e := escolha.duplicate(); await carregando("Desenhando o mapa"); manda({"c": "novo", "nome": n, "semente": randi() % 999999, "estilo": e.estilo, "ini": e.ini, "dif": e.dif, "rit": e.rit})
+
+# ---------------------------------------------------------------- vista: hora, tempo, qualidade
+func monta_vista() -> void:
+	var v := ui.vista_v; v.add_child(Painel.rot("Vista", 20)); var l := Painel.linha(8); v.add_child(l); l.add_child(Painel.rot("Hora", 15, Painel.MEIO)); regua = HSlider.new(); regua.max_value = 24; regua.step = 0.05; regua.value = amb.hora; regua.size_flags_horizontal = Control.SIZE_EXPAND_FILL; regua.size_flags_vertical = Control.SIZE_SHRINK_CENTER; regua.focus_mode = Control.FOCUS_NONE; regua.value_changed.connect(func(h): amb.hora = fmod(h, 24.0); amb.aplica(); hora_txt()); l.add_child(regua); rel = Painel.rot("", 15); l.add_child(rel); hora_txt()
+	var pt := Painel.bot("O dia passa sozinho", Callable()); pt.toggle_mode = true; pt.button_pressed = passa; pt.toggled.connect(func(x): passa = x; grava_opcoes()); v.add_child(pt); var f := Painel.fluxo(); v.add_child(f); var C := []
+	for i in 3: var b := Painel.bot(["Sol", "Vento", "Chuva"][i], func(): amb.clima = i; for k in 3: C[k].set_pressed_no_signal(k == i)); b.toggle_mode = true; b.button_pressed = i == 0; C.append(b); f.add_child(b)
+	v.add_child(Painel.rot("Qualidade", 15, Painel.MEIO)); var g := Painel.fluxo(); v.add_child(g)
+	for i in 4: var b := Painel.bot(NIVEIS[i], func(): qualidade(i); grava_opcoes()); b.toggle_mode = true; bot_q.append(b); g.add_child(b)
+	ui.fps = Painel.rot("", 14, Painel.MEIO); v.add_child(ui.fps); var h := Painel.fluxo(); v.add_child(h); h.add_child(Painel.bot("Medir", medir)); h.add_child(Painel.bot("Foto", foto)); h.add_child(Painel.bot("Tela cheia", func(): get_window().mode = Window.MODE_WINDOWED if get_window().mode != Window.MODE_WINDOWED else Window.MODE_FULLSCREEN)); h.add_child(Painel.bot("Fechar", func(): ui.vista.visible = false))
+	v.add_child(Painel.texto("Arraste move, botão direito gira, roda aproxima. WASD anda, Q e E giram. Espaço pausa; 1, 2 e 3 mudam a velocidade. H esconde o painel. Esc cancela.", 13))
+func hora_txt() -> void: rel.text = "%02d:%02d" % [int(amb.hora), int(fmod(amb.hora, 1.0) * 60)]
+func le_opcoes() -> void: var o: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://opcoes.json")) if FileAccess.file_exists("user://opcoes.json") else null; if o is Dictionary: qual = int(o.get("qual", qual)); passa = o.get("passa", false)
+func grava_opcoes() -> void: var f := FileAccess.open("user://opcoes.json", FileAccess.WRITE); if f: f.store_string(JSON.stringify({"qual": qual, "passa": passa}))
+func qualidade(q: int) -> void:
+	qual = q; for i in bot_q.size(): bot_q[i].set_pressed_no_signal(i == q)
+	var v := get_viewport(); var e := amb.env; var px := float(get_window().size.x * get_window().size.y); v.scaling_3d_scale = clampf(sqrt([1.2e6, 2.1e6, 3.8e6, 9.0e6][q] / px), 0.4, 1.0); v.scaling_3d_mode = Viewport.SCALING_3D_MODE_METALFX_SPATIAL if OS.get_name() == "macOS" else Viewport.SCALING_3D_MODE_FSR; if v.scaling_3d_scale > 0.99: v.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X][q]; v.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q < 2 else Viewport.SCREEN_SPACE_AA_DISABLED; e.ssao_enabled = q > 1; e.ssil_enabled = false; e.ssr_enabled = false; e.sdfgi_enabled = false; e.volumetric_fog_enabled = false
+	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 2048, 4096][q], true); RenderingServer.directional_soft_shadow_filter_set_quality([1, 2, 2, 3][q]); base_sombra = [90.0, 130.0, 190.0, 260.0][q]
+	cid.raio_longe = [180.0, 260.0, 340.0, 440.0][q]; cid.raio_perto = [40.0, 62.0, 80.0, 105.0][q]; cid.raio_capim = [0.0, 26.0, 36.0, 48.0][q]; amb.gotas.amount = [1500, 3000, 5000, 8000][q]; cid.refaz_faixas()
+
+func pasta() -> String: var p := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES).path_join("Marco Zero"); return p if DirAccess.make_dir_recursive_absolute(p) == OK else OS.get_user_data_dir()
+func foto() -> void: ui.visible = false; await RenderingServer.frame_post_draw; await RenderingServer.frame_post_draw; var p := pasta().path_join("foto_%s.png" % Time.get_datetime_string_from_system().replace(":", "-")); get_viewport().get_texture().get_image().save_png(p); ui.visible = true; ui.diz("Foto salva em " + p, 5.0)
+func medir() -> void: # 20 segundos parado no lugar em que a câmera está, girando
+	if medindo or not em_jogo: return
+	medindo = true; ui.visible = false; cam.livre = false; var vs := DisplayServer.window_get_vsync_mode(); DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); var o := []; var g0 := cam.giro; var d0 := cam.dist; var i0 := cam.inclina
+	for d in [["De perto", 45.0, 0.3], ["Bairro", 160.0, 0.5], ["Cidade toda", 520.0, 0.6]]:
+		cam.dist = d[1]; cam.inclina = d[2]; await get_tree().create_timer(2.5).timeout; var n := 0; var t0 := Time.get_ticks_usec(); var pior := 0.0; var ant := t0
+		while Time.get_ticks_usec() - t0 < 5_000_000: cam.giro = g0 + (Time.get_ticks_usec() - t0) / 5e6 * 1.5; await get_tree().process_frame; n += 1; var ag := Time.get_ticks_usec(); pior = maxf(pior, (ag - ant) / 1000.0); ant = ag
+		o.append("%-12s %4d em média, pior quadro %d ms" % [d[0], roundi(n * 1e6 / (Time.get_ticks_usec() - t0)), int(pior)])
+	cam.giro = g0; cam.dist = d0; cam.inclina = i0; cam.livre = true; medindo = false; ui.visible = true; DisplayServer.window_set_vsync_mode(vs); var w := get_window().size
+	var t := "MARCO ZERO %s: MEDIÇÃO\n%s, %s\nJanela %d x %d, qualidade %s\n%s, %d, %d moradores, %d construções\n\nQuadros por segundo\n%s" % [VERSAO, OS.get_name(), RenderingServer.get_video_adapter_name(), w.x, w.y, NIVEIS[qual], nome, ultimo.get("ano", 0), ultimo.get("pop", 0), cid.pred.size(), "\n".join(o)]
+	DisplayServer.clipboard_set(t); ui.pergunta("Medição pronta", t + "\n\nO texto foi copiado: é só colar na conversa.", [["Fechar", func(): ui.fecha_janela()]])
+
+func mouse(p: Vector2, aperta: bool) -> void: var ev := InputEventMouseButton.new(); ev.button_index = MOUSE_BUTTON_LEFT; ev.pressed = aperta; ev.position = p; ev.global_position = p; get_viewport().push_input(ev)
+# ---------------------------------------------------------------- roteiro de conferência: godot --path . -- jogo <pasta> <comando> ...
+func roteiro(a: Array) -> void:
+	var onde: String = a[0]; amb.env.sky.process_mode = Sky.PROCESS_MODE_REALTIME; dir_salvos = "user://teste"; DirAccess.make_dir_recursive_absolute(dir_salvos)
+	for q in a.slice(1):
+		var c: PackedStringArray = q.split(":"); var t0 := Time.get_ticks_msec()
+		match c[0]:
+			"novo":
+				while estilos.is_empty(): await get_tree().process_frame
+				await carregando("Desenhando o mapa"); manda({"c": "novo", "nome": "Teste", "semente": int(c[2]), "estilo": c[1], "ini": int(c[3]), "dif": 0, "rit": 0})
+				while not em_jogo or menu: await get_tree().process_frame
+			"abrir":
+				while estilos.is_empty(): await get_tree().process_frame
+				await abre({"nome": "Teste", "s": FileAccess.get_file_as_string(c[1])})
+				while not em_jogo or menu: await get_tree().process_frame
+			"funda":
+				manda({"c": "fundar", "i": int(ultimo.onde)})
+				while not fundada: await get_tree().process_frame
+				velocidade(0)
+			"m": manda(JSON.parse_string(q.substr(2))); await get_tree().create_timer(0.6).timeout
+			"anda":
+				var n := int(c[1])
+				while n > 0:
+					espera_passo = true; manda({"c": "passo", "n": 8}); n -= 8
+					while espera_passo: await get_tree().process_frame
+				velocidade(0)
+			"cam":
+				var i := int(c[1]) if int(c[1]) >= 0 else int(ultimo.cen)
+				vai(i, float(c[2])); cam.giro = float(c[3]); cam.inclina = float(c[4]); cam._a = cam.alvo; cam._d = cam.dist; cam._i = cam.inclina; cam._g = cam.giro
+			"aba": ui.abre_aba(c[1]); await get_tree().create_timer(0.6).timeout
+			"joga": # deixa o tempo correr de verdade e anota os trancos
+				velocidade(int(c[1])); var ate := Time.get_ticks_msec() + int(c[2]) * 1000; var ant := Time.get_ticks_usec(); var T := []; pior_rec = 0.0; cid.lento = true; var a0 := int(ultimo.tick); get_viewport().disable_3d = true
+				while Time.get_ticks_msec() < ate:
+					await get_tree().process_frame
+					if ui.jan.visible and ultimo.has("jan"): print("    janela: ", ultimo.jan.tit); var bs: Array = ultimo.jan.bt.filter(func(x): return not x.off); ultimo.erase("jan"); manda({"c": "escolhe", "ds": bs[-1].ds} if bs.size() else {"c": "fecha"})
+					var ag := Time.get_ticks_usec(); T.append((ag - ant) / 1000.0); ant = ag
+				T.sort(); print("  ", int(ultimo.tick) - a0, " trimestres, quadro típico %.1f ms, 1%% pior %.1f ms, pior %.1f ms, receber até %.1f ms" % [T[T.size() / 2], T[int(T.size() * 0.99)], T[-1], pior_rec]); velocidade(0)
+			"hora": amb.hora = float(c[1]); amb.aplica()
+			"qual": qualidade(int(c[1]))
+			"risco": # arrasta o mouse de um ponto a outro
+				var P := [Vector2(float(c[1]), float(c[2])), Vector2(float(c[3]), float(c[4]))].map(func(v): return v * get_viewport().get_visible_rect().size); mouse(P[0], true)
+				for k in 6: var mv := InputEventMouseMotion.new(); mv.position = P[0].lerp(P[1], (k + 1) / 6.0); mv.global_position = mv.position; mv.button_mask = MOUSE_BUTTON_MASK_LEFT; get_viewport().push_input(mv); await get_tree().create_timer(0.15).timeout
+				if c.size() < 6: mouse(P[1], false)
+				await get_tree().create_timer(0.5).timeout
+			"hist": ui.pediu.emit("historico", int(cid.ocupa.get(esc_i, 0))); await get_tree().create_timer(0.5).timeout; print("  histórico: ", cid.pred.get(cid.ocupa.get(esc_i, 0), {}).get("hs", 0), " selos: ", cid.selos.get_child_count())
+			"ui": ui.visible = c[1] == "1"
+			"continua":
+				abre(salvos()[0]); await get_tree().create_timer(1.0).timeout
+				while not em_jogo or menu: await get_tree().process_frame
+			"guarda": guarda_e(tela_menu); await get_tree().create_timer(1.5).timeout; print("  salvos: ", salvos().map(func(x): return [x.arq, x.ano, x.pop]))
+			"tela": call(c[1])
+			"toque":
+				var p := get_viewport().get_visible_rect().size * Vector2(float(c[1]), float(c[2])); for ap in [true, false]: var ev := InputEventMouseButton.new(); ev.button_index = MOUSE_BUTTON_LEFT; ev.pressed = ap; ev.position = p; ev.global_position = p; get_viewport().push_input(ev)
+				await get_tree().create_timer(0.5).timeout
+			"foto":
+				for k in 8: await get_tree().process_frame
+				var lim := Time.get_ticks_msec(); get_viewport().disable_3d = em_jogo # não gasta tempo desenhando enquanto monta
+				while cid.trabalhando() and Time.get_ticks_msec() - lim < 400000: await get_tree().process_frame
+				get_viewport().disable_3d = not em_jogo
+				for k in 6: await get_tree().process_frame
+				await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/j_%s.png" % [onde, c[1]]); var vp := get_viewport().get_viewport_rid(); print("  ", c[1], ": ", RenderingServer.viewport_get_render_info(vp, 0, 1) / 1000, " mil triângulos, ", RenderingServer.viewport_get_render_info(vp, 1, 1) / 1000, " mil na sombra, ", RenderingServer.viewport_get_render_info(vp, 0, 2), " chamadas")
+		print(q.left(60), " ", Time.get_ticks_msec() - t0, " ms")
+	get_tree().quit()

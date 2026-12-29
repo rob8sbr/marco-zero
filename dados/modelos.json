@@ -1,0 +1,2537 @@
+{
+"modelos": {
+"Casa de porta e janela": {
+"f": "casario",
+"p": [
+"reboco",
+"reboco_rustico"
+],
+"c": [
+"telha"
+]
+},
+"Casa de fachada estreita": {
+"f": "casario",
+"p": [
+"reboco",
+"reboco_rustico",
+"azulejo"
+],
+"c": [
+"telha"
+]
+},
+"Cortiço": {
+"f": "casario",
+"p": [
+"reboco_rustico",
+"descascado",
+"tijolo_velho"
+],
+"c": [
+"telha",
+"zinco"
+]
+},
+"Vila operária": {
+"f": "casario",
+"p": [
+"tijolo_velho",
+"reboco"
+],
+"c": [
+"telha"
+]
+},
+"Casa de tábuas": {
+"f": "popular",
+"p": [
+"tabua",
+"tabua_pintada"
+],
+"c": [
+"telha",
+"zinco"
+]
+},
+"Casa geminada popular": {
+"f": "bairro",
+"p": [
+"reboco",
+"parede"
+],
+"c": [
+"telha"
+]
+},
+"Casa de laje com puxadinho": {
+"f": "popular",
+"p": [
+"reboco_rustico",
+"bloco"
+],
+"c": [
+"concreto",
+"zinco"
+]
+},
+"Sobrado de tijolo aparente": {
+"f": "popular",
+"p": [
+"bloco",
+"tijolo"
+],
+"c": [
+"concreto",
+"zinco"
+]
+},
+"Predinho sem elevador": {
+"f": "predio_antigo",
+"p": [
+"parede",
+"reboco_rustico",
+"pastilha"
+],
+"c": [
+"telha",
+"concreto"
+]
+},
+"Pensão de ladeira": {
+"f": "casario",
+"p": [
+"reboco",
+"tabua_pintada"
+],
+"c": [
+"telha"
+]
+},
+"Casa rosa de bairro": {
+"f": "bairro",
+"p": [
+"reboco",
+"reboco_rustico"
+],
+"c": [
+"telha"
+]
+},
+"Barraco de zinco": {
+"f": "popular",
+"p": [
+"zinco",
+"zinco_velho",
+"tabua"
+],
+"c": [
+"zinco",
+"zinco_velho"
+]
+},
+"Barraco sobre estacas": {
+"f": "popular",
+"p": [
+"tabua",
+"zinco_velho"
+],
+"c": [
+"zinco_velho",
+"palha"
+]
+},
+"Casa de bloco sem reboco": {
+"f": "popular",
+"p": [
+"bloco",
+"bloco_concreto"
+],
+"c": [
+"zinco",
+"concreto"
+]
+},
+"Casas empilhadas": {
+"f": "popular",
+"p": [
+"bloco",
+"reboco_rustico",
+"bloco_concreto"
+],
+"c": [
+"concreto",
+"zinco"
+]
+},
+"Casa com laje de festa": {
+"f": "popular",
+"p": [
+"reboco_rustico",
+"bloco",
+"pastilha"
+],
+"c": [
+"concreto",
+"zinco"
+]
+},
+"Venda da viela": {
+"f": "popular",
+"p": [
+"reboco_rustico",
+"bloco"
+],
+"c": [
+"concreto",
+"zinco"
+]
+},
+"Barraco de três pisos": {
+"f": "popular",
+"p": [
+"tabua",
+"zinco_velho",
+"bloco"
+],
+"c": [
+"zinco_velho"
+]
+},
+"Casa de periferia com muro": {
+"f": "popular",
+"p": [
+"reboco_rustico",
+"bloco_concreto",
+"parede"
+],
+"c": [
+"telha",
+"zinco"
+]
+},
+"Meia-morada": {
+"f": "casario",
+"p": [
+"reboco",
+"reboco_rustico"
+],
+"c": [
+"telha"
+]
+},
+"Sobrado de azulejos": {
+"f": "casario",
+"p": [
+"azulejo"
+],
+"c": [
+"telha"
+]
+},
+"Casa de platibanda": {
+"f": "casario",
+"p": [
+"reboco",
+"reboco_rustico"
+],
+"c": [
+"telha"
+]
+},
+"Chalé de lambrequim": {
+"f": "bairro",
+"p": [
+"reboco",
+"tabua_pintada",
+"tijolo_velho"
+],
+"c": [
+"telha"
+]
+},
+"Bangalô": {
+"f": "bairro",
+"p": [
+"reboco",
+"pedra",
+"reboco_rustico"
+],
+"c": [
+"telha"
+]
+},
+"Sobrado geminado": {
+"f": "bairro",
+"p": [
+"reboco",
+"parede",
+"tijolo"
+],
+"c": [
+"telha"
+]
+},
+"Casa de telhado borboleta": {
+"f": "moderna",
+"p": [
+"parede",
+"pedra_cinza",
+"madeira"
+],
+"c": [
+"concreto",
+"metal"
+]
+},
+"Casa de cobogó": {
+"f": "moderna",
+"p": [
+"parede",
+"pastilha",
+"tijolo"
+],
+"c": [
+"concreto",
+"telha"
+]
+},
+"Casa com garagem e grade": {
+"f": "bairro",
+"p": [
+"parede",
+"pedra_cinza",
+"reboco_rustico"
+],
+"c": [
+"telha"
+]
+},
+"Sobrado de condomínio": {
+"f": "bairro",
+"p": [
+"parede",
+"revestimento"
+],
+"c": [
+"telha",
+"concreto"
+]
+},
+"Casa contêiner": {
+"f": "moderna",
+"p": [
+"metal",
+"zinco",
+"madeira"
+],
+"c": [
+"metal",
+"grama"
+]
+},
+"Casa térrea de bairro novo": {
+"f": "bairro",
+"p": [
+"parede",
+"revestimento"
+],
+"c": [
+"telha"
+]
+},
+"Casa ecológica": {
+"f": "moderna",
+"p": [
+"taipa",
+"madeira",
+"musgo"
+],
+"c": [
+"grama",
+"metal"
+]
+},
+"Casa de esquina com quintal": {
+"f": "bairro",
+"p": [
+"reboco",
+"parede"
+],
+"c": [
+"telha"
+]
+},
+"Solar de pedra": {
+"f": "casario",
+"p": [
+"pedra",
+"cantaria",
+"reboco"
+],
+"c": [
+"telha"
+]
+},
+"Palacete eclético": {
+"f": "palacete",
+"p": [
+"reboco",
+"cantaria",
+"marmore"
+],
+"c": [
+"ardosia",
+"telha"
+]
+},
+"Palacete de mansarda": {
+"f": "palacete",
+"p": [
+"cantaria",
+"reboco"
+],
+"c": [
+"ardosia"
+]
+},
+"Casarão neocolonial": {
+"f": "palacete",
+"p": [
+"reboco",
+"reboco_rustico",
+"azulejo"
+],
+"c": [
+"telha"
+]
+},
+"Casarão de enxaimel": {
+"f": "palacete",
+"p": [
+"reboco",
+"tijolo_velho"
+],
+"c": [
+"ardosia",
+"telha"
+]
+},
+"Mansão modernista": {
+"f": "moderna",
+"p": [
+"parede",
+"travertino",
+"pedra_cinza"
+],
+"c": [
+"concreto"
+]
+},
+"Mansão de colunas": {
+"f": "palacete",
+"p": [
+"parede",
+"marmore"
+],
+"c": [
+"telha"
+]
+},
+"Casa de vidro": {
+"f": "moderna",
+"p": [
+"vidro_alto",
+"madeira",
+"concreto"
+],
+"c": [
+"concreto",
+"grama"
+]
+},
+"Casa de concreto aparente": {
+"f": "moderna",
+"p": [
+"concreto",
+"madeira"
+],
+"c": [
+"concreto"
+]
+},
+"Casa de pau a pique": {
+"f": "rural",
+"p": [
+"taipa"
+],
+"c": [
+"palha"
+]
+},
+"Casa de colono": {
+"f": "rural",
+"p": [
+"reboco_rustico",
+"tabua"
+],
+"c": [
+"telha"
+]
+},
+"Casa bandeirista": {
+"f": "rural",
+"p": [
+"taipa",
+"reboco_rustico"
+],
+"c": [
+"telha"
+]
+},
+"Casa-grande": {
+"f": "rural",
+"p": [
+"reboco_rustico",
+"pedra",
+"reboco"
+],
+"c": [
+"telha"
+]
+},
+"Sede de café": {
+"f": "rural",
+"p": [
+"reboco",
+"pedra"
+],
+"c": [
+"telha"
+]
+},
+"Fazenda de alpendre": {
+"f": "rural",
+"p": [
+"reboco_rustico",
+"reboco"
+],
+"c": [
+"telha"
+]
+},
+"Casa enxaimel de colônia": {
+"f": "rural",
+"p": [
+"tijolo_velho",
+"reboco"
+],
+"c": [
+"telha"
+]
+},
+"Casa de madeira com varanda": {
+"f": "rural",
+"p": [
+"tabua",
+"tabua_pintada"
+],
+"c": [
+"telha",
+"zinco"
+]
+},
+"Sítio moderno": {
+"f": "rural",
+"p": [
+"parede",
+"tijolo"
+],
+"c": [
+"telha"
+]
+},
+"Fazenda de vidro e madeira": {
+"f": "moderna",
+"p": [
+"vidro_alto",
+"madeira",
+"pedra_cinza"
+],
+"c": [
+"metal",
+"telha"
+]
+},
+"Casa rural nova": {
+"f": "rural",
+"p": [
+"parede",
+"reboco_rustico"
+],
+"c": [
+"telha"
+]
+},
+"Casarão de fazenda de gado": {
+"f": "rural",
+"p": [
+"reboco",
+"pedra"
+],
+"c": [
+"telha"
+]
+},
+"Casa de pescador": {
+"f": "rural",
+"p": [
+"tabua_pintada",
+"reboco_rustico",
+"taipa"
+],
+"c": [
+"palha",
+"telha"
+]
+},
+"Casa de veraneio": {
+"f": "bairro",
+"p": [
+"parede",
+"madeira"
+],
+"c": [
+"telha"
+]
+},
+"Chalé alpino": {
+"f": "bairro",
+"p": [
+"madeira",
+"pedra_cinza"
+],
+"c": [
+"telha",
+"ardosia"
+]
+},
+"Casa de pedra da serra": {
+"f": "rural",
+"p": [
+"pedra",
+"pedra_cinza"
+],
+"c": [
+"telha",
+"ardosia"
+]
+},
+"Prédio de rendimento": {
+"f": "predio_antigo",
+"p": [
+"reboco",
+"cantaria",
+"azulejo"
+],
+"c": [
+"telha",
+"zinco"
+]
+},
+"Edifício de esquina com cúpula": {
+"f": "predio_antigo",
+"p": [
+"cantaria",
+"reboco"
+],
+"c": [
+"metal",
+"ardosia"
+]
+},
+"Edifício art déco": {
+"f": "predio_antigo",
+"p": [
+"parede",
+"granilite",
+"travertino"
+],
+"c": [
+"concreto"
+]
+},
+"Conjunto popular em lâmina": {
+"f": "predio",
+"p": [
+"parede",
+"reboco_rustico",
+"tijolo"
+],
+"c": [
+"concreto"
+]
+},
+"Prédio de quitinetes": {
+"f": "predio",
+"p": [
+"parede",
+"pastilha"
+],
+"c": [
+"concreto"
+]
+},
+"Edifício de pilotis": {
+"f": "predio",
+"p": [
+"parede",
+"pastilha",
+"concreto"
+],
+"c": [
+"concreto"
+]
+},
+"Prédio de pastilhas": {
+"f": "predio",
+"p": [
+"pastilha"
+],
+"c": [
+"concreto"
+]
+},
+"Torre com varandas redondas": {
+"f": "predio",
+"p": [
+"parede",
+"pastilha",
+"tijolo"
+],
+"c": [
+"concreto"
+]
+},
+"Residencial de varanda ampla": {
+"f": "predio",
+"p": [
+"parede",
+"revestimento"
+],
+"c": [
+"concreto"
+]
+},
+"Torre de alto padrão": {
+"f": "predio",
+"p": [
+"granito",
+"travertino",
+"parede"
+],
+"c": [
+"concreto"
+]
+},
+"Edifício-jardim": {
+"f": "predio",
+"p": [
+"concreto",
+"madeira",
+"musgo"
+],
+"c": [
+"grama"
+]
+},
+"Edifício à beira-mar": {
+"f": "predio",
+"p": [
+"parede",
+"pastilha",
+"porcelanato"
+],
+"c": [
+"concreto"
+]
+},
+"Habitação social contemporânea": {
+"f": "predio",
+"p": [
+"parede",
+"concreto",
+"tijolo"
+],
+"c": [
+"concreto"
+]
+},
+"Bloco popular com sacadas": {
+"f": "predio",
+"p": [
+"parede",
+"reboco_rustico"
+],
+"c": [
+"telha",
+"concreto"
+]
+},
+"Venda de secos e molhados": {
+"f": "casario",
+"p": [
+"reboco_rustico",
+"reboco"
+],
+"c": [
+"telha"
+]
+},
+"Botequim": {
+"f": "loja",
+"p": [
+"reboco",
+"azulejo"
+],
+"c": [
+"telha"
+]
+},
+"Armazém de bairro": {
+"f": "loja",
+"p": [
+"reboco",
+"tijolo_velho"
+],
+"c": [
+"telha"
+]
+},
+"Mercadinho": {
+"f": "loja",
+"p": [
+"parede",
+"reboco_rustico"
+],
+"c": [
+"zinco",
+"concreto"
+]
+},
+"Loja de rua com porta de aço": {
+"f": "loja",
+"p": [
+"parede",
+"pastilha"
+],
+"c": [
+"concreto",
+"zinco"
+]
+},
+"Padaria": {
+"f": "loja",
+"p": [
+"reboco",
+"azulejo",
+"parede"
+],
+"c": [
+"telha",
+"concreto"
+]
+},
+"Botica e farmácia": {
+"f": "loja",
+"p": [
+"reboco",
+"parede",
+"porcelanato"
+],
+"c": [
+"telha",
+"concreto"
+]
+},
+"Loja de tecidos": {
+"f": "casario",
+"p": [
+"reboco",
+"azulejo"
+],
+"c": [
+"telha"
+]
+},
+"Magazine": {
+"f": "predio_antigo",
+"p": [
+"cantaria",
+"parede"
+],
+"c": [
+"concreto"
+]
+},
+"Lanchonete de esquina": {
+"f": "loja",
+"p": [
+"parede",
+"pastilha",
+"metal"
+],
+"c": [
+"concreto"
+]
+},
+"Posto de gasolina": {
+"f": "loja",
+"p": [
+"parede",
+"metal"
+],
+"c": [
+"metal",
+"concreto"
+]
+},
+"Supermercado": {
+"f": "loja",
+"p": [
+"parede",
+"metal"
+],
+"c": [
+"metal"
+]
+},
+"Mercado da esquina com moradia": {
+"f": "loja",
+"p": [
+"reboco",
+"parede"
+],
+"c": [
+"telha"
+]
+},
+"Confeitaria": {
+"f": "casario",
+"p": [
+"reboco",
+"marmore"
+],
+"c": [
+"telha"
+]
+},
+"Joalheria": {
+"f": "loja",
+"p": [
+"marmore",
+"granito",
+"reboco"
+],
+"c": [
+"concreto",
+"telha"
+]
+},
+"Butique": {
+"f": "loja",
+"p": [
+"parede",
+"travertino"
+],
+"c": [
+"concreto"
+]
+},
+"Galeria comercial": {
+"f": "loja",
+"p": [
+"parede",
+"granilite",
+"pastilha"
+],
+"c": [
+"concreto"
+]
+},
+"Concessionária": {
+"f": "loja",
+"p": [
+"vidro_alto",
+"metal"
+],
+"c": [
+"metal"
+]
+},
+"Café com mesas na calçada": {
+"f": "loja",
+"p": [
+"reboco",
+"tijolo",
+"madeira"
+],
+"c": [
+"telha",
+"concreto"
+]
+},
+"Loja conceito": {
+"f": "loja",
+"p": [
+"concreto",
+"vidro_alto",
+"madeira"
+],
+"c": [
+"concreto",
+"grama"
+]
+},
+"Venda de estrada": {
+"f": "rural",
+"p": [
+"taipa",
+"reboco_rustico",
+"tabua"
+],
+"c": [
+"telha",
+"palha"
+]
+},
+"Bar de praia": {
+"f": "rural",
+"p": [
+"madeira",
+"tabua_pintada"
+],
+"c": [
+"palha"
+]
+},
+"Edifício de escritórios antigo": {
+"f": "predio_antigo",
+"p": [
+"cantaria",
+"reboco"
+],
+"c": [
+"ardosia",
+"concreto"
+]
+},
+"Edifício comercial déco": {
+"f": "predio_antigo",
+"p": [
+"parede",
+"travertino",
+"granilite"
+],
+"c": [
+"concreto"
+]
+},
+"Edifício de lâminas de sol": {
+"f": "predio",
+"p": [
+"parede",
+"concreto"
+],
+"c": [
+"concreto"
+]
+},
+"Torre de escritórios": {
+"f": "predio",
+"p": [
+"vidro_alto",
+"granito",
+"concreto"
+],
+"c": [
+"concreto"
+]
+},
+"Torre espelhada torcida": {
+"f": "predio",
+"p": [
+"vidro_alto",
+"metal"
+],
+"c": [
+"metal"
+]
+},
+"Centro empresarial verde": {
+"f": "predio",
+"p": [
+"vidro_alto",
+"musgo",
+"madeira"
+],
+"c": [
+"grama"
+]
+},
+"Casa de comércio em sobrado": {
+"f": "casario",
+"p": [
+"reboco",
+"azulejo",
+"pedra"
+],
+"c": [
+"telha"
+]
+},
+"Edifício comercial popular": {
+"f": "predio",
+"p": [
+"parede",
+"pastilha"
+],
+"c": [
+"concreto"
+]
+},
+"Ferraria": {
+"f": "galpao",
+"p": [
+"pedra",
+"tabua"
+],
+"c": [
+"telha"
+]
+},
+"Carpintaria": {
+"f": "galpao",
+"p": [
+"tabua",
+"tijolo_velho"
+],
+"c": [
+"telha",
+"zinco"
+]
+},
+"Olaria pequena": {
+"f": "galpao",
+"p": [
+"tijolo_velho",
+"taipa"
+],
+"c": [
+"telha"
+]
+},
+"Oficina mecânica": {
+"f": "galpao",
+"p": [
+"bloco_concreto",
+"reboco_rustico"
+],
+"c": [
+"zinco"
+]
+},
+"Oficina de tijolo": {
+"f": "galpao",
+"p": [
+"tijolo_velho"
+],
+"c": [
+"telha",
+"zinco"
+]
+},
+"Ateliê e oficina criativa": {
+"f": "galpao",
+"p": [
+"tijolo",
+"metal",
+"concreto"
+],
+"c": [
+"metal"
+]
+}
+},
+"pub": {
+"ermida": {
+"f": "templo",
+"p": [
+"reboco",
+"pedra",
+"cantaria"
+],
+"c": [
+"telha"
+]
+},
+"capela": {
+"f": "templo",
+"p": [
+"reboco",
+"pedra",
+"cantaria"
+],
+"c": [
+"telha"
+]
+},
+"igreja": {
+"f": "templo",
+"p": [
+"reboco",
+"pedra",
+"cantaria"
+],
+"c": [
+"telha"
+]
+},
+"catedral": {
+"f": "templo",
+"p": [
+"cantaria",
+"marmore"
+],
+"c": [
+"ardosia",
+"metal"
+]
+},
+"convento": {
+"f": "templo",
+"p": [
+"reboco_rustico",
+"pedra"
+],
+"c": [
+"telha"
+]
+},
+"colegio": {
+"f": "templo",
+"p": [
+"reboco_rustico",
+"pedra"
+],
+"c": [
+"telha"
+]
+},
+"camara": {
+"f": "publico_antigo",
+"p": [
+"reboco",
+"cantaria",
+"pedra"
+],
+"c": [
+"telha"
+]
+},
+"cartorio": {
+"f": "publico_antigo",
+"p": [
+"reboco",
+"cantaria",
+"pedra"
+],
+"c": [
+"telha"
+]
+},
+"tesouro": {
+"f": "publico_antigo",
+"p": [
+"reboco",
+"cantaria",
+"pedra"
+],
+"c": [
+"telha"
+]
+},
+"correio": {
+"f": "publico_antigo",
+"p": [
+"reboco",
+"cantaria",
+"pedra"
+],
+"c": [
+"telha"
+]
+},
+"alfandega": {
+"f": "publico_antigo",
+"p": [
+"reboco",
+"cantaria",
+"pedra"
+],
+"c": [
+"telha"
+]
+},
+"donatario": {
+"f": "publico_antigo",
+"p": [
+"reboco",
+"cantaria",
+"pedra"
+],
+"c": [
+"telha"
+]
+},
+"fundicao": {
+"f": "publico_antigo",
+"p": [
+"reboco",
+"cantaria",
+"pedra"
+],
+"c": [
+"telha"
+]
+},
+"secretaria": {
+"f": "publico_antigo",
+"p": [
+"reboco",
+"cantaria",
+"pedra"
+],
+"c": [
+"telha"
+]
+},
+"escola": {
+"f": "publico_antigo",
+"p": [
+"reboco",
+"cantaria",
+"pedra"
+],
+"c": [
+"telha"
+]
+},
+"liceu": {
+"f": "publico_antigo",
+"p": [
+"reboco",
+"cantaria",
+"pedra"
+],
+"c": [
+"telha"
+]
+},
+"botica": {
+"f": "publico_antigo",
+"p": [
+"reboco",
+"cantaria",
+"pedra"
+],
+"c": [
+"telha"
+]
+},
+"hospital": {
+"f": "publico_antigo",
+"p": [
+"reboco",
+"cantaria",
+"pedra"
+],
+"c": [
+"telha"
+]
+},
+"asilo": {
+"f": "publico_antigo",
+"p": [
+"reboco",
+"cantaria",
+"pedra"
+],
+"c": [
+"telha"
+]
+},
+"forum": {
+"f": "publico_classico",
+"p": [
+"cantaria",
+"marmore",
+"reboco"
+],
+"c": [
+"ardosia",
+"metal",
+"telha"
+]
+},
+"palacio": {
+"f": "publico_classico",
+"p": [
+"cantaria",
+"marmore",
+"reboco"
+],
+"c": [
+"ardosia",
+"metal",
+"telha"
+]
+},
+"prefeitura": {
+"f": "publico_classico",
+"p": [
+"cantaria",
+"marmore",
+"reboco"
+],
+"c": [
+"ardosia",
+"metal",
+"telha"
+]
+},
+"minind": {
+"f": "publico_classico",
+"p": [
+"cantaria",
+"marmore",
+"reboco"
+],
+"c": [
+"ardosia",
+"metal",
+"telha"
+]
+},
+"mincom": {
+"f": "publico_classico",
+"p": [
+"cantaria",
+"marmore",
+"reboco"
+],
+"c": [
+"ardosia",
+"metal",
+"telha"
+]
+},
+"museu": {
+"f": "publico_classico",
+"p": [
+"cantaria",
+"marmore",
+"reboco"
+],
+"c": [
+"ardosia",
+"metal",
+"telha"
+]
+},
+"biblioteca": {
+"f": "publico_classico",
+"p": [
+"cantaria",
+"marmore",
+"reboco"
+],
+"c": [
+"ardosia",
+"metal",
+"telha"
+]
+},
+"teatro": {
+"f": "publico_classico",
+"p": [
+"cantaria",
+"marmore",
+"reboco"
+],
+"c": [
+"ardosia",
+"metal",
+"telha"
+]
+},
+"faculdade": {
+"f": "publico_classico",
+"p": [
+"cantaria",
+"marmore",
+"reboco"
+],
+"c": [
+"ardosia",
+"metal",
+"telha"
+]
+},
+"universidade": {
+"f": "publico_classico",
+"p": [
+"reboco",
+"tijolo_velho",
+"parede"
+],
+"c": [
+"telha",
+"concreto"
+]
+},
+"clinica": {
+"f": "publico_classico",
+"p": [
+"reboco",
+"tijolo_velho",
+"parede"
+],
+"c": [
+"telha",
+"concreto"
+]
+},
+"maternidade": {
+"f": "publico_classico",
+"p": [
+"reboco",
+"tijolo_velho",
+"parede"
+],
+"c": [
+"telha",
+"concreto"
+]
+},
+"pesquisa": {
+"f": "publico_classico",
+"p": [
+"reboco",
+"tijolo_velho",
+"parede"
+],
+"c": [
+"telha",
+"concreto"
+]
+},
+"cinema": {
+"f": "publico_classico",
+"p": [
+"reboco",
+"tijolo_velho",
+"parede"
+],
+"c": [
+"telha",
+"concreto"
+]
+},
+"telefone": {
+"f": "publico_classico",
+"p": [
+"reboco",
+"tijolo_velho",
+"parede"
+],
+"c": [
+"telha",
+"concreto"
+]
+},
+"delegacia": {
+"f": "publico_classico",
+"p": [
+"reboco",
+"tijolo_velho",
+"parede"
+],
+"c": [
+"telha",
+"concreto"
+]
+},
+"prisao": {
+"f": "publico_classico",
+"p": [
+"reboco",
+"tijolo_velho",
+"parede"
+],
+"c": [
+"telha",
+"concreto"
+]
+},
+"bombeiros": {
+"f": "publico_classico",
+"p": [
+"reboco",
+"tijolo_velho",
+"parede"
+],
+"c": [
+"telha",
+"concreto"
+]
+},
+"quartel": {
+"f": "publico_classico",
+"p": [
+"reboco",
+"tijolo_velho",
+"parede"
+],
+"c": [
+"telha",
+"concreto"
+]
+},
+"posto": {
+"f": "publico_classico",
+"p": [
+"reboco",
+"tijolo_velho",
+"parede"
+],
+"c": [
+"telha",
+"concreto"
+]
+},
+"centro": {
+"f": "publico_moderno",
+"p": [
+"parede",
+"concreto",
+"vidro_alto",
+"granito"
+],
+"c": [
+"concreto",
+"grama"
+]
+},
+"regional": {
+"f": "publico_moderno",
+"p": [
+"parede",
+"concreto",
+"vidro_alto",
+"granito"
+],
+"c": [
+"concreto",
+"grama"
+]
+},
+"polotec": {
+"f": "publico_moderno",
+"p": [
+"parede",
+"concreto",
+"vidro_alto",
+"granito"
+],
+"c": [
+"concreto",
+"grama"
+]
+},
+"shopping": {
+"f": "publico_moderno",
+"p": [
+"parede",
+"concreto",
+"vidro_alto",
+"granito"
+],
+"c": [
+"concreto",
+"grama"
+]
+},
+"edificio": {
+"f": "publico_moderno",
+"p": [
+"parede",
+"concreto",
+"vidro_alto",
+"granito"
+],
+"c": [
+"concreto",
+"grama"
+]
+},
+"conjunto": {
+"f": "publico_moderno",
+"p": [
+"parede",
+"concreto",
+"vidro_alto",
+"granito"
+],
+"c": [
+"concreto",
+"grama"
+]
+},
+"defesac": {
+"f": "publico_moderno",
+"p": [
+"parede",
+"concreto",
+"vidro_alto",
+"granito"
+],
+"c": [
+"concreto",
+"grama"
+]
+},
+"fortaleza": {
+"f": "fortificacao",
+"p": [
+"pedra",
+"cantaria",
+"pedra_cinza"
+],
+"c": [
+"pedra",
+"telha"
+]
+},
+"forte": {
+"f": "fortificacao",
+"p": [
+"pedra",
+"cantaria",
+"pedra_cinza"
+],
+"c": [
+"pedra",
+"telha"
+]
+},
+"fortemar": {
+"f": "fortificacao",
+"p": [
+"pedra",
+"cantaria",
+"pedra_cinza"
+],
+"c": [
+"pedra",
+"telha"
+]
+},
+"fronteira": {
+"f": "fortificacao",
+"p": [
+"pedra",
+"cantaria",
+"pedra_cinza"
+],
+"c": [
+"pedra",
+"telha"
+]
+},
+"barra": {
+"f": "fortificacao",
+"p": [
+"pedra",
+"cantaria",
+"pedra_cinza"
+],
+"c": [
+"pedra",
+"telha"
+]
+},
+"bateria": {
+"f": "fortificacao",
+"p": [
+"pedra",
+"cantaria",
+"pedra_cinza"
+],
+"c": [
+"pedra",
+"telha"
+]
+},
+"casaforte": {
+"f": "fortificacao",
+"p": [
+"pedra",
+"cantaria",
+"pedra_cinza"
+],
+"c": [
+"pedra",
+"telha"
+]
+},
+"torre": {
+"f": "fortificacao",
+"p": [
+"pedra",
+"cantaria",
+"pedra_cinza"
+],
+"c": [
+"pedra",
+"telha"
+]
+},
+"guarda": {
+"f": "fortificacao",
+"p": [
+"pedra",
+"cantaria",
+"pedra_cinza"
+],
+"c": [
+"pedra",
+"telha"
+]
+},
+"porto": {
+"f": "galpao",
+"p": [
+"tijolo_velho",
+"pedra",
+"tabua",
+"metal"
+],
+"c": [
+"telha",
+"zinco"
+]
+},
+"fluvial": {
+"f": "galpao",
+"p": [
+"tijolo_velho",
+"pedra",
+"tabua",
+"metal"
+],
+"c": [
+"telha",
+"zinco"
+]
+},
+"pesca": {
+"f": "galpao",
+"p": [
+"tijolo_velho",
+"pedra",
+"tabua",
+"metal"
+],
+"c": [
+"telha",
+"zinco"
+]
+},
+"estaleiro": {
+"f": "galpao",
+"p": [
+"tijolo_velho",
+"pedra",
+"tabua",
+"metal"
+],
+"c": [
+"telha",
+"zinco"
+]
+},
+"armazem": {
+"f": "galpao",
+"p": [
+"tijolo_velho",
+"pedra",
+"tabua",
+"metal"
+],
+"c": [
+"telha",
+"zinco"
+]
+},
+"silo": {
+"f": "galpao",
+"p": [
+"tijolo_velho",
+"pedra",
+"tabua",
+"metal"
+],
+"c": [
+"telha",
+"zinco"
+]
+},
+"celeiro": {
+"f": "galpao",
+"p": [
+"tijolo_velho",
+"pedra",
+"tabua",
+"metal"
+],
+"c": [
+"telha",
+"zinco"
+]
+},
+"bondes": {
+"f": "galpao",
+"p": [
+"tijolo_velho",
+"pedra",
+"tabua",
+"metal"
+],
+"c": [
+"telha",
+"zinco"
+]
+},
+"coleta": {
+"f": "galpao",
+"p": [
+"tijolo_velho",
+"pedra",
+"tabua",
+"metal"
+],
+"c": [
+"telha",
+"zinco"
+]
+},
+"matadouro": {
+"f": "galpao",
+"p": [
+"tijolo_velho",
+"pedra",
+"tabua",
+"metal"
+],
+"c": [
+"telha",
+"zinco"
+]
+},
+"usina": {
+"f": "galpao",
+"p": [
+"tijolo_velho",
+"pedra",
+"tabua",
+"metal"
+],
+"c": [
+"telha",
+"zinco"
+]
+},
+"estacao": {
+"f": "transporte",
+"p": [
+"tijolo_velho",
+"parede",
+"vidro_alto"
+],
+"c": [
+"metal",
+"zinco",
+"concreto"
+]
+},
+"terminal": {
+"f": "transporte",
+"p": [
+"tijolo_velho",
+"parede",
+"vidro_alto"
+],
+"c": [
+"metal",
+"zinco",
+"concreto"
+]
+},
+"metro": {
+"f": "transporte",
+"p": [
+"tijolo_velho",
+"parede",
+"vidro_alto"
+],
+"c": [
+"metal",
+"zinco",
+"concreto"
+]
+},
+"vlt": {
+"f": "transporte",
+"p": [
+"tijolo_velho",
+"parede",
+"vidro_alto"
+],
+"c": [
+"metal",
+"zinco",
+"concreto"
+]
+},
+"aeroporto": {
+"f": "transporte",
+"p": [
+"tijolo_velho",
+"parede",
+"vidro_alto"
+],
+"c": [
+"metal",
+"zinco",
+"concreto"
+]
+},
+"viaduto": {
+"f": "engenharia",
+"p": [
+"concreto",
+"metal",
+"parede"
+],
+"c": [
+"concreto",
+"metal"
+]
+},
+"subest": {
+"f": "engenharia",
+"p": [
+"concreto",
+"metal",
+"parede"
+],
+"c": [
+"concreto",
+"metal"
+]
+},
+"eolico": {
+"f": "engenharia",
+"p": [
+"concreto",
+"metal",
+"parede"
+],
+"c": [
+"concreto",
+"metal"
+]
+},
+"solar": {
+"f": "engenharia",
+"p": [
+"concreto",
+"metal",
+"parede"
+],
+"c": [
+"concreto",
+"metal"
+]
+},
+"tvtorre": {
+"f": "engenharia",
+"p": [
+"concreto",
+"metal",
+"parede"
+],
+"c": [
+"concreto",
+"metal"
+]
+},
+"esgoto": {
+"f": "engenharia",
+"p": [
+"concreto",
+"metal",
+"parede"
+],
+"c": [
+"concreto",
+"metal"
+]
+},
+"eta": {
+"f": "engenharia",
+"p": [
+"concreto",
+"metal",
+"parede"
+],
+"c": [
+"concreto",
+"metal"
+]
+},
+"reservat": {
+"f": "engenharia",
+"p": [
+"concreto",
+"metal",
+"parede"
+],
+"c": [
+"concreto",
+"metal"
+]
+},
+"recicla": {
+"f": "engenharia",
+"p": [
+"concreto",
+"metal",
+"parede"
+],
+"c": [
+"concreto",
+"metal"
+]
+},
+"captacao": {
+"f": "engenharia",
+"p": [
+"concreto",
+"metal",
+"parede"
+],
+"c": [
+"concreto",
+"metal"
+]
+},
+"madeireira": {
+"f": "rural",
+"p": [
+"tabua",
+"taipa",
+"pedra",
+"reboco_rustico"
+],
+"c": [
+"palha",
+"telha"
+]
+},
+"caca": {
+"f": "rural",
+"p": [
+"tabua",
+"taipa",
+"pedra",
+"reboco_rustico"
+],
+"c": [
+"palha",
+"telha"
+]
+},
+"feitoria": {
+"f": "rural",
+"p": [
+"tabua",
+"taipa",
+"pedra",
+"reboco_rustico"
+],
+"c": [
+"palha",
+"telha"
+]
+},
+"farinha": {
+"f": "rural",
+"p": [
+"tabua",
+"taipa",
+"pedra",
+"reboco_rustico"
+],
+"c": [
+"palha",
+"telha"
+]
+},
+"rancho": {
+"f": "rural",
+"p": [
+"tabua",
+"taipa",
+"pedra",
+"reboco_rustico"
+],
+"c": [
+"palha",
+"telha"
+]
+},
+"curral": {
+"f": "rural",
+"p": [
+"tabua",
+"taipa",
+"pedra",
+"reboco_rustico"
+],
+"c": [
+"palha",
+"telha"
+]
+},
+"engenho": {
+"f": "rural",
+"p": [
+"tabua",
+"taipa",
+"pedra",
+"reboco_rustico"
+],
+"c": [
+"palha",
+"telha"
+]
+},
+"fazenda": {
+"f": "rural",
+"p": [
+"tabua",
+"taipa",
+"pedra",
+"reboco_rustico"
+],
+"c": [
+"palha",
+"telha"
+]
+},
+"alquimista": {
+"f": "rural",
+"p": [
+"tabua",
+"taipa",
+"pedra",
+"reboco_rustico"
+],
+"c": [
+"palha",
+"telha"
+]
+},
+"chafariz": {
+"f": "obra_de_pedra",
+"p": [
+"pedra",
+"cantaria"
+],
+"c": [
+"telha",
+"pedra"
+]
+},
+"lavadouro": {
+"f": "obra_de_pedra",
+"p": [
+"pedra",
+"cantaria"
+],
+"c": [
+"telha",
+"pedra"
+]
+},
+"fossa": {
+"f": "obra_de_pedra",
+"p": [
+"pedra",
+"cantaria"
+],
+"c": [
+"telha",
+"pedra"
+]
+},
+"sumidouro": {
+"f": "obra_de_pedra",
+"p": [
+"pedra",
+"cantaria"
+],
+"c": [
+"telha",
+"pedra"
+]
+},
+"acude": {
+"f": "obra_de_pedra",
+"p": [
+"pedra",
+"cantaria"
+],
+"c": [
+"telha",
+"pedra"
+]
+},
+"feira": {
+"f": "obra_de_pedra",
+"p": [
+"pedra",
+"cantaria"
+],
+"c": [
+"telha",
+"pedra"
+]
+},
+"estadio": {
+"f": "esporte",
+"p": [
+"concreto",
+"parede"
+],
+"c": [
+"metal",
+"grama"
+]
+},
+"campo": {
+"f": "esporte",
+"p": [
+"concreto",
+"parede"
+],
+"c": [
+"metal",
+"grama"
+]
+},
+"jardim": {
+"f": "area_verde",
+"p": [
+"cantaria",
+"madeira"
+],
+"c": [
+"grama"
+]
+},
+"pracinha": {
+"f": "area_verde",
+"p": [
+"cantaria",
+"madeira"
+],
+"c": [
+"grama"
+]
+},
+"horto": {
+"f": "area_verde",
+"p": [
+"cantaria",
+"madeira"
+],
+"c": [
+"grama"
+]
+},
+"parque": {
+"f": "area_verde",
+"p": [
+"cantaria",
+"madeira"
+],
+"c": [
+"grama"
+]
+},
+"bosque": {
+"f": "area_verde",
+"p": [
+"cantaria",
+"madeira"
+],
+"c": [
+"grama"
+]
+},
+"parquelin": {
+"f": "area_verde",
+"p": [
+"cantaria",
+"madeira"
+],
+"c": [
+"grama"
+]
+},
+"bici": {
+"f": "area_verde",
+"p": [
+"cantaria",
+"madeira"
+],
+"c": [
+"grama"
+]
+},
+"lampiao": {
+"f": "rede_de_rua",
+"p": [
+"metal"
+],
+"c": [
+"metal"
+]
+},
+"rede": {
+"f": "rede_de_rua",
+"p": [
+"metal"
+],
+"c": [
+"metal"
+]
+},
+"encan": {
+"f": "rede_de_rua",
+"p": [
+"metal"
+],
+"c": [
+"metal"
+]
+},
+"ouro": {
+"f": "galpao",
+"p": [
+"tabua",
+"tijolo_velho",
+"pedra"
+],
+"c": [
+"zinco",
+"telha"
+]
+},
+"pedra_mina": {
+"f": "galpao",
+"p": [
+"tabua",
+"tijolo_velho",
+"pedra"
+],
+"c": [
+"zinco",
+"telha"
+]
+},
+"argila": {
+"f": "galpao",
+"p": [
+"tabua",
+"tijolo_velho",
+"pedra"
+],
+"c": [
+"zinco",
+"telha"
+]
+},
+"ferro": {
+"f": "galpao",
+"p": [
+"tabua",
+"tijolo_velho",
+"pedra"
+],
+"c": [
+"zinco",
+"telha"
+]
+},
+"carvao": {
+"f": "galpao",
+"p": [
+"tabua",
+"tijolo_velho",
+"pedra"
+],
+"c": [
+"zinco",
+"telha"
+]
+},
+"petroleo": {
+"f": "galpao",
+"p": [
+"tabua",
+"tijolo_velho",
+"pedra"
+],
+"c": [
+"zinco",
+"telha"
+]
+},
+"madeira_mina": {
+"f": "galpao",
+"p": [
+"tabua",
+"tijolo_velho",
+"pedra"
+],
+"c": [
+"zinco",
+"telha"
+]
+}
+}
+}

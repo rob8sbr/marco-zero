@@ -34,6 +34,7 @@ static func de(k: String) -> Material:
 		if k == "vidro_loja": m.set_shader_parameter("comodo", Vector2(6.0, 4.2)); m.set_shader_parameter("fundo", 7.0)
 		if k == "vidro_antigo": m.set_shader_parameter("espelho", 0.03); m.set_shader_parameter("comodo", Vector2(2.6, 3.8)); m.set_shader_parameter("tinta", Color(0.66, 0.72, 0.68))
 		return m
+	if k == "fachada": m.shader = load("res://shaders/fachada.gdshader"); return m
 	if k == "guarda":
 		var g := StandardMaterial3D.new(); g.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; g.albedo_color = Color(0.62, 0.76, 0.76, 0.22); g.roughness = 0.04; g.metallic_specular = 0.9; g.cull_mode = BaseMaterial3D.CULL_DISABLED; feitos[k] = g; return g
 	if k in ["lataria", "vidro_carro", "borracha", "luz", "farol", "lanterna"]:

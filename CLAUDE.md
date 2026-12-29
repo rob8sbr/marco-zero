@@ -8,4 +8,7 @@
 - Construção nova entra em `dados/cobertura.py`; antes de commitar, rode `python3 testes/cobertura.py`.
 - Cor de vértice vai de 0 a 1; para clarear além da foto, use `clara` em `materiais.gd`.
 - Texturas entram sem compressão no desenvolvimento (`importer_defaults` em `project.godot`). Para gerar o jogo, é preciso ligar a compressão, que é lenta.
+- A partida: ver `docs/partida.md`. As regras em `regras/` são cópia; toda mudança nelas leva a marca `b.hs` ou vai em `servidor2.js`.
+- Em GDScript, `if a: x; if b: y` seguido de `else` numa linha nova prende o `else` ao último `if`: abra o bloco.
+- Sombras aproximadas e água sem espelho no jogo, por decisão do João. O bairro de teste continua em `principal.tscn`.
 - Textos em português do Brasil.

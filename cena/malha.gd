@@ -16,7 +16,7 @@ func _s(mat: String) -> Sup:
 	return s
 
 func _cor(mat: String, c: Color) -> Color:
-	return c if mat.begins_with("vidro") else c.srgb_to_linear()
+	return c if mat.begins_with("vidro") or mat == "guarda" else c.srgb_to_linear()
 
 ## Quatro cantos vistos de fora: baixo-esquerda, baixo-direita, alto-direita, alto-esquerda
 func quad(mat: String, a: Vector3, b: Vector3, c: Vector3, d: Vector3, cor := Color.WHITE, u0 := 0.0, v0 := 0.0) -> void:

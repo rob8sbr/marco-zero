@@ -156,9 +156,9 @@ static func vaso(m: Malha, p: Vector3, s: int) -> void:
 		var a := r.randf() * TAU; var q := p + Vector3(cos(a) * 0.05, 0.22, sin(a) * 0.05); var t0 := m.T; m.T = m.T * Transform3D(Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, r.randf_range(0.1, 0.9)), q)
 		folha_quad(m, "folha_miuda" if s % 3 else "folha_ipe", 0.42, Color(0.02, r.randf(), 0.9, 0.3)); m.T = t0
 
-static func folha_quad(m: Malha, mat: String, t: float, c: Color) -> void:
+static func folha_quad(m: Malha, mat: String, t: float, c: Color, esc := Vector2.ONE) -> void:
 	var s := m._s(mat); var k := s.v.size(); var tg := m.T.basis * Vector3.RIGHT
-	for q in [[-0.5, 0.0], [0.5, 0.0], [0.5, 1.0], [-0.5, 1.0]]: s.v.append(m.T * Vector3(q[0] * t, q[1] * t, 0)); s.n.append((m.T.basis * Vector3(0, 0.6, 0.8)).normalized()); s.c.append(c); s.t.append_array([tg.x, tg.y, tg.z, 1.0]); s.uv.append(Vector2(q[0] + 0.5, 1.0 - q[1]))
+	for q in [[-0.5, 0.0], [0.5, 0.0], [0.5, 1.0], [-0.5, 1.0]]: s.v.append(m.T * Vector3(q[0] * t * esc.x, q[1] * t * esc.y, 0)); s.n.append((m.T.basis * Vector3(0, 0.6, 0.8)).normalized()); s.c.append(c); s.t.append_array([tg.x, tg.y, tg.z, 1.0]); s.uv.append(Vector2(q[0] + 0.5, 1.0 - q[1]))
 	s.i.append_array([k, k + 3, k + 2, k, k + 2, k + 1])
 
 static func lampiao(m: Malha, p: Vector3) -> void:

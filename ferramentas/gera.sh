@@ -1,12 +1,13 @@
 #!/bin/bash
-# Gera os programas de Windows e Mac. Uso: GODOT=... RCODESIGN=... ferramentas/gera.sh <pasta de trabalho> <pasta de saída>
+# Gera os programas de Windows e Mac, cada um com o programa das regras ao lado. Uso: GODOT=... RCODESIGN=... BUN=... ferramentas/gera.sh <pasta de trabalho> <pasta de saída>
 # A pasta de trabalho guarda as texturas comprimidas: a primeira vez leva cerca de 15 minutos; as seguintes, segundos.
 set -e
 P=$(cd "$(dirname "$0")/.." && pwd); T=$(realpath -m "$1"); S=$(realpath -m "$2"); mkdir -p "$T" "$S"; cd "$P"
-tar --exclude=.git --exclude=.godot --exclude='*.import' --exclude=./ferramentas --exclude=./docs -cf - . | tar xf - -C "$T"
+node regras/monta.js "$S/regras.js"; for a in linux-x64-baseline windows-x64-baseline darwin-arm64; do "$BUN" build --compile --minify-whitespace --target=bun-$a "$S/regras.js" --outfile "$S/regras-$a" > /dev/null; done
+tar --exclude=.git --exclude=./regras --exclude=.godot --exclude='*.import' --exclude=./ferramentas --exclude=./docs -cf - . | tar xf - -C "$T"
 cd "$T"; sed -i 's/"compress\/mode": 0/"compress\/mode": 2/' project.godot; grep -q '"compress/mode": 2' project.godot
 xvfb-run -a "$GODOT" --path . --audio-driver Dummy --import > import.log 2>&1 || true
 if grep -E 'SCRIPT ERROR|SHADER ERROR|Error parsing' import.log; then exit 1; fi
 W=$(mktemp -d); "$GODOT" --headless --path . --export-release Windows "$W/MarcoZero.exe" > win.log 2>&1; "$GODOT" --headless --path . --export-release Mac "$W/mac.zip" > mac.log 2>&1
-test -s "$W/MarcoZero.exe" && test -s "$W/mac.zip"; cd "$W"; rm -f "$S"/MarcoZero-*.zip; zip -q -9 "$S/MarcoZero-Windows.zip" MarcoZero.exe
-unzip -qo mac.zip; "$RCODESIGN" sign "Marco Zero.app" > sign.log 2>&1; zip -qry -9 "$S/MarcoZero-Mac.zip" "Marco Zero.app"; rm -rf "$W"; ls -la "$S"
+test -s "$W/MarcoZero.exe" && test -s "$W/mac.zip"; cd "$W"; rm -f "$S"/MarcoZero-*.zip; mkdir -p "Marco Zero"; mv MarcoZero.exe "Marco Zero/"; cp "$S"/regras-windows-x64-baseline.exe "Marco Zero/regras.exe"; zip -qr -6 "$S/MarcoZero-Windows.zip" "Marco Zero"
+unzip -qo mac.zip; cp "$S/regras-darwin-arm64" "Marco Zero.app/Contents/MacOS/regras"; chmod +x "Marco Zero.app/Contents/MacOS/regras"; "$RCODESIGN" sign "Marco Zero.app" > sign.log 2>&1; zip -qry -6 "$S/MarcoZero-Mac.zip" "Marco Zero.app"; rm -rf "$W"; ls -la "$S"
