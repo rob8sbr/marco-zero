@@ -12,9 +12,10 @@ void vertex() {
 	olho = vec3(dot(cam, t), dot(cam, b), dot(cam, n));
 }
 void fragment() {
+	float sj = round(COLOR.r * 255.0) / 255.0; // sem isto o sorteio muda de ponto a ponto
 	vec2 m = vec2(UV.x, -UV.y);
 	vec2 id = floor(m / comodo);
-	float s = sorte(id * 0.37 + COLOR.r * 17.3 + 0.11), s2 = sorte(id * 0.71 + COLOR.r * 5.1 + 3.3);
+	float s = sorte(id * 0.37 + sj * 17.3 + 0.11), s2 = sorte(id * 0.71 + sj * 5.1 + 3.3);
 	vec3 p = vec3(fract(m / comodo) * comodo, 0.0);
 	vec3 d = -normalize(olho);
 	vec3 lim = vec3(d.x > 0.0 ? comodo.x : 0.0, d.y > 0.0 ? comodo.y : 0.0, -fundo);
@@ -38,11 +39,11 @@ void fragment() {
 	// cortinas
 	vec2 uv = p.xy / comodo;
 	float abre = 0.10 + 0.40 * fract(s * 7.7);
-	float cor = step(1.0 - COLOR.b, s2) * step(min(uv.x, 1.0 - uv.x), abre);
+	float cor = step(1.0 - COLOR.b * (1.0 - espelho * 1.6), s2) * step(min(uv.x, 1.0 - uv.x), abre);
 	float prega = 0.75 + 0.25 * sin(p.x * 38.0);
 	vec3 pano = mix(vec3(0.80, 0.77, 0.70), vec3(0.62, 0.55, 0.46), s) * prega;
 	vec3 dia = mix(c * 0.16, pano * 0.42, cor) * tinta;
-	ALBEDO = dia;
+	ALBEDO = mix(dia, vec3(0.85) * tinta, espelho);
 	EMISSION = acesa * morna * mix(c * foco * 1.5, pano * 0.55, cor) * tinta * 1.6;
 	METALLIC = espelho;
 	SPECULAR = 0.9;

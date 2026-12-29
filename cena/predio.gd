@@ -108,6 +108,7 @@ static func modulo(m: Malha, d: Dictionary, t: String, x0: float, y: float, w: f
 					m.pano("guarda", x0 + 0.04, yg + 0.05, x1 - 0.04, yg + gh, q - 0.05); m.barra("aluminio", Vector3(x0, yg + gh, q - 0.05), Vector3(x1, yg + gh, q - 0.05), 0.05, cx2)
 					for s in [x0 + 0.03, x1 - 0.03]: m.quad("guarda", Vector3(s, yg + 0.05, 0), Vector3(s, yg + 0.05, q - 0.05), Vector3(s, yg + gh, q - 0.05), Vector3(s, yg + gh, 0)); m.barra("aluminio", Vector3(s, yg + gh, 0), Vector3(s, yg + gh, q - 0.05), 0.045, cx2)
 					for i in 4: m.barra("aluminio", Vector3(lerpf(x0 + 0.03, x1 - 0.03, i / 3.0), yg, q - 0.05), Vector3(lerpf(x0 + 0.03, x1 - 0.03, i / 3.0), yg + gh, q - 0.05), 0.035, cx2)
+				"ferro" when d.get("longe", false): m.pano("guarda", x0, yg, x1, yg + gh, q - 0.05); m.barra("ferro", Vector3(x0, yg + gh, q - 0.05), Vector3(x1, yg + gh, q - 0.05), 0.04, cx2)
 				"ferro":
 					for z in [0.08, gh]: m.barra("ferro", Vector3(x0, yg + z, q - 0.05), Vector3(x1, yg + z, q - 0.05), 0.04, cx2)
 					var n := int(w / 0.12)
@@ -115,6 +116,7 @@ static func modulo(m: Malha, d: Dictionary, t: String, x0: float, y: float, w: f
 					for s in [x0, x1]: for i in 9: m.barra("ferro", Vector3(s, yg, q * i / 9.0), Vector3(s, yg + gh, q * i / 9.0), 0.016, cx2)
 				_: m.caixa(d.rev2, Vector3(cx, yg, q - 0.07), Vector3(w, gh, 0.12), c2); for s in [x0 + 0.05, x1 - 0.05]: m.caixa(d.rev2, Vector3(s, yg, q / 2), Vector3(0.1, gh, q), c2)
 			# vida na varanda: mesa, cadeiras e plantas
+			if d.get("longe", false): return
 			if r.randf() < d.planta: for i in r.randi_range(1, 3): Casario.vaso(m, Vector3(lerpf(x0 + 0.35, x1 - 0.35, r.randf()), yg, q - 0.4), r.randi() * 3 + 1)
 			if r.randf() < 0.45:
 				var o := Vector3(cx + r.randf_range(-0.5, 0.5), yg, q * 0.35); m.torno("madeira", o, [Vector2(0.2, 0), Vector2(0.03, 0.03), Vector2(0.03, 0.7), Vector2(0.38, 0.71), Vector2(0.38, 0.74), Vector2(0, 0.74)], 14, Color(1.6, 1.4, 1.2))

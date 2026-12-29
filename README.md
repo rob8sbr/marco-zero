@@ -2,7 +2,7 @@
 
 Jogo de construção de cidade em Godot 4.8, para Windows e Mac. Projeto independente do Cidade viva 3D.
 
-**Etapa atual:** 1, o bairro de teste. Só as prévias estão prontas.
+**Etapa atual:** 1, o bairro de teste. Programas gerados; falta a aprovação do João no PC e no Mac. Veja `docs/etapa-1.md`.
 
 - `cena/casario.gd`, `cena/predio.gd`, `cena/arvore.gd`: receitas que sorteiam e erguem casas, prédios e árvores.
 - `cena/materiais.gd`: tabela única de materiais.

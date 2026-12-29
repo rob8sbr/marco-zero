@@ -60,3 +60,11 @@ func arv(e: String, p: Vector3, s: int) -> void: var m := Malha.new(); m.T = Tra
 func arvores() -> void:
 	RenderingServer.global_shader_parameter_set("vento_forca", 0.4); var m := Malha.new(); m.quad("grama", Vector3(-90, 0, 90), Vector3(90, 0, 90), Vector3(90, 0, -90), Vector3(-90, 0, -90), Color(0.8, 0.85, 0.75)); poe(m)
 	arv("mangueira", Vector3(-11.5, 0, 0), 1); arv("ipe", Vector3(-1.6, 0, 1), 4); arv("oiti", Vector3(6.6, 0, 1.5), 2); arv("palmeira", Vector3(13.5, 0, 0), 3); olha(Vector3(0.8, 2.6, 27), Vector3(0.8, 6.2, 0), 44)
+
+func igreja() -> void:
+	rua(60, true, 10.0); var m := Malha.new(); Igreja.constroi(m, Igreja.receita(1, {torres = 2, larg = 7.4, torre = 3.5, fundo = 21.0, h = 10.0, cor = Color("#f3ead8"), trim = "cantaria", esq = Color("#1f4d3a"), cupula = "bulbo", capa = "azulejo", conserva = 0.74})); poe(m); arv("palmeira", Vector3(-11, 0, 6), 3); arv("palmeira", Vector3(11, 0, 6), 5); olha(Vector3(-13, 2.2, 27), Vector3(0.5, 8.3, 0), 50)
+
+func igrejas() -> void:
+	rua(80, true, 10.0); var m := Malha.new()
+	for k in 4: m.T = Transform3D(Basis(), Vector3(-30 + k * 20, 0, 0)); Igreja.constroi(m, Igreja.receita([2, 4, 5, 9][k])) ; m.T = Transform3D.IDENTITY
+	poe(m); olha(Vector3(-16, 10, 50), Vector3(0, 7.5, 0), 48)

@@ -15,9 +15,10 @@ static func receita(s: int, fixo := {}) -> Dictionary:
 	d.merge(fixo, true); d.n = d.get("n", clampi(roundi((d.w - 0.6) / r.randf_range(1.85, 2.3)), 2, 6)); return d
 
 ## Sorteia uma rua inteira sem que um vizinho repita a parede, a esquadria ou o número de janelas do outro
-static func rua(primeira: int, larg: float, fixo := {}) -> Array:
+static func rua(primeira: int, larg: float, fixo := {}, larguras := []) -> Array:
 	var L := []; var soma := 0.0; var s := primeira
-	while soma < larg:
+	while soma < larg - 0.01:
+		if L.size() < larguras.size(): fixo = fixo.merged({w = larguras[L.size()]}, true)
 		var d := receita(s, fixo); var ok := true; s += 1
 		for k in range(maxi(0, L.size() - 3), L.size()):
 			var o: Dictionary = L[k]; var perto := k == L.size() - 1
@@ -89,6 +90,7 @@ static func vao(m: Malha, v: Dictionary, d: Dictionary, r: RandomNumberGenerator
 	m.pano("vidro_antigo", x0, y0, x1, ytop, g, sorte)
 	for x in [x0 + 0.03, x1 - 0.03]: m.caixa("pintada", Vector3(x, y0, g + 0.03), Vector3(0.06, v.h, 0.06), claro, "fde")
 	var nx := 4 if v.w > 1.05 else 3; var ny := roundi((yr - y0) / 0.36)
+	if d.get("longe", false): nx = 2; ny = 2
 	for i in range(1, nx): m.caixa("pintada", Vector3(x0 + v.w * i / nx, y0, g + 0.015), Vector3(0.045 if i * 2 == nx else 0.024, v.h, 0.04 if i * 2 == nx else 0.03), claro, "fde")
 	for j in ny + 1: m.caixa("pintada", Vector3(v.x, y0 + (yr - y0) * j / ny - 0.014, g + 0.015), Vector3(v.w, 0.065 if j == 0 or j * 2 == ny or j == ny else 0.026, 0.045 if j * 2 == ny else 0.03), claro, "fcb")
 	if not d.folhas: return
@@ -96,7 +98,7 @@ static func vao(m: Malha, v: Dictionary, d: Dictionary, r: RandomNumberGenerator
 	var modo := r.randf(); var hf := yr - y0
 	for s in [-1, 1]:
 		var ab := PI * 0.97 if modo < 0.55 else (PI * r.randf_range(0.55, 0.97) if modo < 0.85 else (0.04 if s < 0 else PI * 0.95))
-		var t0 := m.T; m.T = t0 * Transform3D(Basis(Vector3.UP, -s * ab), Vector3(v.x + s * v.w / 2, y0, 0.075)); veneziana(m, -s * v.w / 4, v.w / 2, hf, e); m.T = t0
+		var t0 := m.T; m.T = t0 * Transform3D(Basis(Vector3.UP, -s * ab), Vector3(v.x + s * v.w / 2, y0, 0.075)); veneziana(m, -s * v.w / 4, v.w / 2, hf, e) if not d.get("longe", false) else m.caixa("pintada", Vector3(-s * v.w / 4, 0, 0), Vector3(v.w / 2, hf, 0.04), e, "ftde"); m.T = t0
 
 static func veneziana(m: Malha, x: float, w: float, h: float, c: Color) -> void:
 	for s in [-1, 1]: m.caixa("pintada", Vector3(x + s * (w / 2 - 0.035), 0, 0), Vector3(0.07, h, 0.04), c)
@@ -130,16 +132,17 @@ static func sacadas(m: Malha, d: Dictionary, vaos: Array) -> void:
 			m.perfil("cantaria", [Vector2(0, -0.12), Vector2(pr * 0.6, -0.09), Vector2(pr - 0.04, 0.0), Vector2(pr, 0.0), Vector2(pr, 0.1), Vector2(0, 0.1)], -w / 2, w / 2, Color("#d3cabb"))
 			var nb := maxi(2, roundi(w / 1.9) + 1)
 			for i in nb: m.caixa("cantaria", Vector3(-w / 2 + 0.2 + (w - 0.4) * i / (nb - 1), -0.42, pr * 0.3), Vector3(0.14, 0.36, pr * 0.6), Color("#c9c0b0"), "fdeb")
-			grade(m, w - 0.06, pr - 0.05, 1.0, d.semente + int(x * 3) * 0); m.T = m.T.translated_local(Vector3(-x, -y, 0))
-			if d.vasos: for i in 2: vaso(m, Vector3(x + (i - 0.5) * (w - 0.7), y + 0.1, pr - 0.25), d.semente + i)
+			grade(m, w - 0.06, pr - 0.05, 1.0, d.semente, d.get("longe", false)); m.T = m.T.translated_local(Vector3(-x, -y, 0))
+			if d.vasos and not d.get("longe", false): for i in 2: vaso(m, Vector3(x + (i - 0.5) * (w - 0.7), y + 0.1, pr - 0.25), d.semente + i)
 
-static func grade(m: Malha, w: float, p: float, h: float, s: int) -> void:
+static func grade(m: Malha, w: float, p: float, h: float, s: int, longe := false) -> void:
 	var c := Color("#1d2023"); var y := 0.1; var est := s % 3
 	for q in [0.06, h * 0.82, h]: m.barra("ferro", Vector3(-w / 2, y + q, p), Vector3(w / 2, y + q, p), 0.03 if q == h else 0.02, c, 0.05 if q == h else 0.02)
 	for l in [-1, 1]:
 		for q in [0.06, h * 0.82, h]: m.barra("ferro", Vector3(l * w / 2, y + q, 0), Vector3(l * w / 2, y + q, p), 0.022, c)
 		for i in 5: m.barra("ferro", Vector3(l * w / 2, y, p * i / 5.0), Vector3(l * w / 2, y + h, p * i / 5.0), 0.014, c)
 	var n := roundi(w / 0.115)
+	if longe: n = roundi(w / 0.3); est = 0
 	for i in n + 1:
 		var x := -w / 2 + w * i / n; m.barra("ferro", Vector3(x, y, p), Vector3(x, y + h, p), 0.015, c)
 		if i < n and est > 0: # volutas entre as barras
@@ -178,7 +181,9 @@ static func telhado(m: Malha, d: Dictionary, H: float) -> void:
 	var w: float = d.w; var p: float = d.d; var b := 0.72 if d.topo == "beiral" else (0.46 if d.topo == "cimalha" else -0.16); var hc := p / 2 * AGUA; var lado := 0.12; var g := Color(d.cor.lightened(0.1), d.conserva) if d.parede != "azulejo" else Color("#efe8d8", d.conserva)
 	for s in [-1, 1]: # empenas
 		m.tri("reboco_rustico", Vector3(s * w / 2, H, 0), Vector3(s * w / 2, H, -p), Vector3(s * w / 2, H + hc, -p / 2), Vector3(s, 0, 0), g)
-	var y0 := H - b * AGUA + 0.05
+	var y0 := H - b * AGUA + 0.05; var lg: bool = d.get("longe", false)
+	if lg:
+		agua_longe(m, Vector3(-w / 2 - lado, y0, b), Vector3.RIGHT, Vector3(0, hc + b * AGUA, -p / 2 - b), w + 2 * lado, d.conserva); agua_longe(m, Vector3(w / 2 + lado, H - 0.6 * AGUA + 0.05, -p - 0.6), Vector3.LEFT, Vector3(0, hc + 0.6 * AGUA, p / 2 + 0.6), w + 2 * lado, d.conserva); return
 	agua(m, Vector3(-w / 2 - lado, y0, b), Vector3.RIGHT, Vector3(0, hc + b * AGUA, -p / 2 - b), w + 2 * lado, d.semente, d.conserva)
 	agua(m, Vector3(w / 2 + lado, H - 0.6 * AGUA + 0.05, -p - 0.6), Vector3.LEFT, Vector3(0, hc + 0.6 * AGUA, p / 2 + 0.6), w + 2 * lado, d.semente + 1, d.conserva)
 	if b > 0: # forro do beiral
@@ -189,6 +194,9 @@ static func telhado(m: Malha, d: Dictionary, H: float) -> void:
 static func calha(m: Malha, o: Vector3, d: Vector3, R: float, c: Color) -> void:
 	var u := d.normalized(); var l := u.cross(Vector3.UP).normalized()
 	for i in 6: var a := PI * i / 6; var b := PI * (i + 1) / 6; var A := l * cos(a) * R + Vector3.UP * sin(a) * R; var B := l * cos(b) * R + Vector3.UP * sin(b) * R; m.quad("telha_solta", o + B, o + A, o + A + d, o + B + d, c)
+
+static func agua_longe(m: Malha, o: Vector3, x: Vector3, s: Vector3, larg: float, conserva: float) -> void:
+	var n := x.cross(s).normalized() * 0.07; m.quad("telha", o + n, o + x * larg + n, o + x * larg + s + n, o + s + n, Color(0.92, 0.84, 0.80, conserva)); m.quad("telha", o - n * 0.3, o + x * larg - n * 0.3, o + x * larg + n, o + n, Color(0.5, 0.42, 0.4, conserva))
 
 ## Água de telhas de verdade: capa e canal, fiada por fiada. o = canto do beiral, x ao longo dele, s até a cumeeira
 static func agua(m: Malha, o: Vector3, x: Vector3, s: Vector3, larg: float, sem: int, conserva: float) -> void:
