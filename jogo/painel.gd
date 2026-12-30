@@ -288,17 +288,23 @@ func bandeja(m: Dictionary) -> void:
 			else: o.add_child(cartao(b, ds))
 		band.reset_size(); await get_tree().process_frame; if is_instance_valid(r): r.scroll_horizontal = pos; for b in st: b.visible = o.get_combined_minimum_size().x > r.size.x + 4
 		return
-	var f: HBoxContainer = linha(6); band_v.add_child(f)
+	var f := _fila()
 	for q in m.it: # ruas, zonas, destruir, explorar: blocos com desenho
 		if q.has("x"):
 			if m.f == "via": continue
 			if m.f == "expl": var t := rot(q.x, 14, SEPIA); t.size_flags_vertical = Control.SIZE_SHRINK_CENTER; f.add_child(t); continue
-			f = linha(6); band_v.add_child(f); var t := rot(q.x, 15, SEPIA); t.size_flags_vertical = Control.SIZE_SHRINK_CENTER; f.add_child(t); continue
+			f = _fila(); var t := rot(q.x, 15, SEPIA); t.size_flags_vertical = Control.SIZE_SHRINK_CENTER; f.add_child(t); continue
 		var b: Dictionary = m.bt[int(q.b)]; var ds: Dictionary = b.ds; var ic: String = ICO_Z.get(str(ds.z1), "zona") if ds.has("z1") else ICO_S.get(str(ds.get("s", "")), ""); var n: Button
 		if ic != "": n = _bloco(b, ds, ic, m.f)
 		else: n = bot("", func(): tocou.emit("bandeja", ds), "papel"); n.disabled = b.off > 0; n.toggle_mode = b.on > 0; n.button_pressed = b.on > 0; dentro(n, b, false); n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		f.add_child(n)
-	band.reset_size()
+	for g in band_v.get_children(): # em janela estreita, a fila quebra em duas
+		if not g is HFlowContainer or g.is_queued_for_deletion(): continue
+		var w := -6.0
+		for k in g.get_children(): w += k.get_combined_minimum_size().x + 6.0
+		g.custom_minimum_size.x = minf(ceilf(w) + 1.0, raiz.size.x - 316.0 - 94.0 - 40.0)
+	band.reset_size(); await get_tree().process_frame; band.reset_size()
+func _fila() -> HFlowContainer: var f := HFlowContainer.new(); f.add_theme_constant_override("h_separation", 6); f.add_theme_constant_override("v_separation", 6); band_v.add_child(f); return f
 static func _curto(t: String) -> String: return {"Primeiros passos": "Início", "Ensino e cultura": "Ensino", "Cheias e secas": "Águas"}.get(t, t)
 static func _foto(k: String, t: Vector2) -> Control:
 	var p := "res://interface/obras/%s.jpg" % {"pal": "forte", "": "fazenda"}.get(k, k); if not ResourceLoader.exists(p): return null
