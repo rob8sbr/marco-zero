@@ -1,13 +1,13 @@
 extends Node3D
 ## Marco Zero: a partida. Junta as regras (programa ao lado), o mundo e o painel.
 const NIVEIS := ["Baixa", "Média", "Alta", "Máxima"]
-const VERSAO := "0.5"
+const VERSAO := "0.6"
 var regras := Regras.new(); var mapa := Mapa.new(); var cid := Cidade.new(); var amb: Ambiente; var cam: CameraLivre; var ui := Painel.new()
-var bichos := Bichos.new(); var vel := 0; var vel_antes := 1; var tempo := 0.0; var espera_passo := false; var sem := 2500.0; var fundada := false; var nome := ""; var ferr := "ver"; var tem_linha := false; var zsub := ""; var ancora := -1; var ini_arr := -1; var ponto := -1; var risca_n := 0; var risca_ult := []; var risca_espera := false; var pini := Vector2.ZERO; var arrasta := false; var esc_i := -1; var em_jogo := false; var qual := 1; var passa := false; var salva_como := ""; var depois := Callable(); var ultimo_auto := 0; var estilos := {}; var menu: Control; var carga_t := ""; var escolha := {}; var medindo := false; var over := ""; var bot_q := []; var rel: Label; var regua: HSlider; var teste := false; var ultimo := {}; var suja_capa := false; var pan := Vector2.ZERO; var pan_on := false; var dir_salvos := "user://salvos"; var vida := Vida.new(); var vivo := true; var base_sombra := 130.0
+var som := Som.new(); var obrando := ""; var bichos := Bichos.new(); var vel := 0; var vel_antes := 1; var tempo := 0.0; var espera_passo := false; var sem := 2500.0; var fundada := false; var nome := ""; var ferr := "ver"; var tem_linha := false; var zsub := ""; var ancora := -1; var ini_arr := -1; var ponto := -1; var risca_n := 0; var risca_ult := []; var risca_espera := false; var pini := Vector2.ZERO; var arrasta := false; var esc_i := -1; var em_jogo := false; var qual := 1; var passa := false; var salva_como := ""; var depois := Callable(); var ultimo_auto := 0; var estilos := {}; var menu: Control; var carga_t := ""; var escolha := {}; var medindo := false; var over := ""; var bot_q := []; var rel: Label; var regua: HSlider; var teste := false; var ultimo := {}; var suja_capa := false; var pan := Vector2.ZERO; var pan_on := false; var dir_salvos := "user://salvos"; var vida := Vida.new(); var vivo := true; var base_sombra := 130.0
 
 func _ready() -> void:
 	get_tree().auto_accept_quit = false; DirAccess.make_dir_recursive_absolute(dir_salvos); amb = Ambiente.new(); amb.simples = true; add_child(amb); amb.env.fog_density = 0.0002; cam = CameraLivre.new(); cam.no_mapa = true; add_child(cam); cam.far = 5200.0; cam.near = 0.2; cam.current = true; cam.livre = false; add_child(mapa); add_child(cid); cid.mapa = mapa; vida.cid = cid; add_child(vida); bichos.cid = cid; add_child(bichos); add_child(ui); add_child(regras); sol()
-	ui.tocou.connect(_tocou); ui.pediu.connect(_pediu); cam.clicou.connect(_clicou); cam.cancelou.connect(cancela); regras.chegou.connect(_chegou); var placa := RenderingServer.get_video_adapter_name(); qual = 1 if placa.containsn("apple") or placa.containsn("intel") else (0 if placa.containsn("llvmpipe") else 2); le_opcoes(); monta_vista(); qualidade(qual); get_window().size_changed.connect(func(): qualidade(qual))
+	som.jogo = self; ui.tocou.connect(_tocou); ui.pediu.connect(_pediu); cam.clicou.connect(_clicou); cam.cancelou.connect(cancela); regras.chegou.connect(_chegou); var placa := RenderingServer.get_video_adapter_name(); qual = 1 if placa.containsn("apple") or placa.containsn("intel") else (0 if placa.containsn("llvmpipe") else 2); le_opcoes(); add_child(som); monta_vista(); qualidade(qual); get_window().size_changed.connect(func(): qualidade(qual))
 	get_viewport().disable_3d = true; tela_menu()
 	if not regras.abre(): ui.pergunta("O jogo não encontrou as regras", regras.erro, [["Sair", func(): get_tree().quit()]])
 	var a := OS.get_cmdline_user_args(); if a.size() and a[0] == "jogo": teste = true; roteiro(a.slice(1))
@@ -31,25 +31,29 @@ func _chegou(m: Dictionary) -> void:
 		"ficha":
 			esc_i = int(m.i); if m.it.is_empty(): esc_i = -1
 			ui.mostra_ficha(m); _marca()
-		"confirma": ui.pergunta("Destruir?", m.m, [["Destruir", func(): ui.fecha_janela(); manda({"c": "solta", "a": m.a, "b": m.b, "sim": 1})], ["Cancelar", func(): ui.fecha_janela(); _previa([])]])
-		"praca": ui.ficha.visible = false; ui.recado.visible = false; ui.epoca(m.nome, m.ep)
-		"aviso": ui.diz(m.m)
-		"erro": ui.diz(m.m, 7.0); risca_espera = false; espera_passo = false; if teste: print("erro: ", m.m)
+		"confirma": obrando = ""; ui.pergunta("Destruir?", m.m, [["Destruir", func(): ui.fecha_janela(); obrando = "destroi"; manda({"c": "solta", "a": m.a, "b": m.b, "sim": 1})], ["Cancelar", func(): ui.fecha_janela(); _previa([])]])
+		"praca": ui.ficha.visible = false; ui.recado.visible = false; ui.epoca(m.nome, m.ep); som.epoca(int(m.n))
+		"aviso": ui.diz(m.m); som.toca("aviso")
+		"erro": ui.diz(m.m, 7.0); obrando = ""; som.toca("erro"); risca_espera = false; espera_passo = false; if teste: print("erro: ", m.m)
 		"vai": vai(int(m.i))
 		"salvo": _salvo(m.s)
 
 func _mundo(m: Dictionary) -> void:
 	em_jogo = false; fundada = false; ultimo = {}; esc_i = -1; cid.limpa(); vida.limpa(); bichos.limpa(); mapa.cria(m); cid.aldeias(m.ald, Marshalls.base64_to_raw(m.al)); ui.fecha_janela(); ui.fecha_aba(); ui.ficha.visible = false
 func _estado(m: Dictionary) -> void:
-	espera_passo = false; ultimo = m; sem = m.sem; nome = m.nome; if m.has("zone"): mapa.zona = Marshalls.base64_to_raw(m.zone); suja_capa = true
+	espera_passo = false; ultimo = m; som.clima = int(m.get("cl", 0)); if som.alvo_m == "" or not em_jogo or som.nivel > int(m.get("pn", 1)): som.nivel = int(m.get("pn", 1))
+	if obrando != "": som.toca(obrando); obrando = ""
+	sem = m.sem; nome = m.nome; if m.has("zone"): mapa.zona = Marshalls.base64_to_raw(m.zone); suja_capa = true
 	var tr := Time.get_ticks_usec(); cid.recebe(m); vida.recebe(m); bichos.ano = int(m.ano); pior_rec = maxf(pior_rec, (Time.get_ticks_usec() - tr) / 1000.0)
 	if m.has("sab"): mapa.sab = cid.sab; suja_capa = true
 	if m.has("vias") or m.has("B"): _marca()
 	ui.estado(m); var nova: bool = m.fund and not fundada; fundada = bool(m.fund)
 	if not em_jogo: _entra(m)
 	elif nova: ui.no_jogo.visible = true; vai(int(m.cen), 95.0); velocidade(1); manda({"c": "pega", "f": "ver"}); ui.ficha.visible = false; ui.diz("%s nasceu. Marque zonas de moradia e de lavoura perto das ruas para receber gente." % nome, 9.0)
-	for l in m.get("log", []): if not m.has("tudo") and fundada: ui.diz(l.txt if l.has("txt") else str(l), 5.0); break
-	if m.has("jan"): _pausa_por_janela(); ui.janela(m.jan)
+	for l in m.get("log", []): if not m.has("tudo") and fundada: ui.diz(l.txt if l.has("txt") else str(l), 5.0); if not m.has("jan"): som.toca({"bom": "bom", "marco": "bom", "mau": "ruim"}.get(l.get("k", ""), "aviso"), -5.0); break
+	if m.has("jan"):
+		if not ui.jan.visible: som.toca("grave" if som.clima == 2 else "janela")
+		_pausa_por_janela(); ui.janela(m.jan)
 	elif ui.ult_jan != "própria" and ui.jan.visible:
 		ui.janela({}); if vel == 0 and vel_antes and fundada: velocidade(vel_antes)
 	if m.over != "" and over == "": over = m.over; velocidade(0); ui.pergunta("Fim de %s" % nome, m.over, [["Menu", func(): over = ""; tela_menu()]])
@@ -107,11 +111,12 @@ func _unhandled_input(e: InputEvent) -> void:
 		if ini_arr < 0 or i < 0: ini_arr = -1; return
 		var a := ini_arr; ini_arr = -1
 		if not tem_linha:
-			if not arrasta: manda({"c": "solta", "a": i, "b": i}); _previa([])
+			if not arrasta: _solta(i, i); _previa([])
 		elif ferr == "via" and not arrasta:
 			if ancora < 0: ancora = i; ui.pista("Agora clique onde a via termina. Botão direito cancela.")
-			else: manda({"c": "solta", "a": ancora, "b": i}); ancora = -1; _previa([])
-		else: manda({"c": "solta", "a": a, "b": i}); _previa([])
+			else: _solta(ancora, i); ancora = -1; _previa([])
+		else: _solta(a, i); _previa([])
+func _solta(a: int, b: int) -> void: obrando = {"via": "rua", "zona": "planta", "obra": "constroi", "dest": "destroi"}.get(ferr, ""); manda({"c": "solta", "a": a, "b": b})
 func _risca() -> void: # pede a prévia do que está sob o cursor, uma de cada vez
 	if not cam.ferramenta or ponto < 0 or risca_espera: return
 	var a := ini_arr if ini_arr >= 0 and arrasta and tem_linha else (ancora if ancora >= 0 else ponto); var q := [a, ponto, zsub, ferr]
@@ -139,6 +144,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 			if em_jogo and (ferr != "ver" or ui.ficha.visible): cancela()
 			elif em_jogo: menu_jogo()
 		KEY_SPACE: if em_jogo and fundada and not ui.jan.visible: velocidade(0 if vel else maxi(1, vel_ant))
+		KEY_M: if not get_viewport().gui_get_focus_owner() is LineEdit: _mudo(not som.mudo); grava_opcoes()
 		KEY_H: if em_jogo: ui.no_jogo.visible = not ui.no_jogo.visible; cid.selos.visible = ui.no_jogo.visible
 		KEY_1, KEY_2, KEY_3: if em_jogo and fundada and not ui.jan.visible: velocidade([1, 3, 8][e.keycode - KEY_1])
 var vel_ant := 1
@@ -146,7 +152,7 @@ var vel_ant := 1
 # ---------------------------------------------------------------- toques no painel
 func _tocou(onde: String, ds: Dictionary) -> void:
 	match onde:
-		"lado": manda({"c": "lado", "ds": ds})
+		"lado": manda({"c": "lado", "ds": ds}); if ui.aba in ["orc", "com"]: som.toca("moeda")
 		"bandeja": ui.curta = ds.has("s") or ds.has("n2"); manda({"c": "bandeja", "ds": ds})
 		"ficha": manda({"c": "toca", "i": esc_i, "ds": ds})
 		"janela": ui.ult_jan = ""; manda({"c": "escolhe", "ds": ds})
@@ -156,7 +162,7 @@ func _pediu(o: String, v: Variant) -> void:
 		"ferr":
 			if fundada: ui.curta = false; manda({"c": "pega", "f": v})
 			else: ui.diz("Primeiro, escolha onde fincar o marco zero.")
-		"aba": manda({"c": "painel", "g": v})
+		"aba": som.toca("abre"); manda({"c": "painel", "g": v})
 		"armazem": manda({"c": "mostra", "v": "armazem"})
 		"historico": manda({"c": "historico", "id": v})
 		"fecha_ficha": ui.ficha.visible = false; esc_i = -1; _marca()
@@ -167,7 +173,7 @@ func _pediu(o: String, v: Variant) -> void:
 
 func menu_jogo() -> void:
 	var v := vel; velocidade(0); var volta := func(): ui.fecha_janela(); velocidade(v)
-	ui.pergunta("Menu", "%s, %s." % [nome, ui.data.text], [["Continuar", volta], ["Salvar", func(): ui.fecha_janela(); velocidade(v); salva(nome)], ["Livro da cidade", func(): ui.fecha_janela(); velocidade(v); manda({"c": "mostra", "v": "livro"})], ["Tela inicial", func(): ui.fecha_janela(); guarda_e(tela_menu)], ["Sair do jogo", func(): ui.fecha_janela(); guarda_e(func(): get_tree().quit())]])
+	ui.pergunta("Menu", "%s, %s." % [nome, ui.data.text], [["Continuar", volta], ["Salvar", func(): ui.fecha_janela(); velocidade(v); salva(nome)], ["Som", func(): ui.fecha_janela(); velocidade(v); ui.vista.visible = true], ["Livro da cidade", func(): ui.fecha_janela(); velocidade(v); manda({"c": "mostra", "v": "livro"})], ["Tela inicial", func(): ui.fecha_janela(); guarda_e(tela_menu)], ["Sair do jogo", func(): ui.fecha_janela(); guarda_e(func(): get_tree().quit())]])
 func salva(n: String) -> void: salva_como = n; depois = _salvou; manda({"c": "salvar"})
 func _salvou() -> void: ui.diz("Partida salva.")
 func guarda_e(f: Callable) -> void:
@@ -204,7 +210,7 @@ func tela_menu() -> void:
 	if s.size(): L.append(["v1", "Continuar", func(): abre(s[0]), "%s, %d" % [s[0].nome, s[0].ano]])
 	L.append(["novo", "Nova cidade", tela_nova, ""])
 	if s.size(): L.append(["abrir", "Abrir partida", func(): tela_abrir(s), ""])
-	L.append(["bairro", "Bairro de teste", func(): guarda_e(func(): get_tree().change_scene_to_file("res://principal.tscn")), ""]); L.append(["sair", "Sair", func(): get_tree().quit(), ""])
+	L.append(["som", "Som", tela_som, ""]); L.append(["bairro", "Bairro de teste", func(): guarda_e(func(): get_tree().change_scene_to_file("res://principal.tscn")), ""]); L.append(["sair", "Sair", func(): get_tree().quit(), ""])
 	for q in L:
 		var pr: bool = q == L[0]; var b := Painel.bot_ico(q[0], "", q[2], Vector2(400, 62 if q[3] != "" else 50), false, Painel.OURO if pr else Color(0.12, 0.20, 0.21, 0.72), 24.0); v.add_child(b); var c := Painel.coluna(-3); c.alignment = BoxContainer.ALIGNMENT_CENTER; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.get_child(0).add_child(c); var co := Painel.TINTA if pr else Painel.CLARO; c.add_child(Painel.rot(q[1], 19, co)); b.get_meta("im").modulate = co
 		if q[3] != "": c.add_child(Painel.rot(q[3], 14, Color(co, 0.8)))
@@ -214,6 +220,15 @@ func tela_abrir(s: Array) -> void:
 	for m in s.slice(0, 8):
 		var b := Painel.bot_ico("marco", "", func(): abre(m), Vector2(620, 54), false, Color(Painel.FUNDO2, 0.9), 24.0); v.add_child(b); var l: Node = b.get_child(0); var c := Painel.coluna(-3); c.alignment = BoxContainer.ALIGNMENT_CENTER; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; l.add_child(c); c.add_child(Painel.rot(m.nome, 18)); c.add_child(Painel.rot("%s moradores%s" % [ui.mil(m.pop), ". Salva pelo jogo" if m.arq.begins_with("Autom") else ""], 13, Painel.MEIO)); l.add_child(Painel.rot(str(int(m.ano)), 24, Painel.OURO))
 	var vo := Painel.bot("Voltar", tela_menu); vo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; v.add_child(vo)
+func tela_som() -> void: var v := folha(true, 460); v.add_theme_constant_override("separation", 12); v.add_child(Painel.rot("Som", 32)); som_controles(v); v.add_child(Painel.texto("A tecla M liga e desliga tudo.", 14)); var vo := Painel.bot("Voltar", tela_menu); vo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; v.add_child(vo)
+var bot_mudo := []
+func _mudo(x: bool) -> void:
+	som.mudo = x; som.volumes(); for b in bot_mudo: if is_instance_valid(b): b.set_pressed_no_signal(x)
+func som_controles(v: VBoxContainer) -> void:
+	for k in som.vol:
+		var l := Painel.linha(10); v.add_child(l); var t := Painel.rot({"Cidade": "Cidade e natureza"}.get(k, k), 15, Painel.MEIO); t.custom_minimum_size.x = 132; l.add_child(t); var h := HSlider.new(); h.max_value = 1.0; h.step = 0.05; h.value = som.vol[k]; h.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.focus_mode = Control.FOCUS_NONE; l.add_child(h)
+		h.value_changed.connect(func(x): som.vol[k] = x; som.volumes()); h.drag_ended.connect(func(_m): grava_opcoes(); if k == "Menus": som.toca("clique"))
+	var b := Painel.bot("Sem som", Callable()); b.toggle_mode = true; b.button_pressed = som.mudo; b.toggled.connect(func(x): _mudo(x); grava_opcoes()); b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; v.add_child(b); bot_mudo.append(b)
 func carregando(t: String) -> void: var v := folha(false, 520); v.add_child(Painel.rot(t, 40)); v.add_child(Painel.rot("Um instante, por favor.", 17, Painel.MEIO)); await get_tree().process_frame; await get_tree().process_frame
 func abre(m: Dictionary) -> void: await carregando("Abrindo %s" % m.nome); manda({"c": "abrir", "s": m.s})
 func _escolhe(k: String, q: Array, B: Array, d: Label, campo: LineEdit) -> void:
@@ -240,13 +255,13 @@ func monta_vista() -> void:
 	var v := ui.vista_v; v.add_child(Painel.rot("Vista", 20)); var l := Painel.linha(8); v.add_child(l); l.add_child(Painel.rot("Hora", 15, Painel.MEIO)); regua = HSlider.new(); regua.max_value = 24; regua.step = 0.05; regua.value = amb.hora; regua.size_flags_horizontal = Control.SIZE_EXPAND_FILL; regua.size_flags_vertical = Control.SIZE_SHRINK_CENTER; regua.focus_mode = Control.FOCUS_NONE; regua.value_changed.connect(func(h): amb.hora = fmod(h, 24.0); amb.aplica(); hora_txt()); l.add_child(regua); rel = Painel.rot("", 15); l.add_child(rel); hora_txt()
 	var pt := Painel.bot("O dia passa sozinho", Callable()); pt.toggle_mode = true; pt.button_pressed = passa; pt.toggled.connect(func(x): passa = x; grava_opcoes()); v.add_child(pt); var f := Painel.fluxo(); v.add_child(f); var C := []
 	for i in 3: var b := Painel.bot(["Sol", "Vento", "Chuva"][i], func(): amb.clima = i; for k in 3: C[k].set_pressed_no_signal(k == i)); b.toggle_mode = true; b.button_pressed = i == 0; C.append(b); f.add_child(b)
-	v.add_child(Painel.rot("Qualidade", 15, Painel.MEIO)); var g := Painel.fluxo(); v.add_child(g)
+	v.add_child(Painel.rot("Som", 17)); som_controles(v); v.add_child(Painel.rot("Qualidade", 15, Painel.MEIO)); var g := Painel.fluxo(); v.add_child(g)
 	for i in 4: var b := Painel.bot(NIVEIS[i], func(): qualidade(i); grava_opcoes()); b.toggle_mode = true; bot_q.append(b); g.add_child(b)
 	ui.fps = Painel.rot("", 14, Painel.MEIO); v.add_child(ui.fps); var h := Painel.fluxo(); v.add_child(h); h.add_child(Painel.bot("Medir", medir)); h.add_child(Painel.bot("Foto", foto)); h.add_child(Painel.bot("Tela cheia", func(): get_window().mode = Window.MODE_WINDOWED if get_window().mode != Window.MODE_WINDOWED else Window.MODE_FULLSCREEN)); h.add_child(Painel.bot("Fechar", func(): ui.vista.visible = false))
-	v.add_child(Painel.texto("Arraste move, botão direito gira, roda aproxima. WASD anda, Q e E giram. Espaço pausa; 1, 2 e 3 mudam a velocidade. H esconde o painel. Esc cancela.", 13))
+	v.add_child(Painel.texto("Arraste move, botão direito gira, roda aproxima. WASD anda, Q e E giram. Espaço pausa; 1, 2 e 3 mudam a velocidade. M tira o som. H esconde o painel. Esc cancela.", 13))
 func hora_txt() -> void: rel.text = "%02d:%02d" % [int(amb.hora), int(fmod(amb.hora, 1.0) * 60)]
-func le_opcoes() -> void: var o: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://opcoes.json")) if FileAccess.file_exists("user://opcoes.json") else null; if o is Dictionary: qual = int(o.get("qual", qual)); passa = o.get("passa", false)
-func grava_opcoes() -> void: var f := FileAccess.open("user://opcoes.json", FileAccess.WRITE); if f: f.store_string(JSON.stringify({"qual": qual, "passa": passa}))
+func le_opcoes() -> void: var o: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://opcoes.json")) if FileAccess.file_exists("user://opcoes.json") else null; if o is Dictionary: qual = int(o.get("qual", qual)); passa = o.get("passa", false); som.mudo = o.get("mudo", false); for k in som.vol: som.vol[k] = clampf(float(o.get("vol", {}).get(k, som.vol[k])), 0.0, 1.0)
+func grava_opcoes() -> void: var f := FileAccess.open("user://opcoes.json", FileAccess.WRITE); if f: f.store_string(JSON.stringify({"qual": qual, "passa": passa, "mudo": som.mudo, "vol": som.vol}))
 func qualidade(q: int) -> void:
 	qual = q; for i in bot_q.size(): bot_q[i].set_pressed_no_signal(i == q)
 	var v := get_viewport(); var e := amb.env; var px := float(get_window().size.x * get_window().size.y); v.scaling_3d_scale = clampf(sqrt([1.2e6, 2.1e6, 3.8e6, 9.0e6][q] / px), 0.4, 1.0); v.scaling_3d_mode = Viewport.SCALING_3D_MODE_METALFX_SPATIAL if OS.get_name() == "macOS" else Viewport.SCALING_3D_MODE_FSR; if v.scaling_3d_scale > 0.99: v.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
@@ -304,6 +319,12 @@ func roteiro(a: Array) -> void:
 					if ui.jan.visible and ultimo.has("jan"): print("    janela: ", ultimo.jan.tit); var bs: Array = ultimo.jan.bt.filter(func(x): return not x.off); ultimo.erase("jan"); manda({"c": "escolhe", "ds": bs[-1].ds} if bs.size() else {"c": "fecha"})
 					var ag := Time.get_ticks_usec(); T.append((ag - ant) / 1000.0); ant = ag
 				T.sort(); print("  ", int(ultimo.tick) - a0, " trimestres, bichos %.2f ms, quadro típico %.1f ms, 1%% pior %.1f ms, pior %.1f ms, receber até %.1f ms" % [bichos.gasto, T[T.size() / 2], T[int(T.size() * 0.99)], T[-1], pior_rec]); velocidade(0)
+			"clima": amb.clima = int(c[1])
+			"perigo": som.clima = int(c[1])
+			"som": som.toca(c[1]); await get_tree().create_timer(0.3).timeout
+			"grava": # guarda o que sairia nas caixas de som
+				var ef := AudioEffectRecord.new(); AudioServer.add_bus_effect(0, ef); ef.set_recording_active(true); await get_tree().create_timer(float(c[2])).timeout; ef.set_recording_active(false); var gv := ef.get_recording(); print("  quadros ", Engine.get_frames_per_second()); if gv: gv.save_to_wav("%s/s_%s.wav" % [onde, c[1]])
+				AudioServer.remove_bus_effect(0, AudioServer.get_bus_effect_count(0) - 1); print("  ", som.resumo())
 			"hora": amb.hora = float(c[1]); amb.aplica()
 			"qual": qualidade(int(c[1]))
 			"risco": # arrasta o mouse de um ponto a outro

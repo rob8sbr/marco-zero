@@ -19,3 +19,4 @@
 - Prédios públicos, palacetes e prédios antigos: `jogo/publicos.gd` (peças prontas como `bl`, `torre`, `cupula`, `portico`). Obras, minas, portos, fortes, fábricas e transporte: `jogo/obras.gd`. O lote vai de z = 0 (rua) a z = -P (fundo), centrado em x. `d.caixao` guarda as caixas da versão distante.
 - Conferir desenhos: `testes/familias.gd` constrói todos nos três níveis de detalhe; a cena `fotos` do estúdio fotografa uma lista.
 - Em GDScript, `for x: a; b` numa linha põe `b` dentro do laço: abra o bloco.
+- Som: `jogo/som.gd` só escuta a partida. Música e ruídos são gerados por `ferramentas/som` (ver `docs/partida.md`); nunca use gravação de terceiros. O Claude não ouve: confira por medida e deixe claro ao João que o ouvido é dele.

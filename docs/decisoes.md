@@ -28,3 +28,8 @@ João aprovou a velocidade e as pessoas, e pediu:
 
 ## 30/12/2026, versão 0.5
 - João mandou seguir na construção dos prédios que faltavam. Feitos: serviços públicos, cultura, saúde, ensino, governo, fortes, portos, minas, fábricas, oficinas, energia, água, transporte, fazendas, esporte, palacetes e prédios antigos. Os serviços públicos construídos a partir de 1948 têm desenho moderno; os antigos continuam como nasceram.
+
+## 30/12/2026, versão 0.6: som
+- João mandou seguir com o som. Quinze músicas originais: abertura, duas por nível da praça e duas de perigo; 82 ruídos. Tudo é calculado por `ferramentas/som`, sem gravação de terceiros.
+- A música segue o nível da praça, com silêncio de 18 a 45 segundos entre as peças. A música de perigo só toca com ataque à vista, não durante apreensões longas.
+- Os ruídos dependem do lugar para onde a câmera olha, da distância, da hora, do tempo e do ano.

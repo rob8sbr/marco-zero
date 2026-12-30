@@ -1,4 +1,4 @@
-# A partida jogável (versão 0.3)
+# A partida jogável (versão 0.6)
 
 O jogo tem duas partes que conversam por linhas de texto (JSON):
 
@@ -13,7 +13,7 @@ Prédios em blocos de 4 x 4 quadras: perto (até uns 100 m), longe (até uns 260
 ## Modelos
 Receita própria: casario (`cena/casario.gd`), prédios altos (`cena/predio.gd`), templos (`cena/igreja.gd`) e os 61 modelos de casas rurais, populares, de bairro, modernas e lojas (`jogo/casas.gd`; a fachada é escrita em letras, uma por vão).
 
-Ainda provisórios (`jogo/comum.gd`): palacetes, prédios antigos de até oito andares, galpões e oficinas, prédios públicos, estações e portos, fortes, obras de engenharia, obras de pedra e estádios.
+Prédios públicos, palacetes e prédios antigos em `jogo/publicos.gd`; obras, portos, fortes, minas e fábricas em `jogo/obras.gd`.
 
 ## Vida
 `jogo/vida.gd` põe gente, veículos (`jogo/veiculos.gd`, conforme a época), trem, baleias, cardumes, jazidas e marcos. Só enfeita: nunca muda regra. Gente e veículos só existem em volta da câmera.
@@ -23,3 +23,8 @@ Ainda provisórios (`jogo/comum.gd`): palacetes, prédios antigos de até oito a
 - `node testes/cidade.js /tmp/regras.js /tmp/s rio 1750 1780,1850,1950,2015` joga sozinho e guarda cidades de várias épocas.
 - `godot --headless --path . -s testes/familias.gd` ergue as 223 construções nas três distâncias.
 - `REGRAS=<programa> godot --path . res://jogo.tscn -- jogo <pasta> <comandos>`: roteiro com imagens (ver `roteiro()` em `jogo.gd`).
+
+## Som
+`jogo/som.gd`: música (duas pistas que se cruzam), laços de lugar (`_olha()` mede as quadras em volta) e acasos (`_acasos()`: bichos, veículos, sinos, navios). `cl` no estado das regras vem de `clima()`: 2 é perigo.
+- Refazer: `python3 ferramentas/som/musicas.py som/musica [nomes]` e `python3 ferramentas/som/ruidos.py som/ruidos [nomes]`; medir: `python3 ferramentas/som/confere.py som/musica`.
+- No roteiro, `grava:nome:segundos` guarda o que sairia nas caixas de som e diz o que está tocando.
