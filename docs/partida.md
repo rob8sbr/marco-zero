@@ -1,4 +1,4 @@
-# A partida jogável (versão 0.6)
+# A partida jogável (versão 0.7)
 
 O jogo tem duas partes que conversam por linhas de texto (JSON):
 

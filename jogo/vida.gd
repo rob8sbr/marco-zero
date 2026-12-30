@@ -80,7 +80,7 @@ func _process(dt: float) -> void:
 	var alto := (cam.global_position.y - Mapa.altura(foco.x, foco.z)) if cam else 0.0; var some := alto > 330.0
 	if t_perto <= 0.0: t_perto = 0.6; _lista(foco)
 	var noite := 0.25 if hora < 5.5 or hora > 22.0 else (0.6 if hora > 19.5 or hora < 7.0 else 1.0); if chuva: noite *= 0.6
-	var mg: int = 0 if some else int(minf([50, 110, 170, 230][nivel], n_casas * 0.75) * noite); var mc: int = 0 if some else int(minf([14, 34, 48, 60][nivel], minf(n_via * 0.32, n_casas * (0.10 if ano < 1912 else 0.22))) * maxf(noite, 0.4)); var ng := 0; var nc := 0; var V := []; var fila := {}
+	var mg: int = 0 if some else int(minf([24, 50, 110, 170, 230][nivel], n_casas * 0.75) * noite); var mc: int = 0 if some else int(minf([8, 14, 34, 48, 60][nivel], minf(n_via * 0.32, n_casas * (0.10 if ano < 1912 else 0.22))) * maxf(noite, 0.4)); var ng := 0; var nc := 0; var V := []; var fila := {}
 	for a in ag:
 		var pa: Vector2 = cid.via_nos[a.a].p; if pa.distance_to(Vector2(foco.x, foco.z)) > R + 45.0: continue
 		if a.carro:

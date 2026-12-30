@@ -90,7 +90,7 @@ func _serve(t: String, i: int) -> bool:
 	return false
 func _busca(foco: Vector3) -> void: # um grupo novo por vez, fora do centro da tela
 	var K := T.keys(); var t: String = K[r.randi() % K.size()]; if ano > 1930 and t in ["veado", "anta"] and r.randf() < 0.8: return
-	if L.filter(func(b): return b.t == t).size() >= [4, 9, 14, 18][nivel]: return
+	if L.filter(func(b): return b.t == t).size() >= [2, 4, 9, 14, 18][nivel]: return
 	for v in 14:
 		var a := r.randf() * TAU; var d := r.randf_range(14.0, 105.0); var p := foco + Vector3(cos(a), 0, sin(a)) * d; var i := Mapa.quadra(p); if i < 0 or not _serve(t, i): continue
 		var g: Array = T[t].grupo; var o := Mapa.meio(i)
@@ -131,7 +131,7 @@ func _pasta(b: Dictionary, dt: float) -> void: # anda um pouco, para, pasta
 func _aves(foco: Vector3, alto: float, dt: float, N: Dictionary) -> void:
 	var dia := hora > 5.7 and hora < 18.8 and not chuva
 	if t_c <= 0.0 and dia and alto < 420.0:
-		t_c = r.randf_range(1.5, 4.0); if ceu.size() < [1, 3, 4, 5][nivel]: _bando(foco)
+		t_c = r.randf_range(1.5, 4.0); if ceu.size() < [1, 1, 3, 4, 5][nivel]: _bando(foco)
 	var K := []
 	for g in ceu:
 		g.u += dt; if not dia or g.o.distance_to(foco) > 420.0 or (g.t != "urubu" and g.u > g.fim): continue
@@ -160,7 +160,7 @@ func _bando(foco: Vector3) -> void:
 # ---------------------------------------------------------------- peixes: cardumes logo abaixo da superfície e saltos
 func _peixes(foco: Vector3, alto: float, dt: float, N: Dictionary) -> void:
 	if alto > 170.0: card = []; return
-	if card.size() < [2, 5, 7, 8][nivel] and Engine.get_process_frames() % 4 == 0:
+	if card.size() < [1, 2, 5, 7, 8][nivel] and Engine.get_process_frames() % 4 == 0:
 		var p := _agua_perto(foco, clampf(alto * 1.4, 16.0, 60.0))
 		if p != Vector3.INF and _largo(p, 5.0):
 			var A := []

@@ -20,3 +20,4 @@
 - Conferir desenhos: `testes/familias.gd` constrói todos nos três níveis de detalhe; a cena `fotos` do estúdio fotografa uma lista.
 - Em GDScript, `for x: a; b` numa linha põe `b` dentro do laço: abra o bloco.
 - Som: `jogo/som.gd` só escuta a partida. Música e ruídos são gerados por `ferramentas/som` (ver `docs/partida.md`); nunca use gravação de terceiros. O Claude não ouve: confira por medida e deixe claro ao João que o ouvido é dele.
+- Gráficos: `jogo/graficos.gd`. Item novo entra em `ITENS` e em `aplica()`; `vida.nivel` e `bichos.nivel` vão de 0 a 4. No roteiro, `qual:-1` a `qual:3` são Mínima a Máxima.
