@@ -125,3 +125,15 @@ func miniaturas() -> void: # uma foto pequena de cada construção, para a bande
 		for f in 5: await get_tree().process_frame
 		await RenderingServer.frame_post_draw; var im := get_viewport().get_texture().get_image(); im.resize(288, 180, Image.INTERPOLATE_LANCZOS); im.save_jpg("res://interface/obras/%s.jpg" % k, 0.88)
 	print("miniaturas: ", P.size())
+
+func fotos() -> void: # lista em /tmp/lista.json: [nome, chave, ano, nível, largura, fundo, semente]
+	luz(Vector3(-0.45, 0.6, 0.75)); var L: Array = JSON.parse_string(FileAccess.get_file_as_string("/tmp/lista.json")); var no := Node3D.new(); add_child(no); var g := Malha.new(); g.quad("grama", Vector3(-300, -0.03, 300), Vector3(300, -0.03, 300), Vector3(300, -0.03, -300), Vector3(-300, -0.03, -300), Color(0.75, 0.85, 0.62)); poe(g); DirAccess.make_dir_recursive_absolute("/tmp/pb")
+	for q in L:
+		for c in no.get_children(): c.queue_free()
+		var b := {"k": q[1], "id": int(q[6]), "i": int(q[6]) + 3, "y": int(q[2]), "l": 4 if q[0].begins_with("ant") else 2, "m": int(q[3]), "ob": 0}; if q.size() > 7 and q[7] != null: b.mod = q[7]
+		if q.size() > 8: b.q = q[8]
+		var r := Familias.de(b, Vector2(q[4], q[5])); var m := Malha.new(); var t0 := Time.get_ticks_msec(); var d: Dictionary = r.d.duplicate(); if OS.has_environment("LONGE"): d.longe = true; d.caixao = OS.get_environment("LONGE") == "0"
+		r.classe.constroi(m, d); var i2 := MeshInstance3D.new(); i2.mesh = m.pronta(Materiais.de); no.add_child(i2); print(q[0], " ", m.triangulos(), " tri ", Time.get_ticks_msec() - t0, " ms")
+		var R := maxf(q[4], q[5]); var alto: float = minf(r.h, 30.0); var alvo := Vector3(0, alto * 0.3, -float(q[5]) * 0.45); olha(alvo + Vector3(-0.55, 0.52, 0.9).normalized() * maxf(R * 1.75, alto * 2.1), alvo, 36)
+		for f in 5: await get_tree().process_frame
+		await RenderingServer.frame_post_draw; var im := get_viewport().get_texture().get_image(); im.resize(480, 300, Image.INTERPOLATE_LANCZOS); im.save_jpg("/tmp/pb/%s.jpg" % q[0], 0.9)

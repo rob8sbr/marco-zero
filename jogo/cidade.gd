@@ -145,16 +145,17 @@ static func ergue(m: Malha, L2: Array, nivel: int) -> void: # nivel 2 perto, 1 l
 		m.T = q.t
 		var r: Dictionary = q.r
 		if q.ob: Comum.obra(m, minf(r.w, 30.0), minf(r.p, 24.0), clampf(r.h * 0.6, 2.5, 14.0), q.id); continue
-		if nivel == 0: Familias.simples(m, r, q.mod); continue
+		if nivel == 0 and r.classe != Publicos: Familias.simples(m, r, q.mod); continue
 		var d: Dictionary = r.d.duplicate(true); if nivel == 1: d.longe = true; d.sombra = true
-		m.caixa("pedra", Vector3(0, -2.6, -r.p / 2 + 0.05), Vector3(r.w * 0.98, 2.62, r.p * 0.97), Color.WHITE, "fdet"); r.classe.constroi(m, d); borda(m, q.t, r.w, r.p, q.id, nivel == 1, q.get("piso", false))
+		if nivel == 0: d.longe = true; d.caixao = true
+		m.caixa("pedra", Vector3(0, -2.6, -r.p / 2 + 0.05), Vector3(r.w * 0.98, 2.62, r.p * 0.97), Color.WHITE, "fdet"); r.classe.constroi(m, d); borda(m, q.t, r.w, r.p, q.id, nivel < 2, q.get("piso", false)) if nivel else null
 
 func _lista(k: Vector2i) -> Array:
 	var o := []
 	for id in blocos[k].ids:
 		var b: Dictionary = pred[id]
 		if b.k == "roca": continue
-		if b.k in ["jardim", "pracinha", "parque", "bosque", "horto", "parquelin", "lampiao", "rede", "encan", "campo"]: continue # áreas verdes: ver _verdes
+		if b.k in ["jardim", "pracinha", "parque", "bosque", "horto", "parquelin", "lampiao", "rede", "encan"]: continue # áreas verdes: ver _verdes
 		o.append({k = b.k, t = lugar(b).t, r = receita(b), ob = b.ob > 0, id = id, mod = int(b.y) > 1938, piso = int(b.y) >= 1900 and int(b.get("l", 1)) > 2})
 	return o
 

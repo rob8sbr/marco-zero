@@ -17,6 +17,10 @@ static func de(b: Dictionary, tam: Vector2) -> Dictionary:
 	var f: String = info.f; var par: String = um.call(info.p); var cob: String = um.call(info.c); var l := int(b.get("l", 1)); var pav: int = ANDARES[clampi(l, 1, 8)]; var W := tam.x; var P := tam.y
 	if ano < 1862 and cob in ["zinco", "zinco_velho", "concreto", "metal", "ardosia"]: cob = "telha" if r.randf() < 0.75 else "palha"
 	if ano < 1862 and par in ["zinco", "zinco_velho", "bloco", "tijolo"]: par = "taipa" if r.randf() < 0.5 else "reboco_rustico"
+	if k == "ind": k = ["", "ouro", "pedra_mina", "argila", "ferro", "carvao", "petroleo", "madeira_mina"][clampi(int(b.get("q", 2)), 1, 7)]
+	if k in ["fabrica", "oficina"] or (dados().pub.has(k) and f not in ["templo", "area_verde", "rede_de_rua"]) or k in ["convento", "colegio", "bici"]: return _publico(b, k, par, cob, s, r, W, P)
+	if b.has("mod") and f in ["palacete", "predio_antigo"]:
+		var q := _publico(b, "palacete" if f == "palacete" else "antigao", par, cob, s, r, W, P); q.d.pav = pav; q.d.par = par; q.h = 11.0 if f == "palacete" else 4.8 + (pav - 1) * 3.5 + 2.0; return q
 	match f:
 		"casario":
 			var w := r.randf_range(8.4, minf(11.7, W)); var fx := {w = w, d = r.randf_range(8.5, minf(10.4, P)), pav = mini(pav, 4), parede = {"tijolo_velho": "tijolo_velho", "pedra": "pedra", "cantaria": "cantaria", "tabua_pintada": "tabua_pintada", "descascado": "descascado"}.get(par, par), loja = k != "casa"}
@@ -24,7 +28,7 @@ static func de(b: Dictionary, tam: Vector2) -> Dictionary:
 			if b.has("mod") and b.mod == "Casa de platibanda": fx.topo = "platibanda"
 			var d := Casario.receita(s, fx); return {classe = Casario, d = d, w = d.w, p = d.d, h = Casario.altura(d) + 2.6}
 		"templo":
-			var esc := 1.0 if W > 30 else W / 34.0; var g: int = {"ermida": 1, "capela": 1}.get(k, 2); var lg := clampf(W * 0.24, 4.6, 9.0); var tw := clampf(W * 0.11, 2.4, 4.2); var d := Igreja.receita(s, {torres = g, larg = lg, torre = tw, fundo = maxf(7.0, P - 11.0), h = clampf(W * 0.33, 6.6, 12.5) * lerpf(1.0, 1.0, esc), conserva = r.randf_range(0.75, 0.97)}); return {classe = Igreja, d = d, w = lg + tw * g, p = d.fundo + 8.0, h = d.h + 8.0}
+			var esc := 1.0 if W > 30 else W / 34.0; var g: int = {"ermida": 1, "capela": 2 if int(b.get("m", 0)) else 1}.get(k, 2); var lg := clampf(W * 0.24, 4.6, 9.0); var tw := clampf(W * 0.11, 2.4, 4.2); var d := Igreja.receita(s, {torres = g, larg = lg, torre = tw, fundo = maxf(7.0, P - 11.0), h = clampf(W * 0.33, 6.6, 12.5) * lerpf(1.0, 1.0, esc), conserva = r.randf_range(0.75, 0.97)}); return {classe = Igreja, d = d, w = lg + tw * g, p = d.fundo + 8.0, h = d.h + 8.0}
 		"predio", "predio_antigo", "publico_moderno" when pav > 3 or f == "publico_moderno":
 			if f == "predio_antigo": return _comum(b, info, par, cob, r, s, W, P, mini(pav, 8), f)
 			var n := maxi(3, int((minf(W, 26.0) - 0.4) / 3.8)); var mod := (minf(W, 26.0) - 0.6) / n; var cols: Array = um.call(Predio.PADROES); var c2 := []; for i in n: c2.append(cols[i * cols.size() / n])
@@ -35,6 +39,14 @@ static func de(b: Dictionary, tam: Vector2) -> Dictionary:
 			if par in Predio.CORES: fx.cor = Color(um.call(Predio.CORES[par]))
 			var d := Predio.receita(s, fx); return {classe = Predio, d = d, w = d.w, p = d.d, h = 4.6 + d.pav * d.pe + 4.0}
 	return _comum(b, info, par, cob, r, s, W, P, pav, f)
+
+## Prédio com desenho próprio: ver publicos.gd e obras.gd
+static func _publico(b: Dictionary, k: String, par: String, cob: String, s: int, r: RandomNumberGenerator, W: float, P: float) -> Dictionary:
+	var um := func(a: Array): return a[r.randi() % a.size()]
+	var ano := int(b.y); var mold: String = um.call(["#f5f0e4", "#efe6d2", "#e2d8c8"]); if par not in ["reboco", "reboco_rustico", "parede"]: par = "reboco"
+	var d := {k = k, semente = s, w = W, d = P, ano = ano, nv = int(b.get("m", 0)), pav = 1, hp = 4.0, par = par, cor = Color(um.call(["#f1e8d4", "#efdcae", "#e9d2b4", "#dfe3dc", "#e8c9b0", "#cfdada", "#f4efe2", "#e6d6a8"])), conserva = r.randf_range(0.7, 0.97), cob = "telha", corcob = Color.WHITE, teto = "quatro", inc = r.randf_range(0.46, 0.56), esq = Color(um.call(Casario.ESQUADRIAS)), mold = Color(mold), arco = 0.3 if r.randf() < 0.6 else 0.0, antiga = ano < 1948, moderna = ano >= 1948, escuro = r.randf() < 0.5, base = "", caixa = false, plat = 0.8, folhas = false}
+	if b.has("mod"): d.mod = b.mod
+	return {classe = Publicos, d = d, w = W, p = P, h = float(Publicos.ALTURA.get(k, 11.0))}
 
 static func _comum(b: Dictionary, _info: Dictionary, par: String, cob: String, r: RandomNumberGenerator, s: int, W: float, P: float, pav: int, f: String) -> Dictionary:
 	var um := func(a: Array): return a[r.randi() % a.size()]

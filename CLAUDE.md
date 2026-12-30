@@ -16,3 +16,6 @@
 - `pay()` e `gasta()` recebem o preço como `{ m: contos }`. Um número solto transforma o tesouro em nada.
 - Fotos da bandeja em `interface/obras/`: refaça com a cena `miniaturas` do estúdio quando um prédio público mudar de desenho.
 - Peixe a menos de 0,35 m da superfície vira espuma no desenho da água.
+- Prédios públicos, palacetes e prédios antigos: `jogo/publicos.gd` (peças prontas como `bl`, `torre`, `cupula`, `portico`). Obras, minas, portos, fortes, fábricas e transporte: `jogo/obras.gd`. O lote vai de z = 0 (rua) a z = -P (fundo), centrado em x. `d.caixao` guarda as caixas da versão distante.
+- Conferir desenhos: `testes/familias.gd` constrói todos nos três níveis de detalhe; a cena `fotos` do estúdio fotografa uma lista.
+- Em GDScript, `for x: a; b` numa linha põe `b` dentro do laço: abra o bloco.

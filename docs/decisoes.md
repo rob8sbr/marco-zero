@@ -12,7 +12,7 @@
 - Reflexo na água simplificado: só as cores do céu, sem segunda câmera.
 - Sombras leves e aproximadas, em vez de precisas.
 - As regras são uma cópia do código do Cidade viva 3D rodando em um programa ao lado do Godot, em vez de serem reescritas em C#, como dizia o plano. Assim elas se comportam igual às originais.
-- Construções ainda sem modelo próprio usam uma versão provisória (`jogo/comum.gd`).
+- Construções ainda sem modelo próprio usavam uma versão provisória (`jogo/comum.gd`); desde a 0.5 há desenho próprio.
 
 ## 30/12/2026
 - João mandou avançar com o que for preciso; ele mede à noite. Feitos: 61 modelos de casas e lojas, gente e veículos por época, trem, vida no mar, jazidas e marcos.
@@ -22,6 +22,9 @@ João aprovou a velocidade e as pessoas, e pediu:
 - **Navios** com casco de verdade: `jogo/navios.gd` (nau, caravela, escuna, vapor, cargueiro, saveiro, canoa, pesqueiro e lancha, por época).
 - **Lavouras** com plantas de verdade, não folhas de papel: `jogo/lavouras.gd` (milho, mandioca, feijão, café e cana).
 - **Casas tocando o chão**, com borda de terra em volta: `borda()` em `jogo/cidade.gd`. Nos prédios a partir de 1900, a borda vira passeio de pedra.
-- **Praça que evolui**: começa como largo de terra com um marco simples; cada melhoria muda a época da cidade e libera construções. Seis níveis em `PRACA` (`regras/sim.js`) e em `jogo/praca.gd`: largo de terra (Povoado), praça de pedra (Vila), ajardinada (Cidade), iluminada (Cidade industrial), moderna (Metrópole) e contemporânea (Cidade conectada). Condições: ano, moradores, construções, contos e materiais. As condições exatas foram escolha do Claude; falta o João confirmar.
+- **Praça que evolui**: começa como largo de terra com um marco simples; cada melhoria muda a época da cidade e libera construções. Seis níveis em `PRACA` (`regras/sim.js`) e em `jogo/praca.gd`: largo de terra (Povoado), praça de pedra (Vila), ajardinada (Cidade), iluminada (Cidade industrial), moderna (Metrópole) e contemporânea (Cidade conectada). Condições: ano, moradores, construções, contos e materiais. João confirmou em 30/12/2026 que o ano é importante e continua como condição de cada nível.
 - **Bichos e peixes à vista**: `jogo/bichos.gd`. São enfeite e não mudam regra nenhuma.
 - **Menus novos**: `jogo/painel.gd`, com desenhos, fotos das construções e tela de abertura com vistas do jogo.
+
+## 30/12/2026, versão 0.5
+- João mandou seguir na construção dos prédios que faltavam. Feitos: serviços públicos, cultura, saúde, ensino, governo, fortes, portos, minas, fábricas, oficinas, energia, água, transporte, fazendas, esporte, palacetes e prédios antigos. Os serviços públicos construídos a partir de 1948 têm desenho moderno; os antigos continuam como nasceram.

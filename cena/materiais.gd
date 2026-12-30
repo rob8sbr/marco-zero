@@ -11,7 +11,7 @@ const M := {
 	# complementares
 	"palha": {e = [1.6, 1.6], clara = 2.3}, "taipa": {e = [2.0, 2.0], relevo = 1.6}, "zinco": {e = [2.2, 2.2], sujeira = 1.4}, "zinco_velho": {t = "ferrugem", n = "zinco", e = [2.2, 2.2]}, "bloco": {e = [2.0, 2.0]}, "bloco_concreto": {t = "bloco", e = [2.0, 2.0], cinza = 1.0},
 	"pastilha": {e = [0.5, 0.5], cinza = 0.8, sujeira = 0.5}, "tabua_pintada": {e = [2.4, 1.2], cinza = 1.0}, "cantaria": {e = [3.0, 3.0]}, "travertino": {e = [2.4, 2.4], sujeira = 0.4}, "marmore": {e = [2.4, 2.4], sujeira = 0.3}, "granito": {e = [1.0, 1.0], sujeira = 0.3},
-	"ardosia": {e = [2.6, 2.6]}, "granilite": {e = [0.9, 0.9], sujeira = 0.3}, "metal": {e = [2.0, 2.0], metal = 0.75, asp = 0.7}, "pedra_cinza": {e = [2.8, 1.4]}, "musgo": {e = [1.2, 1.2], relevo = 1.8}, "porcelanato": {e = [2.4, 2.4], sujeira = 0.3},
+	"ardosia": {e = [2.6, 2.6]}, "granilite": {e = [0.9, 0.9], sujeira = 0.3}, "metal": {e = [2.0, 2.0], metal = 0.22, asp = 1.1, clara = 1.5}, "pedra_cinza": {e = [2.8, 1.4]}, "musgo": {e = [1.2, 1.2], relevo = 1.8}, "porcelanato": {e = [2.4, 2.4], sujeira = 0.3},
 	# peças pintadas e ferragens
 	"cal": {t = "reboco", e = [2.4, 2.4], cinza = 1.0, sujeira = 0.8}, "pintada": {t = "reboco", n = "madeira", e = [0.9, 0.9], cinza = 1.0, relevo = 0.35, sujeira = 0.4}, "ferro": {t = "reboco", e = [1.0, 1.0], cinza = 1.0, asp = 0.62, sujeira = 0.0}, "aluminio": {t = "metal", e = [2.0, 2.0], cinza = 1.0, metal = 0.6, asp = 0.6, clara = 2.0, sujeira = 0.0},
 	"telha_solta": {t = "barro", e = [1.4, 1.4], cinza = 1.0, clara = 1.9, sujeira = 1.0},

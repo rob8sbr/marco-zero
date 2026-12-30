@@ -137,4 +137,4 @@ _p('lampiao rede encan', 'rede_de_rua', 'metal', 'metal')
 _p('ouro pedra_mina argila ferro carvao petroleo madeira_mina', 'galpao', 'tabua tijolo_velho pedra', 'zinco telha')
 
 def linhas(t): return [l.split('|') for l in t.strip().split('\n')]
-PRONTAS = {'casario', 'predio'}   # famílias que já têm receita escrita
+PRONTAS = {"casario", "predio", "templo", "publico_antigo", "publico_classico", "publico_moderno", "fortificacao", "galpao", "transporte", "engenharia", "rural", "obra_de_pedra", "esporte", "palacete", "predio_antigo", "popular", "bairro", "moderna", "loja"}   # famílias que já têm receita escrita
