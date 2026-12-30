@@ -13,3 +13,6 @@
 - Sombras leves e aproximadas, em vez de precisas.
 - As regras são uma cópia do código do Cidade viva 3D rodando em um programa ao lado do Godot, em vez de serem reescritas em C#, como dizia o plano. Assim elas se comportam igual às originais.
 - Construções ainda sem modelo próprio usam uma versão provisória (`jogo/comum.gd`).
+
+## 30/12/2026
+- João mandou avançar com o que for preciso; ele mede à noite. Feitos: 61 modelos de casas e lojas, gente e veículos por época, trem, vida no mar, jazidas e marcos.

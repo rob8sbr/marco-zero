@@ -76,3 +76,11 @@ func modelos() -> void: # todos os modelos de uma família: MODELOS=popular ANO=
 	for n in L:
 		var b := {"k": "casa", "mod": n, "id": 31 + i * 5, "i": 9 + i, "y": ano, "l": 1 + i % 3 if f != "rural" else 1, "ob": 0}; var q := Familias.de(b, Vector2(11.9, 10.4)); m.T = Transform3D(Basis(), Vector3(-22.5 + (i % 4) * 15.0, 0, -18.0 * (i / 4))); m.caixa("pedra", Vector3(0, -2.6, -q.p / 2 + 0.05), Vector3(q.w * 0.98, 2.62, q.p * 0.97), Color.WHITE, "fdet"); q.classe.constroi(m, q.d); print(i, " ", n); i += 1
 	poe(m); olha(Vector3(-6, 17, 40), Vector3(0, 1.0, -7), 36)
+
+func frota() -> void: # gente e veículos de todas as épocas
+	rua(80, false, 40.0); var L := ["cavaleiro", "carro_boi", "tropa_mulas", "carroca", "charrete", "fordinho", "caminhao_velho", "bonde", "carro1", "onibus", "caminhao", "vapor", "vagao", "diesel", "vagao_novo"]; var x := -19.0; var z := 6.0
+	for t in L: var m := Veiculos.faz(t); var i := MeshInstance3D.new(); i.mesh = m.pronta(Materiais.de); i.position = Vector3(x, 0, z); i.rotation.y = -0.5; add_child(i); print(t, " ", m.triangulos()); x += 8.5; if x > 18: x = -19.0 - (3.0 if z < 5 else 0.0); z -= 7.5
+	for q in 4:
+		var m := Malha.new(); Veiculos.pessoa(m, q > 1, q % 2 == 1, q == 0); print("pessoa ", m.triangulos()); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.use_colors = true; mm.mesh = m.pronta(Materiais.de); mm.instance_count = 5; for k in 5: mm.set_instance_color(k, Color.WHITE); mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, -1.2), Vector3(-9.0 + q * 5.0 + k * 0.95, 0, 12.5))); mm.set_instance_custom_data(k, Color(k * 0.13, fmod(k * 0.31 + q * 0.17, 1.0), 1.0, fmod(k * 0.23 + q * 0.4, 1.0)))
+		var n := MultiMeshInstance3D.new(); n.multimesh = mm; add_child(n)
+	olha(Vector3(-1.5, 6.5, 24), Vector3(0, 0.6, 2), 50)

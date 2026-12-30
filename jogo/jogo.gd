@@ -1,12 +1,12 @@
 extends Node3D
 ## Marco Zero: a partida. Junta as regras (programa ao lado), o mundo e o painel.
 const NIVEIS := ["Baixa", "Média", "Alta", "Máxima"]
-const VERSAO := "0.2"
+const VERSAO := "0.3"
 var regras := Regras.new(); var mapa := Mapa.new(); var cid := Cidade.new(); var amb: Ambiente; var cam: CameraLivre; var ui := Painel.new()
-var vel := 0; var vel_antes := 1; var tempo := 0.0; var espera_passo := false; var sem := 2500.0; var fundada := false; var nome := ""; var ferr := "ver"; var tem_linha := false; var zsub := ""; var ancora := -1; var ini_arr := -1; var ponto := -1; var risca_n := 0; var risca_ult := []; var risca_espera := false; var pini := Vector2.ZERO; var arrasta := false; var esc_i := -1; var em_jogo := false; var qual := 1; var passa := false; var salva_como := ""; var depois := Callable(); var ultimo_auto := 0; var estilos := {}; var menu: Control; var carga_t := ""; var escolha := {}; var medindo := false; var over := ""; var bot_q := []; var rel: Label; var regua: HSlider; var teste := false; var ultimo := {}; var suja_capa := false; var pan := Vector2.ZERO; var pan_on := false; var dir_salvos := "user://salvos"; var vivo := true; var base_sombra := 130.0
+var vel := 0; var vel_antes := 1; var tempo := 0.0; var espera_passo := false; var sem := 2500.0; var fundada := false; var nome := ""; var ferr := "ver"; var tem_linha := false; var zsub := ""; var ancora := -1; var ini_arr := -1; var ponto := -1; var risca_n := 0; var risca_ult := []; var risca_espera := false; var pini := Vector2.ZERO; var arrasta := false; var esc_i := -1; var em_jogo := false; var qual := 1; var passa := false; var salva_como := ""; var depois := Callable(); var ultimo_auto := 0; var estilos := {}; var menu: Control; var carga_t := ""; var escolha := {}; var medindo := false; var over := ""; var bot_q := []; var rel: Label; var regua: HSlider; var teste := false; var ultimo := {}; var suja_capa := false; var pan := Vector2.ZERO; var pan_on := false; var dir_salvos := "user://salvos"; var vida := Vida.new(); var vivo := true; var base_sombra := 130.0
 
 func _ready() -> void:
-	get_tree().auto_accept_quit = false; DirAccess.make_dir_recursive_absolute(dir_salvos); amb = Ambiente.new(); amb.simples = true; add_child(amb); amb.env.fog_density = 0.0002; cam = CameraLivre.new(); cam.no_mapa = true; add_child(cam); cam.far = 5200.0; cam.near = 0.2; cam.current = true; cam.livre = false; add_child(mapa); add_child(cid); cid.mapa = mapa; add_child(ui); add_child(regras); sol()
+	get_tree().auto_accept_quit = false; DirAccess.make_dir_recursive_absolute(dir_salvos); amb = Ambiente.new(); amb.simples = true; add_child(amb); amb.env.fog_density = 0.0002; cam = CameraLivre.new(); cam.no_mapa = true; add_child(cam); cam.far = 5200.0; cam.near = 0.2; cam.current = true; cam.livre = false; add_child(mapa); add_child(cid); cid.mapa = mapa; vida.cid = cid; add_child(vida); add_child(ui); add_child(regras); sol()
 	ui.tocou.connect(_tocou); ui.pediu.connect(_pediu); cam.clicou.connect(_clicou); cam.cancelou.connect(cancela); regras.chegou.connect(_chegou); var placa := RenderingServer.get_video_adapter_name(); qual = 1 if placa.containsn("apple") or placa.containsn("intel") else (0 if placa.containsn("llvmpipe") else 2); le_opcoes(); monta_vista(); qualidade(qual); get_window().size_changed.connect(func(): qualidade(qual))
 	get_viewport().disable_3d = true; tela_menu()
 	if not regras.abre(): ui.pergunta("O jogo não encontrou as regras", regras.erro, [["Sair", func(): get_tree().quit()]])
@@ -38,10 +38,10 @@ func _chegou(m: Dictionary) -> void:
 		"salvo": _salvo(m.s)
 
 func _mundo(m: Dictionary) -> void:
-	em_jogo = false; fundada = false; ultimo = {}; esc_i = -1; cid.limpa(); mapa.cria(m); cid.aldeias(m.ald, Marshalls.base64_to_raw(m.al)); ui.fecha_janela(); ui.fecha_aba(); ui.ficha.visible = false
+	em_jogo = false; fundada = false; ultimo = {}; esc_i = -1; cid.limpa(); vida.limpa(); mapa.cria(m); cid.aldeias(m.ald, Marshalls.base64_to_raw(m.al)); ui.fecha_janela(); ui.fecha_aba(); ui.ficha.visible = false
 func _estado(m: Dictionary) -> void:
 	espera_passo = false; ultimo = m; sem = m.sem; nome = m.nome; if m.has("zone"): mapa.zona = Marshalls.base64_to_raw(m.zone); suja_capa = true
-	var tr := Time.get_ticks_usec(); cid.recebe(m); pior_rec = maxf(pior_rec, (Time.get_ticks_usec() - tr) / 1000.0)
+	var tr := Time.get_ticks_usec(); cid.recebe(m); vida.recebe(m); pior_rec = maxf(pior_rec, (Time.get_ticks_usec() - tr) / 1000.0)
 	if m.has("sab"): mapa.sab = cid.sab; suja_capa = true
 	if m.has("vias") or m.has("B"): _marca()
 	ui.estado(m); var nova: bool = m.fund and not fundada; fundada = bool(m.fund)
@@ -83,6 +83,7 @@ func _process(dt: float) -> void:
 	amb.sol.directional_shadow_max_distance = clampf(cam._d * 2.4, base_sombra, 900.0)
 	if suja_capa: suja_capa = false; mapa.pinta()
 	if passa: amb.hora = fmod(amb.hora + dt * 0.05, 24.0); amb.aplica(); regua.set_value_no_signal(amb.hora); hora_txt()
+	vida.hora = amb.hora; vida.chuva = amb.clima == 2
 	_risca(); if ui.fps and Engine.get_process_frames() % 20 == 0: ui.fps.text = "%d quadros por segundo" % Engine.get_frames_per_second()
 
 # ---------------------------------------------------------------- mapa: toque, arrasto e prévia
@@ -192,7 +193,7 @@ func tela_menu() -> void:
 	if s.size(): L.append(["Abrir outra partida", func(): tela_abrir(s)])
 	L.append(["Bairro de teste", func(): guarda_e(func(): get_tree().change_scene_to_file("res://principal.tscn"))]); L.append(["Sair", func(): get_tree().quit()])
 	for q in L: var b := Painel.bot(q[0], q[1], "#7a5a22" if q == L[0] else "#2a363e"); b.custom_minimum_size.y = 46; b.add_theme_font_size_override("font_size", 18); v.add_child(b)
-	var r := Painel.rot("Versão %s, primeira partida jogável" % VERSAO, 13, Painel.MEIO); r.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(r)
+	var r := Painel.rot("Versão %s" % VERSAO, 13, Painel.MEIO); r.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(r)
 func tela_abrir(s: Array) -> void:
 	var v := folha(); v.custom_minimum_size.x = 520; v.add_child(Painel.rot("Abrir partida", 34))
 	for m in s.slice(0, 9): var b := Painel.bot("%s, %d, %s moradores%s" % [m.nome, m.ano, ui.mil(m.pop), "   (automático)" if m.arq.begins_with("Autom") else ""], func(): abre(m)); b.custom_minimum_size.y = 42; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; v.add_child(b)
@@ -231,7 +232,7 @@ func qualidade(q: int) -> void:
 	var v := get_viewport(); var e := amb.env; var px := float(get_window().size.x * get_window().size.y); v.scaling_3d_scale = clampf(sqrt([1.2e6, 2.1e6, 3.8e6, 9.0e6][q] / px), 0.4, 1.0); v.scaling_3d_mode = Viewport.SCALING_3D_MODE_METALFX_SPATIAL if OS.get_name() == "macOS" else Viewport.SCALING_3D_MODE_FSR; if v.scaling_3d_scale > 0.99: v.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X][q]; v.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q < 2 else Viewport.SCREEN_SPACE_AA_DISABLED; e.ssao_enabled = q > 1; e.ssil_enabled = false; e.ssr_enabled = false; e.sdfgi_enabled = false; e.volumetric_fog_enabled = false
 	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 2048, 4096][q], true); RenderingServer.directional_soft_shadow_filter_set_quality([1, 2, 2, 3][q]); base_sombra = [90.0, 130.0, 190.0, 260.0][q]
-	cid.raio_longe = [180.0, 260.0, 340.0, 440.0][q]; cid.raio_perto = [40.0, 62.0, 80.0, 105.0][q]; cid.raio_capim = [0.0, 26.0, 36.0, 48.0][q]; amb.gotas.amount = [1500, 3000, 5000, 8000][q]; cid.refaz_faixas()
+	cid.raio_longe = [180.0, 260.0, 340.0, 440.0][q]; cid.raio_perto = [40.0, 62.0, 80.0, 105.0][q]; cid.raio_capim = [0.0, 26.0, 36.0, 48.0][q]; amb.gotas.amount = [1500, 3000, 5000, 8000][q]; cid.refaz_faixas(); vida.nivel = q
 
 func pasta() -> String: var p := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES).path_join("Marco Zero"); return p if DirAccess.make_dir_recursive_absolute(p) == OK else OS.get_user_data_dir()
 func foto() -> void: ui.visible = false; await RenderingServer.frame_post_draw; await RenderingServer.frame_post_draw; var p := pasta().path_join("foto_%s.png" % Time.get_datetime_string_from_system().replace(":", "-")); get_viewport().get_texture().get_image().save_png(p); ui.visible = true; ui.diz("Foto salva em " + p, 5.0)

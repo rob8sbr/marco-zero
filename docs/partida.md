@@ -1,4 +1,4 @@
-# A partida jogável (versão 0.2)
+# A partida jogável (versão 0.3)
 
 O jogo tem duas partes que conversam por linhas de texto (JSON):
 
@@ -10,8 +10,13 @@ Mudanças feitas na cópia das regras: só o que é preciso para o prédio hist�
 ## Desenho por distância
 Prédios em blocos de 4 x 4 quadras: perto (até uns 100 m), longe (até uns 260 m) e caixa com janelas desenhadas (`fachada.gdshader`). Mata em três distâncias. Capim só em volta da câmera.
 
-## O que é provisório
-Têm receita própria: casario, prédios altos e templos. As outras 18 famílias usam `comum.gd`, com proporção, material, cobertura e peças próprias, mas sem o acabamento final.
+## Modelos
+Receita própria: casario (`cena/casario.gd`), prédios altos (`cena/predio.gd`), templos (`cena/igreja.gd`) e os 61 modelos de casas rurais, populares, de bairro, modernas e lojas (`jogo/casas.gd`; a fachada é escrita em letras, uma por vão).
+
+Ainda provisórios (`jogo/comum.gd`): palacetes, prédios antigos de até oito andares, galpões e oficinas, prédios públicos, estações e portos, fortes, obras de engenharia, obras de pedra e estádios.
+
+## Vida
+`jogo/vida.gd` põe gente, veículos (`jogo/veiculos.gd`, conforme a época), trem, baleias, cardumes, jazidas e marcos. Só enfeita: nunca muda regra. Gente e veículos só existem em volta da câmera.
 
 ## Conferência
 - `node regras/monta.js /tmp/regras.js && node testes/regras.js /tmp/regras.js 60`

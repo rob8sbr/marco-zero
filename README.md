@@ -2,7 +2,7 @@
 
 Jogo de construção de cidade em Godot 4.8, para Windows e Mac. Projeto independente do Cidade viva 3D.
 
-**Versão 0.2:** primeira partida jogável, de 1500 ou 1750 a 2030. Veja `docs/partida.md`. O bairro de teste continua no menu (`docs/etapa-1.md`).
+**Versão 0.3:** partida jogável, de 1500 ou 1750 a 2030. Veja `docs/partida.md`. O bairro de teste continua no menu (`docs/etapa-1.md`).
 
 - `jogo/`: a partida (mundo, prédios por distância, painel). `regras/`: as regras, que rodam em um programa ao lado.
 - `cena/casario.gd`, `cena/predio.gd`, `cena/arvore.gd`: receitas que sorteiam e erguem casas, prédios e árvores.

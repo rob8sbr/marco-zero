@@ -12,7 +12,7 @@ func _ready() -> void: add_child(selos)
 func limpa() -> void:
 	espera()
 	for c in get_children(): if c != selos: c.queue_free()
-	pred = {}; blocos = {}; via_nos = {}; via_m = {}; mata_m = {}; gente = {}; capim = {}; ocupa = {}; mata_suja = {}; via_suja = {}; verdes = {}; ald_n = []; praca_n = null; mata = PackedByteArray(); sab = PackedByteArray(); mostra_selos(); lampadas = []
+	pred = {}; blocos = {}; via_nos = {}; via_m = {}; mata_m = {}; gente = {}; capim = {}; ocupa = {}; mata_suja = {}; via_suja = {}; verdes = {}; ald_n = []; praca_n = null; clareira = {}; mata = PackedByteArray(); sab = PackedByteArray(); mostra_selos(); lampadas = []
 	if arv.is_empty(): prepara()
 func espera() -> void:
 	for t in tarefas: WorkerThreadPool.wait_for_task_completion(t.id)
@@ -269,6 +269,12 @@ func _via_pronta(t: Dictionary) -> void:
 	var n := MeshInstance3D.new(); n.mesh = t.m.pronta(Materiais.de); n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n); via_m[t.k].append(n)
 
 # ---------------------------------------------------------------- mata: três árvores por quadra de perto, uma de muito longe
+var clareira := {}
+func clareiras(l: Array) -> void: # sem árvores em volta de um marco
+	clareira = {}
+	for e in l:
+		if e[1] == "arv" or e[1] == "ninhal": continue
+		for y in range(-1, 2): for x in range(-1, 2): var i := int(e[0]) + y * Mapa.W + x; clareira[i] = true; mata_suja[Vector2i(Mapa.X(i) / 16, Mapa.Y(i) / 16)] = true
 func _mata(k: Vector2i) -> void:
 	for n in mata_m.get(k, []): n.queue_free()
 	mata_m[k] = []; var D := {}; var W := Mapa.W; if mata.is_empty(): return
@@ -281,7 +287,7 @@ func _mata(k: Vector2i) -> void:
 			var s := 0.42 + h * 0.75; var T := Transform3D(Basis(Vector3.UP, h * 40.0).scaled(Vector3.ONE * s), Vector3(p.x, Mapa.altura(p.x, p.z) - 0.1, p.z)); var v: int = [0, 1, 2, 3, 6, 7, 0, 2, 4, 3][int(h * 1000) % 10]
 			for f in 2: if not D.has([v, f]): D[[v, f]] = []
 			D[[v, 0]].append(T); D[[v, 1]].append(T); continue
-		if not mata[i] or not sab[i] or Mapa.ter[i] < 2: continue
+		if clareira.has(i) or not mata[i] or not sab[i] or Mapa.ter[i] < 2: continue
 		for q in 3:
 			var h1 := fmod(sin(i * 12.9898 + q * 78.233) * 43758.5453, 1.0); var h2 := fmod(sin(i * 39.346 + q * 11.135) * 24634.6345, 1.0); var px := (a + 0.5 + h1 * 0.46) * L; var pz := (b + 0.5 + h2 * 0.46) * L; var e: int = [0, 1, 1, 0, 1, 0, 2, 1, 0, 3][absi(int(h1 * 1000.0)) % 10] if absf(h2) > 0.12 else 1; var v := e * 2 + (i + q) % 2; var s := 0.85 + absf(h1) * 0.55
 			var T := Transform3D(Basis(Vector3.UP, h2 * TAU).scaled(Vector3(s, s * 1.08, s)), Vector3(px, Mapa.altura(px, pz) - 0.15, pz)); for f in ([0, 1] if q == 0 else [0]): var c := [v, f]; if not D.has(c): D[c] = []
