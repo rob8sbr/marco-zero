@@ -38,7 +38,16 @@ João aprovou a velocidade e as pessoas, e pediu:
 - João aceitou deixar os ajustes de som para depois ("qualquer coisa depois corrigimos").
 - João pediu no menu a opção de reduzir os gráficos. Tela Gráficos na abertura e na partida: cinco níveis prontos (Mínima é nova, sem sombras), seis itens ajustáveis, limite de quadros e "Achar a melhor para mim".
 
+## 30/12/2026, versão 0.8: depois de jogar a 0.7
+João gostou dos gráficos e apontou problemas de interface e de terreno. Feito:
+- **Interface refeita** na linguagem do original: azulejo, ouro, pergaminho e mercadorias desenhadas (`jogo/placa.gd`, `jogo/painel.gd`). Entraram minimapa, lentes com legenda e tela "Como jogar".
+- **Fundo da água** com ondulações, pedras, algas, corais, troncos e aguapés (`jogo/fundo.gd`).
+- **Margem natural**: relevo a cada 3 m, e nenhuma quadra de terra fica molhada. Casas e árvores não entram na água. As quadras da regra continuam com 12 m; só deixaram de aparecer.
+- **Ruas**: a obra já existia, mas nada aparecia, e com o tempo parado ela não andava. Agora há prévia, estacas e aviso.
+- **Moradia por etapas** (`b.et`): barraca; cabana e casebre quando há madeira; casa com rua e chafariz por perto. Da Cidade (praça ajardinada) em diante, só casas.
+- **Colocar com o mouse** (`jogo/colocar.gd`): marco zero e prédios seguem o cursor, as áreas permitidas ficam verdes e aparecem os raios do prédio novo (ouro) e dos semelhantes (azul).
+
 ## O que falta em relação ao plano
-- Do jogo original: lentes do mapa, minimapa, tela Como jogar, animação de abertura e galeria de construções.
+- Do jogo original: animação de abertura e galeria de construções.
 - Etapa 6: instalador, cidades na nuvem, atualizações e certificado da Apple (só se for distribuir).
 - Provas nos computadores: RTX 3080 (nunca aberto no Windows), M5, e uma partida longa jogada por João.

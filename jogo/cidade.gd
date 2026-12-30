@@ -107,6 +107,12 @@ func lugar(b: Dictionary) -> Dictionary: # {t, tam}: posição da frente, giro e
 		var c := (Vector2(Mapa.X(i), Mapa.Y(i)) + Vector2(0.5, 0.5)) * L; var f := _perto(c, 27.0)
 		if f.has("n"): var n: Vector2 = f.n; var av := clampf(f.d - LARG[f.t] / 2 - (1.9 if f.t > 3 else 0.7), 0.6, 6.4); o = {c = Vector3(c.x + n.x * av, 0, c.y + n.y * av), a = atan2(n.x, n.y)}; tam = Vector2(L - 0.1, minf(10.6, av + 5.8))
 		else: var a := fmod(i * 1.618, 1.0) * TAU; o = {c = Vector3(c.x + sin(a) * 4.0, 0, c.y + cos(a) * 4.0), a = a}
+	if b.k not in ["porto", "pesca", "fluvial", "estaleiro", "captacao", "fortemar", "barra", "eta", "lavadouro", "acude", "madeireira"]: # encolhe até os quatro cantos ficarem no seco
+		var bb := Basis(Vector3.UP, o.a)
+		for volta in 6:
+			var seco := true; for q in [Vector3(-0.5, 0, 0), Vector3(0.5, 0, 0), Vector3(-0.5, 0, -1), Vector3(0.5, 0, -1)]: var p: Vector3 = o.c + bb * (q * Vector3(tam.x, 0, tam.y)); if Mapa.altura(p.x, p.z) < 0.28: seco = false
+			if seco: break
+			tam *= 0.93
 	var ba := Basis(Vector3.UP, o.a); var y := -99.0 # assenta no ponto mais alto da frente; o alicerce cobre o resto
 	for q in [Vector3(-tam.x * 0.35, 0, 0), Vector3(tam.x * 0.35, 0, 0), Vector3(0, 0, -tam.y * 0.5)]: var p: Vector3 = o.c + ba * q; y = maxf(y, Mapa.altura(p.x, p.z))
 	b.lugar = {t = Transform3D(ba, Vector3(o.c.x, y + 0.12, o.c.z)), tam = tam}; return b.lugar
@@ -145,7 +151,7 @@ static func ergue(m: Malha, L2: Array, nivel: int) -> void: # nivel 2 perto, 1 l
 		m.T = q.t
 		var r: Dictionary = q.r
 		if q.ob: Comum.obra(m, minf(r.w, 30.0), minf(r.p, 24.0), clampf(r.h * 0.6, 2.5, 14.0), q.id); continue
-		if nivel == 0 and r.classe != Publicos: Familias.simples(m, r, q.mod); continue
+		if nivel == 0 and r.classe != Publicos and r.classe != Ranchos: Familias.simples(m, r, q.mod); continue
 		var d: Dictionary = r.d.duplicate(true); if nivel == 1: d.longe = true; d.sombra = true
 		if nivel == 0: d.longe = true; d.caixao = true
 		m.caixa("pedra", Vector3(0, -2.6, -r.p / 2 + 0.05), Vector3(r.w * 0.98, 2.62, r.p * 0.97), Color.WHITE, "fdet"); r.classe.constroi(m, d); borda(m, q.t, r.w, r.p, q.id, nivel < 2, q.get("piso", false)) if nivel else null
@@ -238,7 +244,7 @@ func _trechos(k: Vector2i) -> Array:
 	if praca and Vector2i(Mapa.X(centro) / 16, Mapa.Y(centro) / 16) == k: o.append({praca = (Vector2(Mapa.X(centro), Mapa.Y(centro)) + Vector2(0.5, 0.5)) * L})
 	return o
 func via_livre(p: Vector3) -> bool: # longe do leito das ruas e fora d'água
-	var x := int(p.x / L); var y := int(p.z / L); return Mapa.tipo(p.x, p.z) == 2 and not _na_rua(Vector2(p.x, p.z), x, y)
+	var x := int(p.x / L); var y := int(p.z / L); return Mapa.tipo(p.x, p.z) == 2 and Mapa.altura(p.x, p.z) > 0.6 and not _na_rua(Vector2(p.x, p.z), x, y)
 func _vizinhos(v: Dictionary) -> Array:
 	var l := []
 	for j in v.a: if via_nos.has(int(j)): l.append([via_nos[int(j)].p, via_nos[int(j)].t])
@@ -340,6 +346,7 @@ func _solta_capim(i: int) -> void:
 	if capim.has(i): for n in capim[i]: n.queue_free()
 	capim.erase(i)
 func _capim() -> void:
+	if sab.size() < Mapa.W * Mapa.H: return
 	var c := get_viewport().get_camera_3d(); if c == null or moitas.is_empty(): return
 	var p := c.global_position + -c.global_basis.z * 6.0; var alto := p.y - Mapa.altura(p.x, p.z); var R := raio_capim if alto < raio_capim * 1.3 else 0.0
 	for i in capim.keys(): var m := Mapa.meio(i); if Vector2(m.x - p.x, m.z - p.z).length() > R + 26.0: _solta_capim(i)

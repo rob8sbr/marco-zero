@@ -107,7 +107,7 @@ func pracas() -> void:
 	for n in 6: add_child(Praca.faz(n + 1, Vector3((n % 3 - 1) * 42.0 - 200, 1.5, (n / 3) * 44.0 - 22), A))
 	olha(Vector3(-200, 62, 78), Vector3(-200, 0, 4), 52)
 func miniaturas() -> void: # uma foto pequena de cada construção, para a bandeja do jogo
-	luz(Vector3(-0.45, 0.55, 0.75)); env.background_mode = Environment.BG_COLOR; env.background_color = Color("#31444a"); env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color("#c8d6de"); env.ambient_light_energy = 0.75
+	luz(Vector3(-0.45, 0.55, 0.75)); env.background_mode = Environment.BG_COLOR; env.background_color = Color("#dfe9e6"); env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color("#c8d6de"); env.ambient_light_energy = 0.75
 	var P: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("/tmp/pub.json")); var chao := MeshInstance3D.new(); add_child(chao); var no := Node3D.new(); add_child(no); var g := Malha.new(); g.torno("grama", Vector3(0, -0.6, 0), [Vector2(1, 0), Vector2(1, 0.6), Vector2(0, 0.6)], 48, Color(0.75, 0.85, 0.62)); chao.mesh = g.pronta(Materiais.de)
 	var A := []; for e in ["mangueira", "oiti", "ipe", "palmeira"]: for v in 2: var m := Malha.new(); Arvore.constroi(m, e, v + 5, 0.3); var x := m.pronta(Materiais.de); A.append([x, x])
 	for k in P:
@@ -137,3 +137,45 @@ func fotos() -> void: # lista em /tmp/lista.json: [nome, chave, ano, nível, lar
 		var R := maxf(q[4], q[5]); var alto: float = minf(r.h, 30.0); var alvo := Vector3(0, alto * 0.3, -float(q[5]) * 0.45); olha(alvo + Vector3(-0.55, 0.52, 0.9).normalized() * maxf(R * 1.75, alto * 2.1), alvo, 36)
 		for f in 5: await get_tree().process_frame
 		await RenderingServer.frame_post_draw; var im := get_viewport().get_texture().get_image(); im.resize(480, 300, Image.INTERPOLATE_LANCZOS); im.save_jpg("/tmp/pb/%s.jpg" % q[0], 0.9)
+
+func ranchos() -> void: # as três etapas da moradia, cinco de cada
+	luz(Vector3(-0.45, 0.6, 0.75)); var g := Malha.new(); g.quad("grama", Vector3(-300, -0.03, 300), Vector3(300, -0.03, 300), Vector3(300, -0.03, -300), Vector3(-300, -0.03, -300), Color(0.75, 0.85, 0.62)); poe(g); var m := Malha.new()
+	for e in 3: for k in 6:
+		var r := Ranchos.de({"id": k * 3 + e * 31 + 2, "et": e, "k": "venda" if k == 5 else "casa"}, Vector2(11, 10)); m.T = Transform3D(Basis(), Vector3((k - 2.5) * 10.5, 0, (e - 1) * 11.0)); r.classe.constroi(m, r.d)
+	poe(m); olha(Vector3(-6, 21, 40), Vector3(0, 0, -1), 42)
+
+func bens() -> void: # desenhos das mercadorias, com fundo transparente, para o alto da tela
+	luz(Vector3(-0.5, 0.8, 0.7)); env.background_mode = Environment.BG_CLEAR_COLOR; env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color(0.95, 0.93, 0.9); env.ambient_light_energy = 0.75; env.ssao_enabled = true; env.glow_enabled = false; DirAccess.make_dir_recursive_absolute("/tmp/bens"); var no := MeshInstance3D.new(); add_child(no)
+	for k in ["ali", "mad", "ped", "arg", "fer", "car", "aco", "que", "tec", "our"]:
+		var m := Malha.new(); var r := RandomNumberGenerator.new(); r.seed = 5
+		match k:
+			"ali":
+				for q in [[-0.55, 0.0, 1.0], [0.45, -0.15, 0.9]]: m.torno("vela", Vector3(q[0], 0, q[1]), [Vector2(0.0, 0.0), Vector2(0.46, 0.04), Vector2(0.56, 0.35), Vector2(0.50, 0.75), Vector2(0.24, 0.98), Vector2(0.18, 1.04), Vector2(0.30, 1.22), Vector2(0.0, 1.2)], 14, Color("#d8bd8c") * q[2])
+				var pl := m._s("planta")
+				for q in [[-0.35, 0.55, "#c43a22"], [0.0, 0.7, "#d8902a"], [0.3, 0.6, "#5f9434"], [0.62, 0.48, "#c43a22"], [0.15, 0.5, "#e0b23a"]]: Lavouras.bola(pl, Vector3(q[0], 0.18, q[1]), Vector3(0.2, 0.18, 0.2), Color(q[2]).srgb_to_linear(), 0.0, 7, 10)
+			"mad":
+				for q in [[-0.62, 0.0], [0.0, 0.0], [0.62, 0.0], [-0.31, 0.54], [0.31, 0.54], [0.0, 1.08]]:
+					var c := Color(1.0, 0.8, 0.62); m.tubo("tronco", [Vector3(q[0], q[1] + 0.3, -1.1), Vector3(q[0], q[1] + 0.3, 1.0)], [0.3, 0.3], 12, [c, c]); m.torno("cal", Vector3.ZERO, [], 3) if false else null
+					var s := m._s("cal"); var k0 := s.v.size(); for i in 13: var a := TAU * i / 12.0; var R := 0.0 if i == 12 else 0.27; s.v.append(Vector3(q[0] + cos(a) * R, q[1] + 0.3 + sin(a) * R, 1.01)); s.n.append(Vector3.BACK); s.c.append(Color("#e3b77a" if i < 12 else "#b07a42").srgb_to_linear()); s.t.append_array([1.0, 0.0, 0.0, 1.0]); s.uv.append(Vector2(cos(a), sin(a)))
+					for i in 12: s.i.append_array([k0 + 12, k0 + (i + 1) % 12, k0 + i])
+			"ped":
+				for q in [[-0.5, 0, 0.1, 0.9], [0.5, 0, 0.0, 0.85], [0.0, 0.62, 0.0, 0.8], [0.1, 0, 0.75, 0.6]]: m.T = Transform3D(Basis(Vector3.UP, r.randf_range(-0.3, 0.3)), Vector3(q[0], q[1], q[2])); m.caixa("cantaria", Vector3.ZERO, Vector3(q[3], q[3] * 0.7, q[3] * 0.8), Color(1.0, 0.98, 0.95))
+			"arg":
+				for y in 4: for x in 3 - (y / 3): m.caixa("cal", Vector3(-0.75 + x * 0.76 + (0.36 if y % 2 else 0.0) * (1 if y < 3 else 1), y * 0.33, 0.35), Vector3(0.72, 0.3, 0.5), Color("#c2512f") * r.randf_range(0.85, 1.1)); m.caixa("cal", Vector3(-0.75 + x * 0.76 + (0.36 if y % 2 else 0.0), y * 0.33, -0.2), Vector3(0.72, 0.3, 0.5), Color("#b0482a") * r.randf_range(0.85, 1.1))
+			"fer":
+				for y in 3: for x in 4 - y: m.barra("metal", Vector3(-0.75 + x * 0.5 + y * 0.25, 0.18 + y * 0.32, -0.9), Vector3(-0.75 + x * 0.5 + y * 0.25, 0.18 + y * 0.32, 0.9), 0.4, Color(0.62, 0.66, 0.70), 0.28) if false else m.caixa("metal", Vector3(-0.75 + x * 0.5 + y * 0.25, 0.02 + y * 0.32, 0.1 * y), Vector3(0.42, 0.29, 1.9), Color(0.80, 0.84, 0.90) * r.randf_range(0.85, 1.1))
+			"car":
+				for i in 26: var a := r.randf() * TAU; var R := r.randf() * 0.9; m.T = Transform3D(Basis.from_euler(Vector3(r.randf() * 3, r.randf() * 3, r.randf() * 3)), Vector3(cos(a) * R, 0.2 + (0.9 - R) * r.randf_range(0.3, 0.8), sin(a) * R * 0.8)); m.caixa("cal", Vector3(0, -0.16, 0), Vector3(0.36, 0.32, 0.34), Color(0.12, 0.12, 0.14) * r.randf_range(0.7, 1.6))
+			"aco":
+				for y in 2: for x in 3 - y: m.T = Transform3D(Basis(), Vector3(-0.7 + x * 0.7 + y * 0.35, y * 0.56, 0)); m.caixa("metal", Vector3.ZERO, Vector3(0.6, 0.10, 2.0), Color(0.72, 0.82, 0.95)); m.caixa("metal", Vector3(0, 0.10, 0), Vector3(0.12, 0.32, 2.0), Color(0.6, 0.72, 0.88)); m.caixa("metal", Vector3(0, 0.42, 0), Vector3(0.6, 0.10, 2.0), Color(0.75, 0.85, 0.98))
+			"que":
+				for q in [[-0.45, 0.0, "#6d3f96"], [0.45, -0.1, "#7d4aa8"], [0.0, 0.65, "#5d3486"]]: m.torno("ferro", Vector3(q[0], 0, q[1]), [Vector2(0.40, 0.0), Vector2(0.40, 0.36), Vector2(0.43, 0.38), Vector2(0.43, 0.42), Vector2(0.40, 0.44), Vector2(0.40, 0.78), Vector2(0.43, 0.80), Vector2(0.43, 0.84), Vector2(0.40, 0.86), Vector2(0.40, 1.15), Vector2(0.0, 1.15)], 16, Color(q[2]))
+			"tec":
+				for q in [["#2f62a8", 0.0, 0.0], ["#e0b040", 0.0, 0.42], ["#b8402c", 0.05, 0.84]]: m.tubo("vela", [Vector3(-1.0, 0.24 + q[2], q[1]), Vector3(1.0, 0.24 + q[2], q[1])], [0.25, 0.25], 14, [Color(q[0]), Color(q[0])]); m.caixa("vela", Vector3(0, q[2], 0.25 + q[1]), Vector3(1.9, 0.3, 0.42), Color(q[0]) * 0.85)
+			"our":
+				for y in 3: for x in 3 - y: m.T = Transform3D(Basis(), Vector3(-0.72 + x * 0.72 + y * 0.36, y * 0.36, 0.1 * x)); var L := 0.33; var c := Color(1.25, 0.86, 0.22); m.quad("cal", Vector3(-L, 0, 0.7), Vector3(L, 0, 0.7), Vector3(L * 0.7, 0.34, 0.6), Vector3(-L * 0.7, 0.34, 0.6), c); m.quad("cal", Vector3(L, 0, 0.7), Vector3(L, 0, -0.7), Vector3(L * 0.7, 0.34, -0.6), Vector3(L * 0.7, 0.34, 0.6), c * 0.85); m.quad("cal", Vector3(-L, 0, -0.7), Vector3(-L, 0, 0.7), Vector3(-L * 0.7, 0.34, 0.6), Vector3(-L * 0.7, 0.34, -0.6), c * 0.8); m.quad("cal", Vector3(-L * 0.7, 0.34, 0.6), Vector3(L * 0.7, 0.34, 0.6), Vector3(L * 0.7, 0.34, -0.6), Vector3(-L * 0.7, 0.34, -0.6), c * 1.1)
+		m.T = Transform3D.IDENTITY; no.mesh = m.pronta(Materiais.de); no.scale = Vector3.ONE * (0.8 if k == "mad" else 1.0); olha(Vector3(-2.3, 2.7, 4.6), Vector3(0, 0.55, 0), 33)
+		for z in 2: # fundo preto e fundo branco: da diferença sai o recorte
+			RenderingServer.set_default_clear_color(Color.WHITE if z else Color.BLACK)
+			for f in 14: await get_tree().process_frame
+			await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("/tmp/bens/%s%d.png" % [k, z])

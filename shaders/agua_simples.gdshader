@@ -6,7 +6,7 @@ uniform sampler2D tela : hint_screen_texture, filter_linear, repeat_disable;
 uniform sampler2D fundura : hint_depth_texture, filter_nearest, repeat_disable;
 uniform sampler2D ondas : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D ruidos : filter_linear_mipmap, repeat_enable;
-uniform vec3 absorve = vec3(0.55, 0.20, 0.23);
+uniform vec3 absorve = vec3(0.36, 0.13, 0.15);
 uniform vec3 turva : source_color = vec3(0.055, 0.125, 0.095);
 uniform vec3 horizonte : source_color = vec3(0.70, 0.78, 0.84);
 uniform vec3 zenite : source_color = vec3(0.18, 0.40, 0.68);

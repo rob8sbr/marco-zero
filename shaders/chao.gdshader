@@ -10,8 +10,12 @@ uniform sampler2D leito_normal : hint_normal, filter_linear_mipmap_anisotropic, 
 uniform sampler2D rocha_cor : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D rocha_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D capa : source_color, filter_nearest, repeat_disable;
+uniform sampler2D capa_l : source_color, filter_linear, repeat_disable;
+uniform sampler2D ruidos : filter_linear_mipmap, repeat_enable;
 uniform sampler2D uso : filter_linear, repeat_disable, hint_default_black;
 uniform sampler2D piso_cor : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec4 aneis[24]; // raio de ação: x, z, raio, 1 novo ou 0 semelhante
+uniform int n_aneis = 0;
 uniform vec2 tam = vec2(3072.0, 2112.0);
 varying vec3 mundo;
 void vertex() { mundo = VERTEX; }
@@ -31,6 +35,12 @@ void fragment() {
 	c = mix(c, texture(rocha_cor, p / 9.0).rgb * 1.7, pedra); n = mix(n, texture(rocha_normal, p / 9.0).rgb, pedra);
 	c = mix(c, texture(piso_cor, p / 3.0).rgb * 0.95, smoothstep(0.25, 0.6, us.g + (f - 0.5) * 0.25) * (1.0 - areia));
 	c = mix(c, texture(leito_cor, u).rgb, areia); n = mix(n, texture(leito_normal, u).rgb, areia);
+	if (alto < 0.05) { // leito: areia ondulada, manchas escuras de alga e pedrisco, luz que dança no raso
+		float fd = clamp(-alto / 5.0, 0.0, 1.0), on = sin(p.x * 2.1 + p.y * 3.3 + f * 7.0 + g * 5.0); c *= 0.94 + 0.13 * on * (1.0 - fd) * (1.0 - longe);
+		float al = smoothstep(0.52, 0.66, nuvem(p * 0.11 + 4.0) * 0.65 + f * 0.35) * smoothstep(-0.35, -1.0, alto); c = mix(c, vec3(0.105, 0.15, 0.055) * (0.6 + 0.8 * f), al * 0.75);
+		float pd = smoothstep(0.60, 0.72, nuvem(p * 0.23 + 31.0)) * (1.0 - al); c = mix(c, texture(rocha_cor, p / 2.2).rgb * 1.25, pd * 0.7);
+		float q1 = texture(ruidos, p / 5.5 + vec2(TIME * 0.021, TIME * 0.013)).g, q2 = texture(ruidos, p / 4.3 - vec2(TIME * 0.017, TIME * 0.024)).g; float ca = pow(clamp(1.0 - abs(q1 - q2) * 2.2, 0.0, 1.0), 9.0); c *= 1.0 + 1.1 * ca * smoothstep(0.0, -0.35, alto) * (1.0 - fd) * (1.0 - longe);
+	}
 	float umido = max(molhado * 0.8, 1.0 - smoothstep(0.02, 0.35, alto));
 	c *= mix(1.0, 0.55, umido);
 	vec4 k = texture(capa, p / tam);
@@ -38,8 +48,12 @@ void fragment() {
 	if (p.x >= 0.0 && p.y >= 0.0 && p.x < tam.x && p.y < tam.y) {
 		// névoa com borda macia
 		vec2 e = 9.0 / tam; nevoa = (step(0.9, texture(capa, p / tam + e * vec2(f - 0.5, g - 0.5)).a) + step(0.9, texture(capa, p / tam + vec2(e.x, 0.0)).a) + step(0.9, texture(capa, p / tam - vec2(e.x, 0.0)).a) + step(0.9, texture(capa, p / tam + vec2(0.0, e.y)).a) + step(0.9, texture(capa, p / tam - vec2(0.0, e.y)).a)) * 0.2;
-		if (k.a > 0.02 && k.a < 0.9) { vec2 q = abs(fract(p / 12.0) - 0.5); float borda = smoothstep(0.44, 0.5, max(q.x, q.y)); c = mix(c, k.rgb, clamp(k.a * 1.5 + borda * 0.25, 0.0, 0.9)); }
+vec4 kl = texture(capa_l, (p + vec2(f - 0.5, g - 0.5) * 1.6) / tam); // mancha contínua: cantos redondos e só um contorno por fora
+		if (kl.a > 0.02 && nevoa < 0.5) { float w = clamp(kl.a / 0.4, 0.0, 1.0); vec3 kc = k.a > 0.02 && k.a < 0.9 ? k.rgb : kl.rgb / max(w, 0.2); float dentro = smoothstep(0.42, 0.52, w), beira = dentro * (1.0 - smoothstep(0.55, 0.72, w)); c = mix(c, kc, dentro * 0.42 + beira * 0.38); }
 	}
+	float soma = 0.0, linha = 0.0, novo = 0.0, ln = 0.0;
+	for (int q = 0; q < n_aneis; q++) { float D = distance(p, aneis[q].xy) - aneis[q].z, L = 1.0 - smoothstep(0.5, 1.1 + d * 0.004, abs(D)), I = step(D, 0.0); if (aneis[q].w > 0.5) { novo = max(novo, I); ln = max(ln, L); } else { soma = max(soma, I); linha = max(linha, L * (1.0 - step(0.0, -1.0))); } }
+	if (n_aneis > 0) { c = mix(c, vec3(0.10, 0.30, 0.75), soma * 0.17 + linha * 0.5); c = mix(c, vec3(1.0, 0.72, 0.16), novo * 0.13 + ln * 0.7); }
 	ALBEDO = mix(c, vec3(0.50, 0.53, 0.55) * (0.72 + 0.5 * nuvem(p * 0.012 + TIME * 0.02)), nevoa);
 	ROUGHNESS = mix(0.95, 0.45, umido * areia); SPECULAR = 0.3 * (1.0 - nevoa);
 	NORMAL_MAP = mix(n, vec3(0.5, 0.5, 1.0), max(longe, nevoa));

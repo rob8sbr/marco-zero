@@ -21,3 +21,7 @@
 - Em GDScript, `for x: a; b` numa linha põe `b` dentro do laço: abra o bloco.
 - Som: `jogo/som.gd` só escuta a partida. Música e ruídos são gerados por `ferramentas/som` (ver `docs/partida.md`); nunca use gravação de terceiros. O Claude não ouve: confira por medida e deixe claro ao João que o ouvido é dele.
 - Gráficos: `jogo/graficos.gd`. Item novo entra em `ITENS` e em `aplica()`; `vida.nivel` e `bichos.nivel` vão de 0 a 4. No roteiro, `qual:-1` a `qual:3` são Mínima a Máxima.
+- Interface: molduras e botões vêm de `Placa.faz(estilo)` (`jogo/placa.gd`), desenhados em camadas; não crie estilo solto em `painel.gd`.
+- Onde uma obra cabe é decidido por `onde` em `servidor2.js`, com as mesmas regras de construir; a tela nunca repete a regra.
+- Moradia: `b.et` só existe no nosso `servidor2.js`; `cidade.gd` desenha por `ranchos.gd` quando a ficha traz `et`.
+- Toda quadra de terra tem de ficar seca: ao mexer em `_alturas()` de `mapa.gd`, confira casas e árvores na margem.

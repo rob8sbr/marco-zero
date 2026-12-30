@@ -1,4 +1,4 @@
-# A partida jogável (versão 0.7)
+# A partida jogável (versão 0.8)
 
 O jogo tem duas partes que conversam por linhas de texto (JSON):
 
@@ -28,3 +28,9 @@ Prédios públicos, palacetes e prédios antigos em `jogo/publicos.gd`; obras, p
 `jogo/som.gd`: música (duas pistas que se cruzam), laços de lugar (`_olha()` mede as quadras em volta) e acasos (`_acasos()`: bichos, veículos, sinos, navios). `cl` no estado das regras vem de `clima()`: 2 é perigo.
 - Refazer: `python3 ferramentas/som/musicas.py som/musica [nomes]` e `python3 ferramentas/som/ruidos.py som/ruidos [nomes]`; medir: `python3 ferramentas/som/confere.py som/musica`.
 - No roteiro, `grava:nome:segundos` guarda o que sairia nas caixas de som e diz o que está tocando.
+
+## Colocação, lentes e moradia (0.8)
+- `servidor2.js`: `onde` devolve as quadras em que uma obra, zona ou marco cabe (máscara, raio e motivo); `lente` devolve as cores de uma lente; `obrasVia` manda as vias em obra; `moradias()` cuida das etapas `b.et` (0 barraca, 1 cabana, 2 casebre, 3 casa).
+- `colocar.gd`: fantasma, áreas verdes, círculos, prévia e estacas das vias, losangos das lentes. `ranchos.gd`: barracas, cabanas e casebres. `fundo.gd`: o que há debaixo da água, só em volta da câmera.
+- `mapa.gd`: altura a cada 3 m (`F`), em blocos com três distâncias. `pinta()` refaz tudo; `so_previa()` só a prévia.
+- No roteiro, `passa:fx:fy` move o mouse.

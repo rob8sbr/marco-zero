@@ -2,6 +2,10 @@ class_name Praca
 ## O marco zero em seis tempos: largo de terra, praça de pedra, jardim, praça iluminada, praça moderna e contemporânea.
 ## O marco nunca sai do centro: começa de madeira, vira pedra e atravessa todas as épocas.
 const PEDRA := Color("#d8cfc0")
+static func marco() -> Mesh: # o marco sozinho, para seguir o mouse antes da fundação
+	var m := Malha.new(); m.T = Transform3D(Basis().scaled(Vector3.ONE * 1.7), Vector3.ZERO); _terra(m, Vector3.ZERO, 2.1, 0.55); m.caixa("tabua", Vector3(0, 0.3, 0), Vector3(0.34, 2.5, 0.34), Color(2.0, 1.7, 1.35)); m.caixa("tabua", Vector3(0, 2.8, 0), Vector3(0.46, 0.2, 0.46), Color(1.8, 1.5, 1.2)); m.caixa("tabua", Vector3(0, 1.72, 0.2), Vector3(0.95, 0.42, 0.06), Color(2.4, 2.0, 1.55))
+	for k in 8: _pedra(m, Vector3(cos(TAU * k / 8) * 1.55, 0.05, sin(TAU * k / 8) * 1.55), 0.27, k)
+	return m.pronta(Materiais.de)
 static func faz(nv: int, c: Vector3, arv: Array) -> Node3D:
 	var no := Node3D.new(); var m := Malha.new(); var y := c.y; no.set_meta("nv", nv); var P := func(x: float, z: float) -> Vector3: return Vector3(c.x + x, Mapa.sobre(c.x + x, c.z + z), c.z + z)
 	var em := func(x: float, z: float, g := 0.0, h := 0.0) -> void: m.T = Transform3D(Basis(Vector3.UP, g), P.call(x, z) + Vector3(0, h, 0))

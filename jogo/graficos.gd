@@ -32,7 +32,7 @@ func aplica() -> void:
 	v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][g.efeito]; v.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if g.efeito < 2 else Viewport.SCREEN_SPACE_AA_DISABLED; e.ssao_enabled = g.efeito > 1; e.glow_enabled = g.efeito > 0 or g.nitidez > 0; e.ssil_enabled = false; e.ssr_enabled = false; e.sdfgi_enabled = false; e.volumetric_fog_enabled = false
 	var s: int = g.sombra; amb.sol.shadow_enabled = s > 0; RenderingServer.directional_shadow_atlas_set_size([1024, 1024, 2048, 2048, 4096][s], true); RenderingServer.directional_soft_shadow_filter_set_quality([0, 1, 2, 2, 3][s]); jogo.base_sombra = [90.0, 90.0, 130.0, 190.0, 260.0][s]
 	cid.raio_longe = [120.0, 180.0, 260.0, 340.0, 440.0][g.predio]; cid.raio_perto = [22.0, 40.0, 62.0, 80.0, 105.0][g.predio]; cid.raio_capim = [0.0, 26.0, 36.0, 48.0][g.capim]; cid.refaz_faixas()
-	jogo.vida.nivel = g.vida; jogo.bichos.nivel = g.vida; var gotas: int = [800, 1500, 3000, 5000, 8000][g.predio]
+	jogo.vida.nivel = g.vida; jogo.bichos.nivel = g.vida; jogo.fundo.nivel = g.predio; var gotas: int = [800, 1500, 3000, 5000, 8000][g.predio]
 	if amb.gotas.amount != gotas: amb.gotas.amount = gotas
 	Engine.max_fps = limite; _marca()
 func escolhe(n: int) -> void: pronto(n); _mudou()

@@ -9,6 +9,7 @@ static func dados() -> Dictionary:
 
 ## Devolve {classe, d, w, p, h}: quem ergue, a receita e o tamanho ocupado
 static func de(b: Dictionary, tam: Vector2) -> Dictionary:
+	if b.has("et"): return Ranchos.de(b, tam) # ainda não é casa: barraca, cabana ou casebre
 	var s := int(b.id) * 97 + int(b.i); var r := RandomNumberGenerator.new(); r.seed = s
 	var um := func(a: Array): return a[r.randi() % a.size()]
 	var info: Dictionary; var k: String = b.k; var ano := int(b.y)
