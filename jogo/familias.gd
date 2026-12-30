@@ -56,6 +56,9 @@ static func _comum(b: Dictionary, _info: Dictionary, par: String, cob: String, r
 		"obra_de_pedra": d.w = minf(W * 0.6, 14.0); d.d = minf(P * 0.5, 9.0); d.pav = 1; d.hp = 3.4; d.teto = "quatro"; d.jan = 0.0; d.antiga = true
 		"esporte": d.w = minf(W * 0.9, 54.0); d.d = 9.0; d.pav = 1; d.hp = 6.0; d.teto = "meia"; d.antiga = false; d.inc = 0.3; d.cob = "metal"
 	if b.has("hs"): d.conserva = maxf(d.conserva, 0.8)
+	if f in ["rural", "popular", "bairro", "moderna", "loja"] and b.has("mod"): # modelos com desenho próprio
+		d.mod = b.mod; d.ano = ano; d.alpendre = 0.0; d.w = minf(W, 11.7) * r.randf_range(0.9, 1.0); d.d = minf(P, 10.4) * r.randf_range(0.92, 1.0); d.pav = mini(pav, 4); if f == "popular": d.conserva = r.randf_range(0.35, 0.8)
+		return {classe = Casas, d = d, w = d.w, p = d.d, h = d.pav * 3.2 + 4.0}
 	var we: float = maxf(d.w, d.get("wm", 0.0)); return {classe = Comum, d = d, w = we, p = maxf(d.d + d.alpendre, d.get("pm", 0.0)), h = d.pav * d.hp + 3.0}
 
 ## Caixa simples para ver de muito longe: poucas faces, janelas desenhadas pelo material

@@ -68,3 +68,11 @@ func igrejas() -> void:
 	rua(80, true, 10.0); var m := Malha.new()
 	for k in 4: m.T = Transform3D(Basis(), Vector3(-30 + k * 20, 0, 0)); Igreja.constroi(m, Igreja.receita([2, 4, 5, 9][k])) ; m.T = Transform3D.IDENTITY
 	poe(m); olha(Vector3(-16, 10, 50), Vector3(0, 7.5, 0), 48)
+
+func modelos() -> void: # todos os modelos de uma família: MODELOS=popular ANO=1980 PARTE=0
+	var L := []; var D: Dictionary = Familias.dados().modelos; var f := OS.get_environment("MODELOS"); var parte := int(OS.get_environment("PARTE")); var ano := int(OS.get_environment("ANO"))
+	for n in D: if D[n].f == f: L.append(n)
+	L = L.slice(parte * 8, parte * 8 + 8); var chao := Malha.new(); chao.quad("grama", Vector3(-80, 0, 60), Vector3(80, 0, 60), Vector3(80, 0, -80), Vector3(-80, 0, -80)); poe(chao); var m := Malha.new(); var i := 0
+	for n in L:
+		var b := {"k": "casa", "mod": n, "id": 31 + i * 5, "i": 9 + i, "y": ano, "l": 1 + i % 3 if f != "rural" else 1, "ob": 0}; var q := Familias.de(b, Vector2(11.9, 10.4)); m.T = Transform3D(Basis(), Vector3(-22.5 + (i % 4) * 15.0, 0, -18.0 * (i / 4))); m.caixa("pedra", Vector3(0, -2.6, -q.p / 2 + 0.05), Vector3(q.w * 0.98, 2.62, q.p * 0.97), Color.WHITE, "fdet"); q.classe.constroi(m, q.d); print(i, " ", n); i += 1
+	poe(m); olha(Vector3(-6, 17, 40), Vector3(0, 1.0, -7), 36)
