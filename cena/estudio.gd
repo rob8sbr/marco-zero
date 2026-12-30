@@ -8,7 +8,7 @@ func _ready() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.tonemap_exposure = 0.95; env.ssao_enabled = true; env.ssao_radius = 0.8; env.glow_enabled = true; env.glow_intensity = 0.3; env.adjustment_enabled = true; env.adjustment_contrast = 1.12; env.adjustment_saturation = 1.08; get_viewport().use_taa = true
 	var we := WorldEnvironment.new(); we.environment = env; add_child(we); sol.shadow_enabled = true; sol.light_energy = 1.9; sol.light_color = Color(1, .93, .82); sol.light_angular_distance = 0.3; sol.directional_shadow_max_distance = 90; add_child(sol); add_child(cam); cam.current = true
 	luz(Vector3(-0.55, 0.62, 0.55))
-	call(q)
+	await call(q)
 	for k in 18: await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(a[1]); get_tree().quit()
@@ -84,3 +84,44 @@ func frota() -> void: # gente e veículos de todas as épocas
 		var m := Malha.new(); Veiculos.pessoa(m, q > 1, q % 2 == 1, q == 0); print("pessoa ", m.triangulos()); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.use_colors = true; mm.mesh = m.pronta(Materiais.de); mm.instance_count = 5; for k in 5: mm.set_instance_color(k, Color.WHITE); mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, -1.2), Vector3(-9.0 + q * 5.0 + k * 0.95, 0, 12.5))); mm.set_instance_custom_data(k, Color(k * 0.13, fmod(k * 0.31 + q * 0.17, 1.0), 1.0, fmod(k * 0.23 + q * 0.4, 1.0)))
 		var n := MultiMeshInstance3D.new(); n.multimesh = mm; add_child(n)
 	olha(Vector3(-1.5, 6.5, 24), Vector3(0, 0.6, 2), 50)
+
+func navios() -> void:
+	var m := Malha.new(); m.quad("espelho", Vector3(-300, 0, 300), Vector3(300, 0, 300), Vector3(300, 0, -300), Vector3(-300, 0, -300)); poe(m); var x := 0
+	for q in [["nau", -23, 0], ["caravela", 9, 6], ["escuna", 40, 0], ["saveiro", -8, 20], ["canoa", 6, 25], ["pesqueiro", 18, 20], ["lancha", 30, 24], ["vapor", -34, -36], ["cargueiro", 34, -44]]: var n := poe(Navios.faz(q[0])); n.position = Vector3(q[1], 0, q[2]); n.rotation.y = 0.45
+	olha(Vector3(-2, 15, 62), Vector3(3, 5, -6), 56)
+func lavouras() -> void:
+	RenderingServer.global_shader_parameter_set("vento_forca", 0.4); var g := Malha.new(); g.quad("grama", Vector3(-90, -0.02, 90), Vector3(90, -0.02, 90), Vector3(90, -0.02, -90), Vector3(-90, -0.02, -90), Color(0.8, 0.85, 0.75)); poe(g)
+	for k in 5: for nv in 3: var n := poe(Lavouras.malha(Lavouras.TIPOS[k], k, 2 - nv)); n.position = Vector3((k - 2) * 12.0, 0, -nv * 12.0)
+	olha(Vector3(-8, 7.0, 17), Vector3(1, 0.6, -6), 62)
+
+func bichos() -> void:
+	var g := Malha.new(); g.quad("grama", Vector3(-90, 0, 90), Vector3(90, 0, 90), Vector3(90, 0, -90), Vector3(-90, 0, -90), Color(0.8, 0.85, 0.75)); poe(g); var B := Bichos.new(); add_child(B); B.r.seed = 3; var N := {}; var k := 0
+	for t in ["boi", "cavalo", "anta", "veado", "cabra", "porco", "capivara", "cao", "galinha", "garca"]: for v in 2: var c := Color(Bichos.CORES[t][v % Bichos.CORES[t].size()]).srgb_to_linear(); B._poe(N, t, Transform3D(Basis(Vector3.UP, 0.5 + v * 0.7), Vector3((k % 5 - 2) * 2.6 + v * 1.1, 0, (k / 5) * 2.4 - v * 1.2)), c, Color(v * 0.1, 0, 1, Bichos.T[t].q)); if v: k += 1
+	k = 0; for t in ["urubu", "garca_voa", "gaivota", "arara", "peixe"]: B._poe(N, t, Transform3D(Basis(Vector3.UP, 0.7).rotated(Vector3.RIGHT, 0.5), Vector3((k - 2) * 2.2, 2.9, -1)), Color.WHITE, Color(k * 0.13, 1 if k < 4 else 0, 0.6, 0)); k += 1
+	for t in B.mm: B.mm[t].visible_instance_count = N[t]
+	olha(Vector3(0, 2.5, 9.0), Vector3(0.4, 1.0, 0), 48)
+
+func pracas() -> void:
+	var g := Malha.new(); g.quad("grama", Vector3(-990, 1.48, 990), Vector3(-1, 1.48, 990), Vector3(-1, 1.48, -990), Vector3(-990, 1.48, -990), Color(0.8, 0.85, 0.75)); poe(g); var A := []
+	for e in ["mangueira", "oiti", "ipe", "palmeira"]: for v in 2: var m := Malha.new(); Arvore.constroi(m, e, v + 5, 0.3); var x := m.pronta(Materiais.de); A.append([x, x])
+	for n in 6: add_child(Praca.faz(n + 1, Vector3((n % 3 - 1) * 42.0 - 200, 1.5, (n / 3) * 44.0 - 22), A))
+	olha(Vector3(-200, 62, 78), Vector3(-200, 0, 4), 52)
+func miniaturas() -> void: # uma foto pequena de cada construção, para a bandeja do jogo
+	luz(Vector3(-0.45, 0.55, 0.75)); env.background_mode = Environment.BG_COLOR; env.background_color = Color("#31444a"); env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color("#c8d6de"); env.ambient_light_energy = 0.75
+	var P: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("/tmp/pub.json")); var chao := MeshInstance3D.new(); add_child(chao); var no := Node3D.new(); add_child(no); var g := Malha.new(); g.torno("grama", Vector3(0, -0.6, 0), [Vector2(1, 0), Vector2(1, 0.6), Vector2(0, 0.6)], 48, Color(0.75, 0.85, 0.62)); chao.mesh = g.pronta(Materiais.de)
+	var A := []; for e in ["mangueira", "oiti", "ipe", "palmeira"]: for v in 2: var m := Malha.new(); Arvore.constroi(m, e, v + 5, 0.3); var x := m.pronta(Materiais.de); A.append([x, x])
+	for k in P:
+		printerr(k, " ", Time.get_ticks_msec())
+		for c in no.get_children(): c.queue_free()
+		var w: float = P[k][1]; var m := Malha.new(); var raio := 9.0; var alto := 6.0; var verde := {"jardim": 5, "pracinha": 3, "parque": 7, "bosque": 9, "horto": 8, "parquelin": 7}
+		if verde.has(k):
+			for i in int(verde[k]): var a := i * 2.4; Praca._arv(no, A, i, Vector3(cos(a), 0, sin(a)) * sqrt((i + 0.5) / verde[k]) * 9.0, 0.7, a)
+			if k not in ["bosque", "horto"]: m.torno("cais", Vector3.ZERO, [Vector2(3.6, 0), Vector2(3.6, 0.08), Vector2(0, 0.08)], 24)
+			raio = 11.0; alto = 7.0
+		else:
+			var q := Familias.de({"k": k, "id": 7, "i": 11, "y": P[k][0], "l": 1, "ob": 0}, Vector2(w, P[k][2])); m.T = Transform3D(Basis(), Vector3(0, 0, q.p / 2)); q.classe.constroi(m, q.d); raio = maxf(maxf(q.w, q.p) * 0.62, 5.0); alto = q.h
+		var i2 := MeshInstance3D.new(); if not m.sup.is_empty(): i2.mesh = m.pronta(Materiais.de)
+		no.add_child(i2); chao.scale = Vector3(raio * 1.25, 1, raio * 1.25); var R := maxf(raio * 1.02, alto * 0.62); olha(Vector3(-0.62, 0.50, 0.95).normalized() * R * 4.6 + Vector3(0, alto * 0.42, 0), Vector3(0, alto * 0.42, 0), 29)
+		for f in 5: await get_tree().process_frame
+		await RenderingServer.frame_post_draw; var im := get_viewport().get_texture().get_image(); im.resize(288, 180, Image.INTERPOLATE_LANCZOS); im.save_jpg("res://interface/obras/%s.jpg" % k, 0.88)
+	print("miniaturas: ", P.size())

@@ -87,7 +87,8 @@ func torno(mat: String, o: Vector3, pts: Array, lados := 16, cor := Color.WHITE)
 func tubo(mat: String, pts: Array, raios: Array, lados: int, cores: Array) -> void:
 	var s := _s(mat); var k0 := s.v.size(); var comp := 0.0; var r0 := Vector3.RIGHT
 	for j in pts.size():
-		var d: Vector3 = (pts[mini(j + 1, pts.size() - 1)] - pts[maxi(j - 1, 0)]).normalized(); r0 = (r0 - d * r0.dot(d)).normalized(); var u := d.cross(r0)
+		var d: Vector3 = (pts[mini(j + 1, pts.size() - 1)] - pts[maxi(j - 1, 0)]).normalized(); r0 = r0 - d * r0.dot(d); if r0.length() < 0.05: r0 = Vector3.BACK - d * d.z
+		r0 = r0.normalized(); var u := d.cross(r0)
 		if j > 0: comp += (pts[j] as Vector3).distance_to(pts[j - 1])
 		for i in lados + 1:
 			var a := TAU * i / lados; var n := r0 * cos(a) + u * sin(a); var tg := u * cos(a) - r0 * sin(a)

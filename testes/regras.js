@@ -19,5 +19,10 @@ const ok = (c, m) => { console.log(c ? 'certo  ' : 'ERRO   ', m); if (!c) proces
     if (r.jan) { jan++; const b = r.jan.bt.find(b => !b.off) || null; r = b ? await manda({ c: 'escolhe', ds: b.ds }, 'estado') : await manda({ c: 'fecha' }, 'estado'); if (r.jan && jan > 4000) break; if (r.jan) await manda({ c: 'fecha' }, 'estado'); } }
   ok(r.ano >= 1750 + anos - 1 || r.over, `${anos} anos: ${r.ano}, ${r.pop} moradores, ${B.size} construções, ${jan} janelas, ${mod.size} modelos, ${((Date.now() - t0) / 1000).toFixed(1)} s, pior resposta ${pior} ms ${r.over}`);
   const h = B.get(hs); ok(h && h.hs && h.mod === mh, `casa histórica continua ${mh}` + (h ? '' : ' (sumiu)'));
-  const sv = await manda({ c: 'salvar' }, 'salvo'); await manda({ c: 'abrir', s: sv.s }, 'mundo'); const e2 = await vem(['estado']); ok(Math.abs(e2.pop - r.pop) < r.pop * .06 && e2.ano === r.ano && e2.B.find(b => b.id === hs)?.mod === mh, `salvar e abrir: ${e2.pop} ${r.pop}, ${e2.ano} ${r.ano}`); p.stdin.end();
+  const sv = await manda({ c: 'salvar' }, 'salvo'); await manda({ c: 'abrir', s: sv.s }, 'mundo'); const e2 = await vem(['estado']); ok(Math.abs(e2.pop - r.pop) < r.pop * .06 && e2.ano === r.ano && e2.B.find(b => b.id === hs)?.mod === mh, `salvar e abrir: ${e2.pop} ${r.pop}, ${e2.ano} ${r.ano}`);
+  { // a praça sobe de nível, cobra o preço certo e abre construções
+    const t = JSON.parse(sv.s); t.pn = 1; t.money = 5000; t.pop = Math.max(t.pop, 300); Object.assign(t.est, { mad: 90, ped: 90 }); t.feito.chafariz = t.feito.chafariz || 1760; t.feito.capela = t.feito.capela || 1760; await manda({ c: 'abrir', s: JSON.stringify(t) }, 'mundo'); const x0 = await vem(['estado']), c0 = await manda({ c: 'catalogo' }, 'catalogo');
+    const x1 = await manda({ c: 'toca', i: x0.cen, ds: { praca: 1 } }, 'estado', 'erro'), av = await vem(['praca', 'aviso']), c1 = await manda({ c: 'catalogo' }, 'catalogo'), lv = c => c.l.filter(p => !p.f).length; ok(x0.pn === 1 && x1.pn === 2 && av.t === 'praca' && x1.din > 3000 && x1.din < 5000 && lv(c1) > lv(c0), `praça de pedra: nível ${x1.pn}, tesouro ${x0.din} para ${x1.din}, ${lv(c0)} para ${lv(c1)} obras liberadas ${av.m || ''}`);
+  }
+  p.stdin.end();
 })();

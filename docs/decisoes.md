@@ -16,3 +16,12 @@
 
 ## 30/12/2026
 - João mandou avançar com o que for preciso; ele mede à noite. Feitos: 61 modelos de casas e lojas, gente e veículos por época, trem, vida no mar, jazidas e marcos.
+
+## 30/12/2026, depois de jogar a 0.3 no Mac
+João aprovou a velocidade e as pessoas, e pediu:
+- **Navios** com casco de verdade: `jogo/navios.gd` (nau, caravela, escuna, vapor, cargueiro, saveiro, canoa, pesqueiro e lancha, por época).
+- **Lavouras** com plantas de verdade, não folhas de papel: `jogo/lavouras.gd` (milho, mandioca, feijão, café e cana).
+- **Casas tocando o chão**, com borda de terra em volta: `borda()` em `jogo/cidade.gd`. Nos prédios a partir de 1900, a borda vira passeio de pedra.
+- **Praça que evolui**: começa como largo de terra com um marco simples; cada melhoria muda a época da cidade e libera construções. Seis níveis em `PRACA` (`regras/sim.js`) e em `jogo/praca.gd`: largo de terra (Povoado), praça de pedra (Vila), ajardinada (Cidade), iluminada (Cidade industrial), moderna (Metrópole) e contemporânea (Cidade conectada). Condições: ano, moradores, construções, contos e materiais. As condições exatas foram escolha do Claude; falta o João confirmar.
+- **Bichos e peixes à vista**: `jogo/bichos.gd`. São enfeite e não mudam regra nenhuma.
+- **Menus novos**: `jogo/painel.gd`, com desenhos, fotos das construções e tela de abertura com vistas do jogo.

@@ -1,12 +1,12 @@
 extends Node3D
 ## Marco Zero: a partida. Junta as regras (programa ao lado), o mundo e o painel.
 const NIVEIS := ["Baixa", "Média", "Alta", "Máxima"]
-const VERSAO := "0.3"
+const VERSAO := "0.4"
 var regras := Regras.new(); var mapa := Mapa.new(); var cid := Cidade.new(); var amb: Ambiente; var cam: CameraLivre; var ui := Painel.new()
-var vel := 0; var vel_antes := 1; var tempo := 0.0; var espera_passo := false; var sem := 2500.0; var fundada := false; var nome := ""; var ferr := "ver"; var tem_linha := false; var zsub := ""; var ancora := -1; var ini_arr := -1; var ponto := -1; var risca_n := 0; var risca_ult := []; var risca_espera := false; var pini := Vector2.ZERO; var arrasta := false; var esc_i := -1; var em_jogo := false; var qual := 1; var passa := false; var salva_como := ""; var depois := Callable(); var ultimo_auto := 0; var estilos := {}; var menu: Control; var carga_t := ""; var escolha := {}; var medindo := false; var over := ""; var bot_q := []; var rel: Label; var regua: HSlider; var teste := false; var ultimo := {}; var suja_capa := false; var pan := Vector2.ZERO; var pan_on := false; var dir_salvos := "user://salvos"; var vida := Vida.new(); var vivo := true; var base_sombra := 130.0
+var bichos := Bichos.new(); var vel := 0; var vel_antes := 1; var tempo := 0.0; var espera_passo := false; var sem := 2500.0; var fundada := false; var nome := ""; var ferr := "ver"; var tem_linha := false; var zsub := ""; var ancora := -1; var ini_arr := -1; var ponto := -1; var risca_n := 0; var risca_ult := []; var risca_espera := false; var pini := Vector2.ZERO; var arrasta := false; var esc_i := -1; var em_jogo := false; var qual := 1; var passa := false; var salva_como := ""; var depois := Callable(); var ultimo_auto := 0; var estilos := {}; var menu: Control; var carga_t := ""; var escolha := {}; var medindo := false; var over := ""; var bot_q := []; var rel: Label; var regua: HSlider; var teste := false; var ultimo := {}; var suja_capa := false; var pan := Vector2.ZERO; var pan_on := false; var dir_salvos := "user://salvos"; var vida := Vida.new(); var vivo := true; var base_sombra := 130.0
 
 func _ready() -> void:
-	get_tree().auto_accept_quit = false; DirAccess.make_dir_recursive_absolute(dir_salvos); amb = Ambiente.new(); amb.simples = true; add_child(amb); amb.env.fog_density = 0.0002; cam = CameraLivre.new(); cam.no_mapa = true; add_child(cam); cam.far = 5200.0; cam.near = 0.2; cam.current = true; cam.livre = false; add_child(mapa); add_child(cid); cid.mapa = mapa; vida.cid = cid; add_child(vida); add_child(ui); add_child(regras); sol()
+	get_tree().auto_accept_quit = false; DirAccess.make_dir_recursive_absolute(dir_salvos); amb = Ambiente.new(); amb.simples = true; add_child(amb); amb.env.fog_density = 0.0002; cam = CameraLivre.new(); cam.no_mapa = true; add_child(cam); cam.far = 5200.0; cam.near = 0.2; cam.current = true; cam.livre = false; add_child(mapa); add_child(cid); cid.mapa = mapa; vida.cid = cid; add_child(vida); bichos.cid = cid; add_child(bichos); add_child(ui); add_child(regras); sol()
 	ui.tocou.connect(_tocou); ui.pediu.connect(_pediu); cam.clicou.connect(_clicou); cam.cancelou.connect(cancela); regras.chegou.connect(_chegou); var placa := RenderingServer.get_video_adapter_name(); qual = 1 if placa.containsn("apple") or placa.containsn("intel") else (0 if placa.containsn("llvmpipe") else 2); le_opcoes(); monta_vista(); qualidade(qual); get_window().size_changed.connect(func(): qualidade(qual))
 	get_viewport().disable_3d = true; tela_menu()
 	if not regras.abre(): ui.pergunta("O jogo não encontrou as regras", regras.erro, [["Sair", func(): get_tree().quit()]])
@@ -32,16 +32,17 @@ func _chegou(m: Dictionary) -> void:
 			esc_i = int(m.i); if m.it.is_empty(): esc_i = -1
 			ui.mostra_ficha(m); _marca()
 		"confirma": ui.pergunta("Destruir?", m.m, [["Destruir", func(): ui.fecha_janela(); manda({"c": "solta", "a": m.a, "b": m.b, "sim": 1})], ["Cancelar", func(): ui.fecha_janela(); _previa([])]])
+		"praca": ui.ficha.visible = false; ui.recado.visible = false; ui.epoca(m.nome, m.ep)
 		"aviso": ui.diz(m.m)
 		"erro": ui.diz(m.m, 7.0); risca_espera = false; espera_passo = false; if teste: print("erro: ", m.m)
 		"vai": vai(int(m.i))
 		"salvo": _salvo(m.s)
 
 func _mundo(m: Dictionary) -> void:
-	em_jogo = false; fundada = false; ultimo = {}; esc_i = -1; cid.limpa(); vida.limpa(); mapa.cria(m); cid.aldeias(m.ald, Marshalls.base64_to_raw(m.al)); ui.fecha_janela(); ui.fecha_aba(); ui.ficha.visible = false
+	em_jogo = false; fundada = false; ultimo = {}; esc_i = -1; cid.limpa(); vida.limpa(); bichos.limpa(); mapa.cria(m); cid.aldeias(m.ald, Marshalls.base64_to_raw(m.al)); ui.fecha_janela(); ui.fecha_aba(); ui.ficha.visible = false
 func _estado(m: Dictionary) -> void:
 	espera_passo = false; ultimo = m; sem = m.sem; nome = m.nome; if m.has("zone"): mapa.zona = Marshalls.base64_to_raw(m.zone); suja_capa = true
-	var tr := Time.get_ticks_usec(); cid.recebe(m); vida.recebe(m); pior_rec = maxf(pior_rec, (Time.get_ticks_usec() - tr) / 1000.0)
+	var tr := Time.get_ticks_usec(); cid.recebe(m); vida.recebe(m); bichos.ano = int(m.ano); pior_rec = maxf(pior_rec, (Time.get_ticks_usec() - tr) / 1000.0)
 	if m.has("sab"): mapa.sab = cid.sab; suja_capa = true
 	if m.has("vias") or m.has("B"): _marca()
 	ui.estado(m); var nova: bool = m.fund and not fundada; fundada = bool(m.fund)
@@ -83,7 +84,7 @@ func _process(dt: float) -> void:
 	amb.sol.directional_shadow_max_distance = clampf(cam._d * 2.4, base_sombra, 900.0)
 	if suja_capa: suja_capa = false; mapa.pinta()
 	if passa: amb.hora = fmod(amb.hora + dt * 0.05, 24.0); amb.aplica(); regua.set_value_no_signal(amb.hora); hora_txt()
-	vida.hora = amb.hora; vida.chuva = amb.clima == 2
+	vida.hora = amb.hora; vida.chuva = amb.clima == 2; bichos.hora = amb.hora; bichos.chuva = vida.chuva
 	_risca(); if ui.fps and Engine.get_process_frames() % 20 == 0: ui.fps.text = "%d quadros por segundo" % Engine.get_frames_per_second()
 
 # ---------------------------------------------------------------- mapa: toque, arrasto e prévia
@@ -160,6 +161,7 @@ func _pediu(o: String, v: Variant) -> void:
 		"historico": manda({"c": "historico", "id": v})
 		"fecha_ficha": ui.ficha.visible = false; esc_i = -1; _marca()
 		"fecha_janela": manda({"c": "fecha"})
+		"praca": ui.vista.visible = false; vai(cid.centro); manda({"c": "praca"})
 		"vista": ui.vista.visible = not ui.vista.visible; ui.ficha.visible = false
 		"menu": menu_jogo()
 
@@ -183,35 +185,53 @@ func salvos() -> Array:
 	var o := []; for a in DirAccess.get_files_at(dir_salvos): var m: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir_salvos.path_join(a))); if m is Dictionary and m.has("s"): m["arq"] = a; o.append(m)
 	o.sort_custom(func(a, b): return a.q > b.q); return o
 func fecha_menu() -> void: if menu: menu.queue_free(); menu = null
-func folha() -> VBoxContainer:
-	fecha_menu(); menu = ColorRect.new(); menu.color = Color("#11171c"); menu.set_anchors_preset(Control.PRESET_FULL_RECT); ui.raiz.add_child(menu); ui.raiz.move_child(menu, 1); var c := CenterContainer.new(); c.set_anchors_preset(Control.PRESET_FULL_RECT); menu.add_child(c); var v := Painel.coluna(12); c.add_child(v); return v
+var fundos := []; var fundo_i := 0
+func _fundo() -> void: # vistas do próprio jogo, uma por época, que se alternam devagar
+	menu = Control.new(); menu.set_anchors_preset(Control.PRESET_FULL_RECT); menu.clip_contents = true; ui.raiz.add_child(menu); ui.raiz.move_child(menu, 1); var b := ColorRect.new(); b.color = Color("#101a1b"); b.set_anchors_preset(Control.PRESET_FULL_RECT); menu.add_child(b)
+	if fundos.is_empty(): for k in 3: fundos.append(load("res://interface/fundo/%d.jpg" % (k + 1)))
+	var T := []
+	for k in 2: var t := TextureRect.new(); t.texture = fundos[(fundo_i + k) % 3]; t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; t.set_anchors_preset(Control.PRESET_FULL_RECT); t.modulate.a = 1.0 - k; menu.add_child(t); T.append(t)
+	var w := menu.create_tween().set_loops(); w.tween_interval(9.0); w.tween_property(T[1], "modulate:a", 1.0, 2.5); w.tween_callback(func(): fundo_i = (fundo_i + 1) % 3; T[0].texture = fundos[fundo_i]; T[1].modulate.a = 0.0; T[1].texture = fundos[(fundo_i + 1) % 3])
+	var g := Gradient.new(); g.set_color(0, Color(0.04, 0.08, 0.08, 0.94)); g.set_color(1, Color(0.04, 0.08, 0.08, 0.0)); g.add_point(0.45, Color(0.04, 0.08, 0.08, 0.72)); var gt := GradientTexture2D.new(); gt.gradient = g; gt.width = 256; gt.height = 4; var e := TextureRect.new(); e.texture = gt; e.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; e.stretch_mode = TextureRect.STRETCH_SCALE; e.set_anchors_preset(Control.PRESET_LEFT_WIDE); e.anchor_right = 0.62; menu.add_child(e)
+func folha(painel := false, larg := 0.0) -> VBoxContainer: # coluna à esquerda sobre a vista, ou painel no centro
+	fecha_menu(); _fundo(); var v := Painel.coluna(12); v.custom_minimum_size.x = larg
+	if painel: var c := CenterContainer.new(); c.set_anchors_preset(Control.PRESET_FULL_RECT); menu.add_child(c); var q := PanelContainer.new(); q.add_theme_stylebox_override("panel", Painel.moldura(Color(Painel.FUNDO, 0.96), 14, 28)); c.add_child(q); q.add_child(v)
+	else: v.set_anchors_preset(Control.PRESET_LEFT_WIDE); v.offset_left = 84; v.offset_right = 84 + larg; v.alignment = BoxContainer.ALIGNMENT_CENTER; menu.add_child(v)
+	return v
 func tela_menu() -> void:
-	em_jogo = false; velocidade(0); ui.diz("", 0.0); ui.no_jogo.visible = false; ui.vista.visible = false; get_viewport().disable_3d = true; cam.livre = false; var v := folha(); v.custom_minimum_size.x = 380; var t := Painel.rot("Marco Zero", 60); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(t); var s := salvos()
+	em_jogo = false; velocidade(0); ui.diz("", 0.0); ui.no_jogo.visible = false; ui.vista.visible = false; get_viewport().disable_3d = true; cam.livre = false; var v := folha(false, 400); v.add_theme_constant_override("separation", 6); v.add_child(Painel.rot("Marco Zero", 78)); v.add_child(Painel.rot("De um largo de terra a uma metrópole.", 18, Painel.MEIO)); var es := Control.new(); es.custom_minimum_size.y = 26; v.add_child(es); var s := salvos()
 	var L := []
-	if s.size(): L.append(["Continuar: %s, %d" % [s[0].nome, s[0].ano], func(): abre(s[0])])
-	L.append(["Nova cidade", tela_nova])
-	if s.size(): L.append(["Abrir outra partida", func(): tela_abrir(s)])
-	L.append(["Bairro de teste", func(): guarda_e(func(): get_tree().change_scene_to_file("res://principal.tscn"))]); L.append(["Sair", func(): get_tree().quit()])
-	for q in L: var b := Painel.bot(q[0], q[1], "#7a5a22" if q == L[0] else "#2a363e"); b.custom_minimum_size.y = 46; b.add_theme_font_size_override("font_size", 18); v.add_child(b)
-	var r := Painel.rot("Versão %s" % VERSAO, 13, Painel.MEIO); r.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(r)
+	if s.size(): L.append(["v1", "Continuar", func(): abre(s[0]), "%s, %d" % [s[0].nome, s[0].ano]])
+	L.append(["novo", "Nova cidade", tela_nova, ""])
+	if s.size(): L.append(["abrir", "Abrir partida", func(): tela_abrir(s), ""])
+	L.append(["bairro", "Bairro de teste", func(): guarda_e(func(): get_tree().change_scene_to_file("res://principal.tscn")), ""]); L.append(["sair", "Sair", func(): get_tree().quit(), ""])
+	for q in L:
+		var pr: bool = q == L[0]; var b := Painel.bot_ico(q[0], "", q[2], Vector2(400, 62 if q[3] != "" else 50), false, Painel.OURO if pr else Color(0.12, 0.20, 0.21, 0.72), 24.0); v.add_child(b); var c := Painel.coluna(-3); c.alignment = BoxContainer.ALIGNMENT_CENTER; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.get_child(0).add_child(c); var co := Painel.TINTA if pr else Painel.CLARO; c.add_child(Painel.rot(q[1], 19, co)); b.get_meta("im").modulate = co
+		if q[3] != "": c.add_child(Painel.rot(q[3], 14, Color(co, 0.8)))
+	var es2 := Control.new(); es2.custom_minimum_size.y = 12; v.add_child(es2); v.add_child(Painel.rot("Versão %s" % VERSAO, 13, Painel.MEIO))
 func tela_abrir(s: Array) -> void:
-	var v := folha(); v.custom_minimum_size.x = 520; v.add_child(Painel.rot("Abrir partida", 34))
-	for m in s.slice(0, 9): var b := Painel.bot("%s, %d, %s moradores%s" % [m.nome, m.ano, ui.mil(m.pop), "   (automático)" if m.arq.begins_with("Autom") else ""], func(): abre(m)); b.custom_minimum_size.y = 42; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; v.add_child(b)
-	v.add_child(Painel.bot("Voltar", tela_menu))
-func carregando(t: String) -> void: var v := folha(); v.add_child(Painel.rot(t, 26)); await get_tree().process_frame; await get_tree().process_frame
+	var v := folha(true, 620); v.add_theme_constant_override("separation", 7); v.add_child(Painel.rot("Abrir partida", 32))
+	for m in s.slice(0, 8):
+		var b := Painel.bot_ico("marco", "", func(): abre(m), Vector2(620, 54), false, Color(Painel.FUNDO2, 0.9), 24.0); v.add_child(b); var l: Node = b.get_child(0); var c := Painel.coluna(-3); c.alignment = BoxContainer.ALIGNMENT_CENTER; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; l.add_child(c); c.add_child(Painel.rot(m.nome, 18)); c.add_child(Painel.rot("%s moradores%s" % [ui.mil(m.pop), ". Salva pelo jogo" if m.arq.begins_with("Autom") else ""], 13, Painel.MEIO)); l.add_child(Painel.rot(str(int(m.ano)), 24, Painel.OURO))
+	var vo := Painel.bot("Voltar", tela_menu); vo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; v.add_child(vo)
+func carregando(t: String) -> void: var v := folha(false, 520); v.add_child(Painel.rot(t, 40)); v.add_child(Painel.rot("Um instante, por favor.", 17, Painel.MEIO)); await get_tree().process_frame; await get_tree().process_frame
 func abre(m: Dictionary) -> void: await carregando("Abrindo %s" % m.nome); manda({"c": "abrir", "s": m.s})
 func _escolhe(k: String, q: Array, B: Array, d: Label, campo: LineEdit) -> void:
-	escolha[k] = q[0]; d.text = q[2]; for z in B: z[1].set_pressed_no_signal(z[0] == q[0])
+	escolha[k] = q[0]; d.text = q[2]; for z in B: Painel.aperta(z[1], z[0] == q[0])
 	if k == "estilo" and campo.text in estilos.nomes.values(): campo.text = estilos.nomes[q[0]]
 func tela_nova() -> void:
 	if estilos.is_empty(): ui.diz("As regras ainda estão abrindo. Tente de novo em um instante."); return
-	var v := folha(); v.custom_minimum_size.x = 900; v.add_child(Painel.rot("Nova cidade", 34)); escolha = {"estilo": "baia", "ini": 1750, "dif": 1, "rit": 0}; var campo := LineEdit.new(); campo.text = estilos.nomes["baia"]; campo.add_theme_font_size_override("font_size", 18); campo.custom_minimum_size.y = 42; campo.max_length = 40; v.add_child(Painel.rot("Nome", 15, Painel.MEIO)); v.add_child(campo)
+	var v := folha(true, 1000); v.add_theme_constant_override("separation", 9); escolha = {"estilo": "baia", "ini": 1750, "dif": 1, "rit": 0}; var cb := Painel.linha(16); v.add_child(cb); var tt := Painel.rot("Nova cidade", 32); tt.size_flags_horizontal = Control.SIZE_EXPAND_FILL; cb.add_child(tt); var campo := LineEdit.new(); campo.text = estilos.nomes["baia"]; campo.add_theme_font_size_override("font_size", 19); campo.custom_minimum_size = Vector2(420, 42); campo.size_flags_vertical = Control.SIZE_SHRINK_CENTER; campo.max_length = 40; campo.placeholder_text = "Nome da cidade"; cb.add_child(campo)
+	var g := GridContainer.new(); g.columns = 5; g.add_theme_constant_override("h_separation", 8); g.add_theme_constant_override("v_separation", 8); v.add_child(g); var de := Painel.rot("", 15, Painel.MEIO); v.add_child(de); var T := []
+	for q in estilos.l: # terrenos com o desenho do mapa
+		var b := Painel.bot("", Callable()); b.toggle_mode = true; b.custom_minimum_size = Vector2(193, 134); b.pressed.connect(func(): _escolhe("estilo", [q.k, q.n, q.d], T, de, campo)); var c := Painel.coluna(2); c.set_anchors_preset(Control.PRESET_FULL_RECT); c.offset_left = 5; c.offset_right = -5; c.offset_top = 5; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(c); var im := TextureRect.new(); im.texture = load("res://interface/terreno/%s.jpg" % q.k); im.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; im.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; im.custom_minimum_size = Vector2(183, 100); im.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.add_child(im); var n := Painel.rot(q.n, 15); n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; c.add_child(n); b.set_meta("im", Control.new()); b.set_meta("l", n); g.add_child(b); T.append([q.k, b])
+	_escolhe("estilo", [estilos.l[0].k, estilos.l[0].n, estilos.l[0].d], T, de, campo); var tres := Painel.linha(22); v.add_child(tres)
 	var grupo := func(tit: String, k: String, l: Array): # l = [[valor, nome, explicação], ...]
-		v.add_child(Painel.rot(tit, 15, Painel.MEIO)); var f := Painel.fluxo(); v.add_child(f); var d := Painel.rot("", 14, Painel.MEIO); v.add_child(d); var B := []
+		var cx := Painel.coluna(5); tres.add_child(cx); cx.add_child(Painel.rot(tit, 15, Painel.OURO)); var f := Painel.linha(6); cx.add_child(f); var d := Painel.rot("", 14, Painel.MEIO); d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; d.custom_minimum_size = Vector2(300, 42); cx.add_child(d); var B := []
 		for q in l: var b := Painel.bot(q[1], Callable()); b.toggle_mode = true; b.pressed.connect(func(): _escolhe(k, q, B, d, campo)); f.add_child(b); B.append([q[0], b]); if escolha[k] == q[0]: b.button_pressed = true; d.text = q[2]
-	grupo.call("Terreno", "estilo", estilos.l.map(func(q): return [q.k, q.n, q.d])); grupo.call("Começo", "ini", [[1500, "1500", "A colônia: feitorias, pau-brasil, açúcar e povos de fora."], [1750, "1750", "A vila: trinta colonos e um marco."]])
+	grupo.call("Começo", "ini", [[1500, "1500", "A colônia: feitorias, pau-brasil, açúcar e povos de fora."], [1750, "1750", "A vila: trinta colonos e um marco."]])
 	var i := [-1]; grupo.call("Dificuldade", "dif", estilos.dif.map(func(q): i[0] += 1; return [i[0], q.n, q.d])); var j := [-1]; grupo.call("Ritmo", "rit", estilos.rit.map(func(q): j[0] += 1; return [j[0], q.n, q.d]))
-	var l := Painel.linha(8); v.add_child(l); var ok := Painel.bot("Começar", func(): comeca(campo.text.strip_edges()), "#7a5a22"); ok.custom_minimum_size = Vector2(180, 44); l.add_child(ok); l.add_child(Painel.bot("Voltar", tela_menu))
+	var l := Painel.linha(8); l.alignment = BoxContainer.ALIGNMENT_END; v.add_child(l); l.add_child(Painel.bot("Voltar", tela_menu)); var ok := Painel.bot("Começar", func(): comeca(campo.text.strip_edges()), "#dba84b"); ok.add_theme_color_override("font_color", Painel.TINTA); ok.add_theme_color_override("font_hover_color", Painel.TINTA); ok.add_theme_font_size_override("font_size", 19); ok.custom_minimum_size = Vector2(190, 46); l.add_child(ok)
 
 func comeca(n: String) -> void: var e := escolha.duplicate(); await carregando("Desenhando o mapa"); manda({"c": "novo", "nome": n, "semente": randi() % 999999, "estilo": e.estilo, "ini": e.ini, "dif": e.dif, "rit": e.rit})
 
@@ -232,7 +252,7 @@ func qualidade(q: int) -> void:
 	var v := get_viewport(); var e := amb.env; var px := float(get_window().size.x * get_window().size.y); v.scaling_3d_scale = clampf(sqrt([1.2e6, 2.1e6, 3.8e6, 9.0e6][q] / px), 0.4, 1.0); v.scaling_3d_mode = Viewport.SCALING_3D_MODE_METALFX_SPATIAL if OS.get_name() == "macOS" else Viewport.SCALING_3D_MODE_FSR; if v.scaling_3d_scale > 0.99: v.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X][q]; v.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q < 2 else Viewport.SCREEN_SPACE_AA_DISABLED; e.ssao_enabled = q > 1; e.ssil_enabled = false; e.ssr_enabled = false; e.sdfgi_enabled = false; e.volumetric_fog_enabled = false
 	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 2048, 4096][q], true); RenderingServer.directional_soft_shadow_filter_set_quality([1, 2, 2, 3][q]); base_sombra = [90.0, 130.0, 190.0, 260.0][q]
-	cid.raio_longe = [180.0, 260.0, 340.0, 440.0][q]; cid.raio_perto = [40.0, 62.0, 80.0, 105.0][q]; cid.raio_capim = [0.0, 26.0, 36.0, 48.0][q]; amb.gotas.amount = [1500, 3000, 5000, 8000][q]; cid.refaz_faixas(); vida.nivel = q
+	cid.raio_longe = [180.0, 260.0, 340.0, 440.0][q]; cid.raio_perto = [40.0, 62.0, 80.0, 105.0][q]; cid.raio_capim = [0.0, 26.0, 36.0, 48.0][q]; amb.gotas.amount = [1500, 3000, 5000, 8000][q]; cid.refaz_faixas(); vida.nivel = q; bichos.nivel = q
 
 func pasta() -> String: var p := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES).path_join("Marco Zero"); return p if DirAccess.make_dir_recursive_absolute(p) == OK else OS.get_user_data_dir()
 func foto() -> void: ui.visible = false; await RenderingServer.frame_post_draw; await RenderingServer.frame_post_draw; var p := pasta().path_join("foto_%s.png" % Time.get_datetime_string_from_system().replace(":", "-")); get_viewport().get_texture().get_image().save_png(p); ui.visible = true; ui.diz("Foto salva em " + p, 5.0)
@@ -283,7 +303,7 @@ func roteiro(a: Array) -> void:
 					await get_tree().process_frame
 					if ui.jan.visible and ultimo.has("jan"): print("    janela: ", ultimo.jan.tit); var bs: Array = ultimo.jan.bt.filter(func(x): return not x.off); ultimo.erase("jan"); manda({"c": "escolhe", "ds": bs[-1].ds} if bs.size() else {"c": "fecha"})
 					var ag := Time.get_ticks_usec(); T.append((ag - ant) / 1000.0); ant = ag
-				T.sort(); print("  ", int(ultimo.tick) - a0, " trimestres, quadro típico %.1f ms, 1%% pior %.1f ms, pior %.1f ms, receber até %.1f ms" % [T[T.size() / 2], T[int(T.size() * 0.99)], T[-1], pior_rec]); velocidade(0)
+				T.sort(); print("  ", int(ultimo.tick) - a0, " trimestres, bichos %.2f ms, quadro típico %.1f ms, 1%% pior %.1f ms, pior %.1f ms, receber até %.1f ms" % [bichos.gasto, T[T.size() / 2], T[int(T.size() * 0.99)], T[-1], pior_rec]); velocidade(0)
 			"hora": amb.hora = float(c[1]); amb.aplica()
 			"qual": qualidade(int(c[1]))
 			"risco": # arrasta o mouse de um ponto a outro

@@ -483,7 +483,7 @@ function avalia(i) { // o que o lugar oferece
   return { agua: S.fresh[i], mar, nav, peixe: S.card ? Math.min(99, ...S.card.map(c => dist(c.i, i))) : 99, fert: cont(7, j => S.fert[j] && S.ter[j] === T.CHAO), mata: cont(7, j => S.mata[j]), morro: cont(7, j => S.ter[j] >= T.MORRO), rec: [...new Set(S.rec.map((q, j) => known(q) && dist(i, j) < 12 ? q : 0).filter(Boolean))], ald: S.ald.slice().sort((a, b) => dist(a.i, i) - dist(b.i, i))[0] };
 }
 function fundar(c) {
-  const e = podeFundar(c); if (e) return e; S.center = c; S.fund = 1; S.pz = 1; revela(c, 22); S.est.ali = 95; around(c, 3, j => { S.mata[j] = 0; }); around(c, 2, j => { S.road[j] = R.TERRA; }); S.anel = 1; S.matO = S.mata.slice(); // praça no meio, rua em volta e as tendas espalhadas em volta, com a praça livre
+  const e = podeFundar(c); if (e) return e; S.center = c; S.fund = 1; S.pz = 1; S.pn = 1; revela(c, 22); S.est.ali = 95; around(c, 3, j => { S.mata[j] = 0; }); around(c, 2, j => { S.road[j] = R.TERRA; }); S.anel = 1; S.matO = S.mata.slice(); // praça no meio, rua em volta e as tendas espalhadas em volta, com a praça livre
   const lt = []; around(c, 8, i => { const d = cheb(i, c); if (d >= 5 && free(i) && !S.rec[i] && S.ter[i] === T.CHAO) lt.push([i, d + hash(i, 877) * 3]); }); lt.sort((a, b) => a[1] - b[1]); // tendas espalhadas, do mesmo lado do rio que a praça
   for (const [i] of lt) { const l = list('casa'); if (l.length >= 6) break; if (l.some(h => dist(h.i, i) < 4)) continue; const p = route(i, c); if (!p || p.some(j => S.ter[j] < 2)) continue; const h = put('casa', i, { f: 1, p: 5, l: 1 }); h.bar = h.bart = 14 + ri(16); walk(h, 2.2); }
   S.on = 1; needs(); for (let k = 0; k < 4; k++) addField(); log(S.ini < 1750 ? 'Trinta colonos desembarcam e fincam o marco zero.' : 'Trinta colonos fincam o marco zero e acampam em volta dele.', 'marco', c); if (S.ini < 1750) chegaNau('frota', 0, 1); needs(); snap(); desbloqueios(); return '';
@@ -802,7 +802,7 @@ function zonaD(cells, z, n) {
   const lav = z === Z.LAVOURA, f = lav ? faltaRur(n) : faltaDen(n); if (f) return `Bloqueado. Falta: ${f}.`; const q = zonaDQuote(cells, z, n); if (!q.ok.length && !q.novo.length) return q.fora ? n > 1 ? 'Alta densidade pede rua calçada, rede de água e rede de esgoto por perto.' : 'Média densidade pede rua de pedra ou asfalto por perto.' : !q.acesso ? semAcesso(cells, z) : 'Nada a mudar nesta área.';
   const e = pay(q); if (e) return e; if (q.novo.length) setZone(q.novo, z); q.ok.forEach(i => { S.den[i] = n; }); if (lav) SFR = null; if (q.ok.length) log(`${q.ok.length} ${q.ok.length > 1 ? 'lotes passam' : 'lote passa'} a ${(lav ? RURAL : DENS)[n].n.toLowerCase()}.`, 'bom', q.ok[0]); return '';
 }
-function faltaDen(n) { return year() < DENS[n].de ? 'o ano de ' + DENS[n].de : ''; }
+function faltaDen(n) { const pr = pedeN(nivelAno(DENS[n].de)); if (pr) return pr; return year() < DENS[n].de ? 'o ano de ' + DENS[n].de : ''; }
 function adensar(cells, n) { const f = faltaDen(n); if (f) return `Bloqueado. Falta: ${f}.`; const q = denQuote(cells, n); if (!q.ok.length) return q.fora ? n > 1 ? 'Alta densidade pede rua calçada, rede de água e rede de esgoto por perto.' : 'Média densidade pede rua de pedra ou asfalto por perto.' : cells.some(i => S.den[i] >= n) ? 'Esta área já tem essa densidade.' : 'Marque primeiro como moradia, comércio ou indústria.'; const e = pay(q); if (e) return e; q.ok.forEach(i => { S.den[i] = n; }); log(`${q.ok.length} ${q.ok.length > 1 ? 'lotes passam' : 'lote passa'} a ${DENS[n].n.toLowerCase()}.`, 'bom', q.ok[0]); return ''; }
 // Quarteirão de um lote: os vizinhos com a mesma zona, até a rua
 function quadraDe(i) { const z = S.zone[i], q = [i], v = new Set(q); if (!z) return []; for (let k = 0; k < q.length && q.length < 160; k++) { const x = X(q[k]), y = Y(q[k]); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (!inside(x + a, y + b)) continue; const j = I(x + a, y + b); if (!v.has(j) && S.zone[j] === z && S.road[j] < 3) { v.add(j); q.push(j); } } } return q; }
@@ -967,8 +967,23 @@ const planejado = () => new Set(S.vias.flatMap(v => v.c));
 // ---------- Desbloqueios ----------
 const velho = k => (PUB[k].col && !(S.ini < 1750)) || (PUB[k].ate && year() >= PUB[k].ate); // exigência que já não pode ser construída deixa de valer
 const teve = k => S.feito[k] || velho(k) || (k === 'porto' && !!S.feito.fluvial); // porto de rio abre as mesmas portas que o de mar
-function falta(k) { const p = PUB[k], f = []; if (p.era > S.era) f.push('a era do porto'); if (p.col && !(S.ini < 1750)) f.push('uma partida iniciada em 1500'); if (SOMAR[k] && !temMar()) f.push('mar neste mapa'); if (p.de && year() < p.de) f.push('o ano de ' + p.de); p.req.filter(q => !teve(q)).forEach(q => f.push(PUB[q].n.toLowerCase())); if (p.pop && S.pop < p.pop && !S.feito[k]) f.push(p.pop + ' moradores'); return f.join(', '); }
-function faltaEvo(k, nv) { const m = NIVM[(nv || 0) + 1][k], f = []; if (year() < m.de) f.push('o ano de ' + m.de); (m.req || []).filter(q => !teve(q)).forEach(q => f.push(PUB[q].n.toLowerCase())); if (m.pop && S.pop < m.pop) f.push(m.pop + ' moradores'); if (m.ind && !minas(m.ind).length) f.push(REC[m.ind].ind.toLowerCase()); return f.join(', '); }
+// ---------- MARCO ZERO: a praça cresce por escolha do jogador, e cada nível abre uma época (não existe no jogo original) ----------
+var PRACA = [null,
+  { n: 'Largo de terra', ep: 'Povoado', fim: 1759, d: 'Um descampado com um marco de madeira. Tudo começa aqui.' },
+  { n: 'Praça de pedra', ep: 'Vila', de: 1560, fim: 1849, pop: 60, req: ['chafariz', 'capela'], c: 140, mt: { ped: 24, mad: 10 }, d: 'Calçada de pedra e o marco em cantaria. O povoado vira vila.' },
+  { n: 'Praça ajardinada', ep: 'Cidade', de: 1835, fim: 1909, pop: 250, req: ['camara', 'feira'], c: 480, mt: { ped: 50, arg: 30, mad: 20 }, d: 'Canteiros, árvores, bancos e coreto. A vila vira cidade.' },
+  { n: 'Praça iluminada', ep: 'Cidade industrial', de: 1898, fim: 1949, pop: 900, req: ['escola'], c: 1500, mt: { ped: 80, arg: 60, fer: 20 }, d: 'Fonte, postes de luz e passeios em mosaico. Chegam a indústria e o asfalto.' },
+  { n: 'Praça moderna', ep: 'Metrópole', de: 1945, fim: 1999, pop: 2500, req: ['prefeitura'], c: 4200, mt: { arg: 120, fer: 50, aco: 20 }, d: 'Espelho-d’água, marquise e linhas retas. A cidade cresce para cima.' },
+  { n: 'Praça contemporânea', ep: 'Cidade conectada', de: 1995, fim: 9999, pop: 6000, req: ['universidade'], c: 9000, mt: { arg: 160, aco: 60 }, d: 'Sombra, água que brota do piso, bicicletas e energia do sol.' }];
+var NIVP = { camara: 2, porto: 2, igreja: 2, convento: 2, fortaleza: 2, alfandega: 2, cartorio: 2, jardim: 2, acude: 2, sumidouro: 2, rede: 3 };
+var nivelAno = y => y >= 1995 ? 6 : y >= 1941 ? 5 : y >= 1900 ? 4 : y >= 1840 ? 3 : y > 1700 ? 2 : 1;
+var nivelDe = k => PUB[k].col ? 1 : NIVP[k] || nivelAno(PUB[k].de || 0);
+var pedeN = n => n > (S.pn || 1) ? `${PRACA[n].n.toLowerCase()} no marco zero` : '';
+function faltaPraca() { const n = (S.pn || 1) + 1, p = PRACA[n]; if (!p) return []; const m = cabe(p.mt), l = [[year() >= p.de, 'Ano de ' + p.de], [S.pop >= p.pop, p.pop + ' moradores'], ...p.req.map(q => [teve(q), PUB[q].n]), [S.money >= p.c * price(), nf(Math.ceil(p.c * price())) + ' contos'], ...Object.entries(m).map(([k, v]) => [(S.est[k] || 0) >= v, `${v} de ${COM[k].n.toLowerCase()}`])]; return l; }
+function sobePraca() { const n = (S.pn || 1) + 1, p = PRACA[n]; if (!p) return 'A praça já está no último nível.'; const f = faltaPraca().filter(q => !q[0]); if (f.length) return 'Falta: ' + f.map(q => q[1].toLowerCase()).join(', ') + '.'; const e = gasta({ m: Math.ceil(p.c * price()) }, cabe(p.mt)); if (e) return e; S.pn = n; S.pnA = S.pnA || {}; S.pnA[n] = year(); bump(8); log(`O marco zero agora é uma ${p.n.toLowerCase()}. Começa a época “${p.ep}”.`, 'marco', S.center); return ''; }
+var anoCasa = b => { const c = b.rf ?? b.born, a = anoDe(c); if (!S.pn || !b.k || !['casa', 'venda', 'oficina'].includes(b.k)) return a; if (b.ek !== c) { b.ek = c; b.ey = Math.min(a, PRACA[S.pn].fim); } return b.ey; }; // a casa segue o gosto da época que a praça abriu
+function falta(k) { const p = PUB[k], f = []; if (nivelDe(k) > (S.pn || 1)) f.push(pedeN(nivelDe(k))); if (p.era > S.era) f.push('a era do porto'); if (p.col && !(S.ini < 1750)) f.push('uma partida iniciada em 1500'); if (SOMAR[k] && !temMar()) f.push('mar neste mapa'); if (p.de && year() < p.de) f.push('o ano de ' + p.de); p.req.filter(q => !teve(q)).forEach(q => f.push(PUB[q].n.toLowerCase())); if (p.pop && S.pop < p.pop && !S.feito[k]) f.push(p.pop + ' moradores'); return f.join(', '); }
+function faltaEvo(k, nv) { const m = NIVM[(nv || 0) + 1][k], f = []; if (pedeN(nivelAno(m.de))) f.push(pedeN(nivelAno(m.de))); if (year() < m.de) f.push('o ano de ' + m.de); (m.req || []).filter(q => !teve(q)).forEach(q => f.push(PUB[q].n.toLowerCase())); if (m.pop && S.pop < m.pop) f.push(m.pop + ' moradores'); if (m.ind && !minas(m.ind).length) f.push(REC[m.ind].ind.toLowerCase()); return f.join(', '); }
 function desbloqueios() {
   const l = {}; for (const k in PUB) if (!velho(k) && !falta(k)) l[k] = 1; for (const k in MOD) if (!faltaEvo(k)) l['+' + k] = 1; for (const k in MOD2) if (!faltaEvo(k, 1)) l['*' + k] = 1; for (const k in MOD3) if (!faltaEvo(k, 2)) l['^' + k] = 1; if (year() >= ASFALTO) l['#asfalto'] = 1;
   if (S.lib) { const n = Object.keys(l).filter(k => !S.lib[k]).map(k => k[0] === '#' ? 'Rua asfaltada' : k[0] === '^' ? MOD3[k.slice(1)].n : k[0] === '*' ? MOD2[k.slice(1)].n : k[0] === '+' ? MOD[k.slice(1)].n : PUB[k].n); if (n.length) { log(`Desbloqueado: ${n.join(', ').toLowerCase()}.`, 'marco'); S.novo = n; } }
@@ -1027,6 +1042,7 @@ function roadQuote(cells, kind) {
 }
 function buildRoad(cells, kind) {
   if (kind === 'luz') return buildLuz(cells); if (kind === 'esg') return buildEsg(cells); if (kind === 'agu') return buildAgu(cells);
+  if (kind === 5 && pedeN(4)) return 'O asfalto pede a praça iluminada no marco zero.';
   if (kind === 5 && year() < ASFALTO) return `O asfalto só chega em ${ASFALTO}. Até lá, use pedra.`;
   const q = roadQuote(cells, kind); if (!q.ok.length) return 'Nada a construir neste trecho.'; const e = gasta(q, q.mt); if (e) return e;
   q.ok.forEach((i, k) => { if (k % 3 === 0) revela(i, 7); }); S.vias.push({ c: q.ok, k: kind, n: q.ok.length, t: 1, eq: equipo() }); return '';
@@ -1697,6 +1713,7 @@ function trimestre() {
 }
 function migrar() { // partidas salvas em versões anteriores
   const z = () => new Array(N).fill(0);
+  if (!S.pn) { S.ini = S.ini || START; S.pn = nivelAno(year()); if (S.fund && year() < 1760) S.pn = Object.keys(S.feito || {}).includes('camara') ? 2 : 1; } // partidas de antes da praça por níveis
   S.ini = S.ini || START; if (S.rit === undefined) S.rit = 0; S.fx = S.fx || {}; S.mod = S.mod || {}; if (!S.anais) S.anais = MARCOS.filter(m => S.marcos && S.marcos[m.id]).map(m => [S.marcos[m.id], m.t]).sort((a, b) => a[0] - b[0]);
   IDX = null; S.naus = S.naus || []; S.parc = S.parc || []; S.inv = S.inv || []; S.sitC = S.sitC || {}; S.ocup = S.ocup || null; S.naus = S.naus.filter(n => n.t !== 'holanda'); if (S.dif === undefined) S.dif = 1; S.dq = S.dq || z(); if (S.epi && !EPI[S.epi.k]) S.epi = null; CHEIA = SFR = null; S.trava = S.trava || {}; CAPS = DPC = null; S.plt = S.plt || {}; S.den = S.den || z(); PTC = null; const semAgu = !S.agu; if (semAgu) S.agu = z();
   if (!S.bocas) S.bocas = []; if (!S.esg) { S.feito = S.feito || (Object.values(S.B).reduce((o, b) => { if (PUB[b.k]) o[b.k] = year(); return o; }, {})); // o esgoto era um prédio com raio: vira canos sob as ruas em volta, e o prédio vira o destino

@@ -7,7 +7,7 @@ const M := {
 	"telha": {e = [2.6, 2.6]}, "paralelo": {e = [1.7, 1.7], emenda = 1.0}, "cais": {e = [1.8, 1.8], emenda = 1.0}, "azulejo": {e = [1.2, 1.2], sujeira = 0.5}, "tabua": {e = [1.8, 1.8]},
 	# quadra moderna
 	"concreto": {e = [3.6, 1.8]}, "tijolo": {e = [1.5, 1.5], sujeira = 0.6}, "revestimento": {e = [2.6, 2.6], sujeira = 0.6}, "madeira": {e = [1.2, 1.2], sujeira = 0.3}, "parede": {t = "reboco", e = [2.4, 2.4], sujeira = 0.5, cinza = 1.0, relevo = 0.5},
-	"asfalto": {e = [3.0, 3.0], emenda = 1.0}, "calcada": {e = [3.0, 3.0], sujeira = 0.6}, "grama": {e = [2.5, 2.5], emenda = 1.0}, "areia": {e = [3.0, 3.0]}, "casca": {e = [1.0, 1.0]},
+	"asfalto": {e = [3.0, 3.0], emenda = 1.0}, "calcada": {e = [3.0, 3.0], sujeira = 0.6}, "grama": {e = [2.5, 2.5], emenda = 1.0, asp = 2.2}, "areia": {e = [3.0, 3.0]}, "casca": {e = [1.0, 1.0]},
 	# complementares
 	"palha": {e = [1.6, 1.6], clara = 2.3}, "taipa": {e = [2.0, 2.0], relevo = 1.6}, "zinco": {e = [2.2, 2.2], sujeira = 1.4}, "zinco_velho": {t = "ferrugem", n = "zinco", e = [2.2, 2.2]}, "bloco": {e = [2.0, 2.0]}, "bloco_concreto": {t = "bloco", e = [2.0, 2.0], cinza = 1.0},
 	"pastilha": {e = [0.5, 0.5], cinza = 0.8, sujeira = 0.5}, "tabua_pintada": {e = [2.4, 1.2], cinza = 1.0}, "cantaria": {e = [3.0, 3.0]}, "travertino": {e = [2.4, 2.4], sujeira = 0.4}, "marmore": {e = [2.4, 2.4], sujeira = 0.3}, "granito": {e = [1.0, 1.0], sujeira = 0.3},
@@ -15,6 +15,7 @@ const M := {
 	# peças pintadas e ferragens
 	"cal": {t = "reboco", e = [2.4, 2.4], cinza = 1.0, sujeira = 0.8}, "pintada": {t = "reboco", n = "madeira", e = [0.9, 0.9], cinza = 1.0, relevo = 0.35, sujeira = 0.4}, "ferro": {t = "reboco", e = [1.0, 1.0], cinza = 1.0, asp = 0.62, sujeira = 0.0}, "aluminio": {t = "metal", e = [2.0, 2.0], cinza = 1.0, metal = 0.6, asp = 0.6, clara = 2.0, sujeira = 0.0},
 	"telha_solta": {t = "barro", e = [1.4, 1.4], cinza = 1.0, clara = 1.9, sujeira = 1.0},
+	"vela": {t = "reboco", n = "madeira", e = [1.6, 1.6], cinza = 1.0, relevo = 0.15, sujeira = 0.0, clara = 1.25},
 	"rocha": {e = [1.4, 1.4]}, "terra": {e = [2.5, 2.5], emenda = 1.0},
 }
 static var feitos := {}
@@ -34,6 +35,9 @@ static func de(k: String) -> Material:
 		if k == "vidro_loja": m.set_shader_parameter("comodo", Vector2(6.0, 4.2)); m.set_shader_parameter("fundo", 7.0)
 		if k == "vidro_antigo": m.set_shader_parameter("espelho", 0.03); m.set_shader_parameter("comodo", Vector2(2.6, 3.8)); m.set_shader_parameter("tinta", Color(0.66, 0.72, 0.68))
 		return m
+	if k == "planta" or k == "bicho": m.shader = load("res://shaders/%s.gdshader" % k); return m
+	if k == "borda": m.shader = load("res://shaders/borda.gdshader"); m.set_shader_parameter("terra_cor", tex("terra_cor.jpg")); m.set_shader_parameter("terra_normal", tex("terra_normal.jpg")); return m
+	if k == "espelho": var g := StandardMaterial3D.new(); g.albedo_color = Color("#16323a"); g.roughness = 0.04; g.metallic_specular = 0.8; feitos[k] = g; return g
 	if k == "gente": m.shader = load("res://shaders/gente.gdshader"); return m
 	if k == "fachada": m.shader = load("res://shaders/fachada.gdshader"); return m
 	if k == "guarda":

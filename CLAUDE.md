@@ -12,3 +12,7 @@
 - Em GDScript, `if a: x; if b: y` seguido de `else` numa linha nova prende o `else` ao último `if`: abra o bloco.
 - Sombras aproximadas e água sem espelho no jogo, por decisão do João. O bairro de teste continua em `principal.tscn`.
 - Textos em português do Brasil.
+- Praça por níveis: `S.pn`, `PRACA`, `nivelDe(k)` e `sobePraca()` em `regras/sim.js`. Construção nova entra sozinha no nível do ano dela (`nivelAno()`); exceção vai em `NIVP`. Partida antiga recebe o nível do ano em `migrar()`. Casas seguem o gosto da época da praça (`anoCasa()`).
+- `pay()` e `gasta()` recebem o preço como `{ m: contos }`. Um número solto transforma o tesouro em nada.
+- Fotos da bandeja em `interface/obras/`: refaça com a cena `miniaturas` do estúdio quando um prédio público mudar de desenho.
+- Peixe a menos de 0,35 m da superfície vira espuma no desenho da água.

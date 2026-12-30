@@ -12,7 +12,7 @@ func _ready() -> void: add_child(selos)
 func limpa() -> void:
 	espera()
 	for c in get_children(): if c != selos: c.queue_free()
-	pred = {}; blocos = {}; via_nos = {}; via_m = {}; mata_m = {}; gente = {}; capim = {}; ocupa = {}; mata_suja = {}; via_suja = {}; verdes = {}; ald_n = []; praca_n = null; clareira = {}; mata = PackedByteArray(); sab = PackedByteArray(); mostra_selos(); lampadas = []
+	pred = {}; blocos = {}; via_nos = {}; via_m = {}; mata_m = {}; gente = {}; capim = {}; ocupa = {}; mata_suja = {}; via_suja = {}; verdes = {}; ald_n = []; praca_n = null; praca_nv = 0; roca_m = {}; roca_s = {}; clareira = {}; mata = PackedByteArray(); sab = PackedByteArray(); mostra_selos(); lampadas = []
 	if arv.is_empty(): prepara()
 func espera() -> void:
 	for t in tarefas: WorkerThreadPool.wait_for_task_completion(t.id)
@@ -35,7 +35,7 @@ func recebe(m: Dictionary) -> void:
 		if m.has(q): set(q, Marshalls.base64_to_raw(m[q]))
 	centro = int(m.cen); praca = int(m.pz)
 	if m.has("sab"): var n := Marshalls.base64_to_raw(m.sab); _suja_mata(sab, n); sab = n
-	_praca()
+	_praca(int(m.get("pn", 1)))
 	if m.has("mata"): var n := Marshalls.base64_to_raw(m.mata); _suja_mata(mata, n); mata = n
 	if m.has("vias"): _vias(m.vias)
 	elif m.has("muro") or m.has("luz") or m.has("dq"): for k in via_m: via_suja[k] = true
@@ -46,15 +46,11 @@ func recebe(m: Dictionary) -> void:
 	if m.has("sab"): for a in ald_n: a[1].visible = sab[a[0]] > 0
 	_anda(m.get("an", []))
 
-var praca_n: Node3D
-func _praca() -> void: # árvores e bancos em volta do marco zero
-	if praca_n or not praca or arv.is_empty(): return
-	praca_n = Node3D.new(); add_child(praca_n); var c := Mapa.meio(centro); var m := Malha.new(); m.T = Transform3D(Basis(), Vector3.ZERO)
-	for q in 8:
-		var a := q * TAU / 8 + PI / 8; var p := c + Vector3(cos(a), 0, sin(a)) * 12.6; p.y = Mapa.altura(p.x, p.z)
-		m.T = Transform3D(Basis(Vector3.UP, -a), p + Vector3(0, 0.14, 0)); m.torno("cantaria", Vector3.ZERO, [Vector2(1.5, 0), Vector2(1.5, 0.34), Vector2(1.25, 0.34), Vector2(1.25, 0.2)], 14, Color("#d8cfc0")); m.torno("terra", Vector3(0, 0.26, 0), [Vector2(1.26, 0), Vector2(0, 0.08)], 14, Color(0.8, 0.72, 0.64))
-		for g in [[0, 0.0, 190.0], [1, 190.0, 0.0]]: var t := MeshInstance3D.new(); t.mesh = arv[2 + q % 2][g[0]]; t.visibility_range_begin = g[1]; t.visibility_range_end = g[2]; t.position = p; t.scale = Vector3.ONE * 0.62; t.rotation.y = a * 3.0; praca_n.add_child(t)
-	m.T = Transform3D.IDENTITY; var mi := MeshInstance3D.new(); mi.mesh = m.pronta(Materiais.de); praca_n.add_child(mi)
+var praca_n: Node3D; var praca_nv := 0; var praca_f := 0
+func _praca(nv: int) -> void: # refeita quando a praça sobe de nível
+	if not praca or arv.is_empty() or (praca_n and praca_nv == nv): return
+	if praca_n: praca_n.queue_free()
+	praca_nv = nv; praca_n = Praca.faz(nv, Mapa.meio(centro), arv); add_child(praca_n); uso_sujo = true
 var uso_sujo := false; var uso_t := 0; var mapa: Mapa
 func _uso() -> void: # chão batido em volta das casas; calçamento onde a cidade é densa
 	uso_sujo = false; uso_t = Time.get_ticks_msec(); var W := Mapa.W; var d := PackedByteArray(); d.resize(W * Mapa.H * 2)
@@ -62,6 +58,8 @@ func _uso() -> void: # chão batido em volta das casas; calçamento onde a cidad
 		var b: Dictionary = pred[ocupa[j]]; if b.k == "roca" or VERDES.has(b.k): continue
 		var l := int(b.get("l", 1)); d[j * 2] = clampi(70 + l * 22 + (30 if b.k != "casa" else 0), 0, 190); d[j * 2 + 1] = 0 if int(b.y) < 1860 else clampi((l - 2) * 60 + (120 if b.k == "venda" else 0), 0, 255)
 	for i in via_nos: var t: int = via_nos[i].t; d[i * 2] = maxi(d[i * 2], [0, 40, 70, 110, 100, 90][t]); d[i * 2 + 1] = maxi(d[i * 2 + 1], [0, 0, 0, 0, 70, 130][t])
+	if praca: # o largo: terra batida no começo, quase tudo calçado depois
+		for y in range(-2, 3): for x in range(-2, 3): var j := centro + y * W + x; if j >= 0 and j < W * Mapa.H: d[j * 2] = maxi(d[j * 2], (225 if maxi(absi(x), absi(y)) < 2 else 95) if praca_nv < 2 else 60)
 	mapa.uso(d)
 func _suja_mata(a: PackedByteArray, b: PackedByteArray) -> void:
 	for i in b.size(): if a.size() != b.size() or a[i] != b[i]: mata_suja[Vector2i(Mapa.X(i) / 16, Mapa.Y(i) / 16)] = true; _solta_capim(i)
@@ -91,7 +89,7 @@ func _poe(b: Dictionary) -> void:
 	var k := bl(int(b.i)); if not blocos.has(k): blocos[k] = {ids = [], v = 0, feito = {}, nos = {}}
 	blocos[k].ids.append(id); _suja(k); _verde(b)
 	if b.k == "casa": mata_suja[Vector2i(Mapa.X(int(b.i)) / 16, Mapa.Y(int(b.i)) / 16)] = true
-func _suja(k: Vector2i) -> void: if blocos.has(k): blocos[k].v += 1
+func _suja(k: Vector2i) -> void: if blocos.has(k): blocos[k].v += 1; roca_s[k] = true
 
 # ---------------------------------------------------------------- lugar e receita de cada prédio
 func lugar(b: Dictionary) -> Dictionary: # {t, tam}: posição da frente, giro e tamanho do lote
@@ -126,23 +124,38 @@ func receita(b: Dictionary) -> Dictionary:
 	if not b.has("rec"): b.rec = Familias.de(b, lugar(b).tam)
 	return b.rec
 
+static func borda(m: Malha, T: Transform3D, w: float, p: float, sem: int, lg: bool, piso: bool) -> void: # terra batida subindo de leve até a parede; nos prédios, passeio de pedra
+	var g := T.origin; var P := []; var n := 2 if lg else 5; var W := w / 2 - 0.02; var F := -p + 0.02; var cantos := [Vector2(-W, 0.02), Vector2(W, 0.02), Vector2(W, F), Vector2(-W, F)]
+	for c in 4: # volta completa: ponto na parede e direção para fora
+		var a: Vector2 = cantos[c]; var b: Vector2 = cantos[(c + 1) % 4]; var fo: Vector2 = [Vector2(0, 1), Vector2(1, 0), Vector2(0, -1), Vector2(-1, 0)][c]
+		for k in n + 1: P.append([a.lerp(b, float(k) / n), fo])
+		var fp: Vector2 = [Vector2(1, 0), Vector2(0, -1), Vector2(-1, 0), Vector2(0, 1)][c]; P.append([b, (fo + fp).normalized()])
+	var s := m._s("cais" if piso else "borda"); var k0 := s.v.size(); var N := P.size(); var an := [[0.0, 0.20, 1.5, 0.30], [0.35, 0.13, 1.35, 0.62], [1.25, 0.05, 0.95, 1.0], [2.5, 0.03, 0.0, 1.0]]
+	if piso: an = [[0.0, 0.13, 1.0, 0.45], [0.5, 0.13, 1.0, 1.0], [1.5, 0.13, 1.0, 1.0], [1.54, -0.25, 1.0, 0.7]]
+	for q in an:
+		for i in N:
+			var o: Vector2 = P[i][0]; var d: Vector2 = P[i][1]; var va: float = 1.0 if piso else 0.72 + 0.55 * absf(sin(float(sem * 7 + i * 13)))
+			var l: Vector2 = o + d * q[0] * (va if q[0] > 0.5 else 1.0); var v := T * Vector3(l.x, 0, l.y); v.y = maxf(Mapa.altura(v.x, v.z), -0.7) + q[1]
+			if q[0] < 0.4 and not piso: v.y = minf(v.y, maxf(g.y + 0.12, Mapa.altura(v.x, v.z) + 0.05))
+			var c := Color(q[3], q[3], q[3], clampf(q[2], 0, 1)) if not piso else Color(q[3], q[3], q[3]); s.v.append(v); s.n.append((T.basis * Vector3(d.x, 2.6, d.y)).normalized()); s.c.append(c); s.t.append_array([1.0, 0.0, 0.0, 1.0]); s.uv.append(Vector2(v.x, v.z))
+	for r in 3: for i in N: var a := k0 + r * N + i; var b := k0 + r * N + (i + 1) % N; s.i.append_array([a, b, b + N, a, b + N, a + N])
+
 static func ergue(m: Malha, L2: Array, nivel: int) -> void: # nivel 2 perto, 1 longe, 0 caixa
 	for q in L2:
 		m.T = q.t
-		if q.k == "roca": Comum.lavoura(m, q.cul, q.id, nivel < 2); continue
 		var r: Dictionary = q.r
 		if q.ob: Comum.obra(m, minf(r.w, 30.0), minf(r.p, 24.0), clampf(r.h * 0.6, 2.5, 14.0), q.id); continue
 		if nivel == 0: Familias.simples(m, r, q.mod); continue
 		var d: Dictionary = r.d.duplicate(true); if nivel == 1: d.longe = true; d.sombra = true
-		m.caixa("pedra", Vector3(0, -2.6, -r.p / 2 + 0.05), Vector3(r.w * 0.98, 2.62, r.p * 0.97), Color.WHITE, "fdet"); r.classe.constroi(m, d)
+		m.caixa("pedra", Vector3(0, -2.6, -r.p / 2 + 0.05), Vector3(r.w * 0.98, 2.62, r.p * 0.97), Color.WHITE, "fdet"); r.classe.constroi(m, d); borda(m, q.t, r.w, r.p, q.id, nivel == 1, q.get("piso", false))
 
 func _lista(k: Vector2i) -> Array:
 	var o := []
 	for id in blocos[k].ids:
 		var b: Dictionary = pred[id]
-		if b.k == "roca": var i := int(b.i); var p := Mapa.meio(i); var e := 5.0; var n := Vector3(Mapa.altura(p.x - e, p.z) - Mapa.altura(p.x + e, p.z), 2 * e, Mapa.altura(p.x, p.z - e) - Mapa.altura(p.x, p.z + e)).normalized(); var bx := Basis(Quaternion(Vector3.UP, n)); o.append({k = "roca", t = Transform3D(bx, p + Vector3(0, 0.1, 0)), cul = b.get("cul", "ali"), id = id, r = {}, ob = false, mod = false}); continue
+		if b.k == "roca": continue
 		if b.k in ["jardim", "pracinha", "parque", "bosque", "horto", "parquelin", "lampiao", "rede", "encan", "campo"]: continue # áreas verdes: ver _verdes
-		o.append({k = b.k, t = lugar(b).t, r = receita(b), ob = b.ob > 0, id = id, mod = int(b.y) > 1938})
+		o.append({k = b.k, t = lugar(b).t, r = receita(b), ob = b.ob > 0, id = id, mod = int(b.y) > 1938, piso = int(b.y) >= 1900 and int(b.get("l", 1)) > 2})
 	return o
 
 # ---------------------------------------------------------------- a cada quadro: refaz o que mudou, começando pelo mais perto
@@ -153,6 +166,7 @@ func _process(_dt: float) -> void:
 	var n := 0
 	while tarefas.size() < 3 and n < 3:
 		n += 1; if not _proxima(): break
+	if not roca_s.is_empty(): var k: Vector2i = roca_s.keys()[0]; roca_s.erase(k); _rocas(k)
 	if Engine.get_process_frames() % 6 == 0: _capim()
 	if uso_sujo and Time.get_ticks_msec() - uso_t > 700: _uso(); rot += " uso"
 	if lento and OS.has_environment("LENTO") and Time.get_ticks_usec() - t1 > 25000: print("    lento: ", rot, " ", ultima, " ", (Time.get_ticks_usec() - t1) / 1000, " ms")
@@ -195,6 +209,24 @@ func _faixas(b: Dictionary) -> void: # quem aparece em cada distância
 	for n in b.nos.get(1, []): var s: int = n.get_meta("s"); n.visible = s == 0 or p; n.visibility_range_begin = (raio_perto + 34.0) if p and s == 0 else 0.0; n.visibility_range_end = raio_longe if s == 0 else raio_perto + 34.0
 	for n in b.nos.get(0, []): n.visibility_range_begin = raio_longe if l else 0.0
 
+# ---------------------------------------------------------------- lavouras: poucos desenhos, muitas cópias
+var roca_m := {}; var roca_s := {}; static var ROCA := {}
+static func roca(t: String, v: int, nv: int) -> ArrayMesh:
+	var k := [t, v, nv]; if not ROCA.has(k): ROCA[k] = Lavouras.malha(t, v, nv).pronta(Materiais.de)
+	return ROCA[k]
+func _rocas(k: Vector2i) -> void:
+	for n in roca_m.get(k, []): n.queue_free()
+	roca_m[k] = []; if not blocos.has(k): return
+	var D := {}
+	for id in blocos[k].ids:
+		var b: Dictionary = pred[id]; if b.k != "roca": continue
+		var i := int(b.i); var p := Mapa.meio(i); var e := 5.0; var n := Vector3(Mapa.altura(p.x - e, p.z) - Mapa.altura(p.x + e, p.z), 2 * e, Mapa.altura(p.x, p.z - e) - Mapa.altura(p.x, p.z + e)).normalized(); var talhao := (Mapa.X(i) / 5) * 31 + Mapa.Y(i) / 4 * 17
+		var c := [Lavouras.tipo(b.get("cul", "ali"), talhao), i % 2]; var T := Transform3D(Basis(Quaternion(Vector3.UP, n)) * Basis(Vector3.UP, PI / 2 * (talhao % 2) + PI * (i % 3 / 2)), p + Vector3(0, 0.04, 0)); if not D.has(c): D[c] = []
+		D[c].append(T)
+	for c in D: for q in [[2, 0.0, 78.0], [1, 78.0, 250.0], [0, 250.0, 0.0]]:
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = roca(c[0], c[1], q[0]); mm.instance_count = D[c].size(); for i in D[c].size(): mm.set_instance_transform(i, D[c][i])
+		var n := MultiMeshInstance3D.new(); n.multimesh = mm; n.visibility_range_begin = q[1]; n.visibility_range_end = q[2]; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if q[0] == 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n); roca_m[k].append(n)
+
 # ---------------------------------------------------------------- ruas
 func _trechos(k: Vector2i) -> Array:
 	var o := []; var W := Mapa.W
@@ -211,10 +243,16 @@ func _vizinhos(v: Dictionary) -> Array:
 	for j in v.a: if via_nos.has(int(j)): l.append([via_nos[int(j)].p, via_nos[int(j)].t])
 	return l
 
-const PISO := ["", "terra", "terra", "terra", "paralelo", "asfalto"]
+const PISO := ["", "borda", "borda", "borda", "paralelo", "asfalto"]
 static func faixa(m: Malha, mat: String, a: Vector2, b: Vector2, w: float, y: float, c: Color) -> void:
 	var d := (b - a); var L2 := d.length(); if L2 < 0.05: return
 	var n := maxi(1, int(ceil(L2 / 3.2))); var u := d / L2; var s := Vector2(-u.y, u.x) * w / 2
+	if mat == "borda": # caminho de terra: a beirada some no capim
+		var sp := m._s(mat); var k := sp.v.size(); var t := u.orthogonal() * (w / 2 + 0.7)
+		for i in n + 1:
+			for e in [[-1.0, 0.0], [-0.62, 1.0], [0.62, 1.0], [1.0, 0.0]]: var v: Vector2 = a + d * i / n + t * e[0]; sp.v.append(Vector3(v.x, Mapa.sobre(v.x, v.y) + y, v.y)); sp.n.append(Vector3.UP); sp.c.append(Color(1, 1, 1, e[1])); sp.t.append_array([1.0, 0.0, 0.0, 1.0]); sp.uv.append(v)
+		for i in n: for q in 3: var g := k + i * 4 + q; sp.i.append_array([g, g + 1, g + 5, g, g + 5, g + 4])
+		return
 	for i in n:
 		var p := a + d * i / n; var q := a + d * (i + 1) / n; var P := []
 		for e in [[p, 1], [q, 1], [q, -1], [p, -1]]: var v: Vector2 = e[0] + s * e[1]; P.append(Vector3(v.x, Mapa.sobre(v.x, v.y) + y, v.y))
@@ -223,16 +261,15 @@ static func faixa(m: Malha, mat: String, a: Vector2, b: Vector2, w: float, y: fl
 		for v in P: sp.v.append(v); sp.n.append(Vector3.UP); sp.c.append(cc); sp.t.append_array([1.0, 0.0, 0.0, 1.0]); sp.uv.append(Vector2(v.x, v.z))
 		sp.i.append_array([k, k + 3, k + 2, k, k + 2, k + 1])
 static func roda(m: Malha, mat: String, p: Vector2, r: float, y: float, c: Color) -> void:
-	var sp := m._s(mat); var k := sp.v.size(); var cc := c.srgb_to_linear(); for i in 13: var v := p if i == 12 else p + Vector2(cos(TAU * i / 12), sin(TAU * i / 12)) * r; sp.v.append(Vector3(v.x, Mapa.sobre(v.x, v.y) + y, v.y)); sp.n.append(Vector3.UP); sp.c.append(cc); sp.t.append_array([1.0, 0.0, 0.0, 1.0]); sp.uv.append(v)
+	var sp := m._s(mat); var k := sp.v.size(); var cc := c.srgb_to_linear()
+	if mat == "borda": cc = Color(1, 1, 1, 0.75)
+	for i in 13: var v := p if i == 12 else p + Vector2(cos(TAU * i / 12), sin(TAU * i / 12)) * r; sp.v.append(Vector3(v.x, Mapa.sobre(v.x, v.y) + y, v.y)); sp.n.append(Vector3.UP); sp.c.append(cc if i < 12 or mat != "borda" else Color.WHITE); sp.t.append_array([1.0, 0.0, 0.0, 1.0]); sp.uv.append(v)
 	for i in 12: sp.i.append_array([k + 12, k + i, k + (i + 1) % 12])
 
 static func ruas(m: Malha, l: Array) -> void:
 	for q in l:
 		if q.has("praca"):
-			var c: Vector2 = q.praca; 
-			for k in 14: var z := Vector2(0, -15.6 + k * 2.4); faixa(m, "cais", c + z - Vector2(16.8, 0), c + z + Vector2(16.8, 0), 2.4, 0.16, Color.WHITE)
-			m.T = Transform3D(Basis(), Vector3(c.x, Mapa.altura(c.x, c.y) + 0.16, c.y))
-			m.torno("cantaria", Vector3.ZERO, [Vector2(1.5, 0), Vector2(1.5, 0.3), Vector2(1.0, 0.3), Vector2(1.0, 0.6), Vector2(0.45, 0.7), Vector2(0.32, 3.6), Vector2(0.45, 3.7), Vector2(0.0, 4.4)], 4, Color("#e8dfd0")); m.T = Transform3D.IDENTITY; continue # o marco zero
+			continue # o marco zero: ver praca.gd
 		if q.has("mu"): _muro(m, q); continue
 		if q.pz: continue
 		var t: int = q.t; var w: float = LARG[t]; var c := Color(0.92, 0.86, 0.78) if t < 4 else Color.WHITE; var y: float = [0, 0.03, 0.05, 0.08, 0.11, 0.12][t]
@@ -343,8 +380,8 @@ func move(dt: float) -> void: for k in gente: gente[k].n.position = gente[k].n.p
 func _figura(t: String, n: int) -> ArrayMesh:
 	var k := [t, mini(n, 12)]; if figuras.has(k): return figuras[k]
 	var m := Malha.new()
-	if t == "nau": Ruas.canoa(m, Vector3(0, 0.4, 0), 0.0, 26.0, Color("#6b4a30")); m.T = Transform3D(Basis().scaled(Vector3(1, 1, 1)), Vector3.ZERO); for x in [-6.0, 4.0]: m.barra("tabua", Vector3(x, 0, 0), Vector3(x, 15, 0), 0.35); for y in [5.0, 10.0]: m.quad("cal", Vector3(x + 0.5, y, 4.0), Vector3(x + 0.5, y, -4.0), Vector3(x + 0.2, y + 4.2, -3.2), Vector3(x + 0.2, y + 4.2, 3.2), Color("#efe6d2")); m.quad("cal", Vector3(x + 0.45, y, -4.0), Vector3(x + 0.45, y, 4.0), Vector3(x + 0.15, y + 4.2, 3.2), Vector3(x + 0.15, y + 4.2, -3.2), Color("#e2d8c2"))
-	elif t == "fera": m.torno("cal", Vector3(0, 0.5, 0), [Vector2(0, 0), Vector2(0.45, 0.3), Vector2(0.4, 0.8), Vector2(0, 1.0)], 8, Color("#c98a3a"))
+	if t == "nau": m = Navios.faz("caravela" if n % 3 == 1 else "nau")
+	elif t == "fera": m = Bichos.faz("onca")
 	else:
 		for i in mini(n, 12): var o := Vector3((i % 4) * -1.1, 0, (i / 4) * 0.9 - 0.9); var c := Color(["#7a4a34", "#3f5a78", "#8a7a4a", "#5a6a4a"][i % 4]); m.torno("cal", o, [Vector2(0.16, 0), Vector2(0.24, 0.9), Vector2(0.22, 1.35), Vector2(0.08, 1.45)], 7, c); m.torno("cal", o + Vector3(0, 1.45, 0), [Vector2(0.0, 0), Vector2(0.12, 0.08), Vector2(0.12, 0.2), Vector2(0, 0.28)], 7, Color("#b98a68"))
 	figuras[k] = m.pronta(Materiais.de); return figuras[k]
@@ -387,7 +424,7 @@ func acha(o: Vector3, d: Vector3) -> int: # quadra do prédio que a linha de vis
 	return -1
 func refaz_faixas() -> void: for k in blocos: _faixas(blocos[k])
 func trabalhando() -> bool:
-	if not tarefas.is_empty() or not via_suja.is_empty() or not mata_suja.is_empty(): return true
+	if not roca_s.is_empty() or not tarefas.is_empty() or not via_suja.is_empty() or not mata_suja.is_empty(): return true
 	for k in blocos:
 		var b: Dictionary = blocos[k]; var d := Vector2((k.x + 0.5) * B * L - olho.x, (k.y + 0.5) * B * L - olho.z).length(); if b.feito.get(0, -1) != b.v or (d < raio_longe + 40 and b.feito.get(1, -1) != b.v) or (d < raio_perto + 60 and b.feito.get(2, -1) != b.v): return true
 	return false
