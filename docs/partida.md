@@ -1,4 +1,4 @@
-# A partida jogável (versão 0.8)
+# A partida jogável (versão 0.9)
 
 O jogo tem duas partes que conversam por linhas de texto (JSON):
 
@@ -34,3 +34,9 @@ Prédios públicos, palacetes e prédios antigos em `jogo/publicos.gd`; obras, p
 - `colocar.gd`: fantasma, áreas verdes, círculos, prévia e estacas das vias, losangos das lentes. `ranchos.gd`: barracas, cabanas e casebres. `fundo.gd`: o que há debaixo da água, só em volta da câmera.
 - `mapa.gd`: altura a cada 3 m (`F`), em blocos com três distâncias. `pinta()` refaz tudo; `so_previa()` só a prévia.
 - No roteiro, `passa:fx:fy` move o mouse.
+
+## Vias, muros e giro (0.9)
+- `comPlano()` em `servidor2.js` calcula a malha como se a fila de obras (e o traçado em estudo) já existisse; `planoVias()` manda `vias` e `obv`, e `risca` manda a prévia em `p`. A forma nunca é calculada na tela.
+- `cidade.gd`: `curva()` e `liga()` fazem a linha, `tira()` a pista, `shaders/estrada.gdshader` a terra. `_graus()` esconde trilha colada em rua. `_muro()`, `_toras()` e `_portao()` fazem os muros.
+- Giro: `gi` (quartos de volta, troca o lote) e `ga` (ângulo final) vão em `risca`, `onde` e `solta`; `gira` muda um prédio pronto.
+- No roteiro, `tecla:R` aperta uma tecla.

@@ -9,7 +9,7 @@ static var ter := PackedByteArray()
 static var alt := PackedFloat32Array() # uma altura a cada 3 m
 static var GW := 0
 static var GH := 0
-var mat := ShaderMaterial.new(); var agua := ShaderMaterial.new(); var sab := PackedByteArray(); var cor_img: Image; var cor_tex: ImageTexture; var zona := PackedByteArray(); var previa := {}; var mostra_zona := false; var previa_cor := Color.WHITE; var valido := PackedByteArray(); var lente_m := PackedByteArray(); var lente_c := []
+var mat := ShaderMaterial.new(); var agua := ShaderMaterial.new(); var sab := PackedByteArray(); var cor_img: Image; var cor_tex: ImageTexture; var zona := PackedByteArray(); var previa := {}; var mostra_zona := false; var mostra_vale := true; var previa_cor := Color.WHITE; var valido := PackedByteArray(); var lente_m := PackedByteArray(); var lente_c := []
 
 static func X(i: int) -> int: return i % W
 static func Y(i: int) -> int: return i / W
@@ -109,7 +109,7 @@ func pinta() -> void: # cores por quadra; alfa 1 = terra desconhecida
 		if not sab[i]: base[i * 4 + 3] = 255; continue
 		var c: Color
 		if mostra_zona and zona[i] and COR_Z.has(zona[i]) and not tl: c = Color(COR_Z[zona[i]], 0.40)
-		elif tv and valido[i]: c = Color(0.25, 0.80, 0.42, 0.40)
+		elif tv and valido[i] and mostra_vale: c = Color(0.25, 0.80, 0.42, 0.40)
 		elif tl:
 			if not lente_m[i]: continue
 			c = Color(lente_c[mini(lente_m[i], lente_c.size()) - 1], 0.40)

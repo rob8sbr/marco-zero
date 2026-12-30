@@ -953,7 +953,7 @@ function pronto(b) {
 function obras() {
   const vel = [.7, 1, 1.35][S.gas.func] * (dec('mutirao') ? 2 : 1) * (greve('moradores') ? .5 : 1) * (tem('secretaria') ? 1.2 : 1) * (S.pop <= 150 && S.falta.some(q => q[0] === 'mad' && q[1] > .15) ? .45 : 1 - .13 * semMat());
   for (const b of Object.values(S.B)) { if (b.bar && --b.bar <= 0) { delete b.bar; delete b.bart; } if (b.ob && (b.ob -= vel) <= 0) pronto(b); if (b.mo && (b.mo -= vel) <= 0) { delete b.mo; b.nv = S.tick; b.m = (b.m || 0) + 1; log(`Evolução: agora é ${nomeB(b).toLowerCase()}.`, 'bom', b.i); needs(); } }
-  for (const v of S.vias) { if ((v.t -= vel) > 0) continue; const i = v.c.shift(); if (i === undefined) continue; const nx = v.c[0]; v.t = nx === undefined ? 1 : S.ter[nx] === T.RIO ? 5 : v.k === 3 || v.k === 'pal' || v.k === 'luz' ? 1 : 2;
+  for (const v of S.vias.flatMap(v => v.k === 3 || v.k === 'pal' ? [v, v, v] : [v, v])) { /* b.hs: no Marco Zero as obras de via andam mais depressa que no original */ if ((v.t -= vel) > 0) continue; const i = v.c.shift(); if (i === undefined) continue; const nx = v.c[0]; v.t = nx === undefined ? 1 : S.ter[nx] === T.RIO ? 5 : v.k === 3 || v.k === 'pal' || v.k === 'luz' ? 1 : 2;
     if (v.k === 'esg') { if (S.road[i] >= 3) { S.esg[i] = 1; ESG = AGU = null; if (!S.feito.rede) { S.feito.rede = year(); log('Os primeiros canos de esgoto são enterrados sob a rua. Falta garantir para onde eles vão.', 'bom', i); desbloqueios(); } } continue; }
     if (DQ[v.k]) { const b = S.B[S.b[i]]; if (b && v.k === 'dique') { if (b.k !== 'roca') continue; kill(b); } S.dq[i] = DQ[v.k].v; if (v.k === 'dique') S.mata[i] = 0; CHEIA = null; continue; }
     if (v.k === 'agu') { if (S.road[i] >= 3) { S.agu[i] = 1; ESG = AGU = null; if (!S.feito.encan) { S.feito.encan = year(); log('Os primeiros canos de água passam sob a rua. Falta uma fonte que os abasteça.', 'bom', i); desbloqueios(); } } continue; }
@@ -1031,7 +1031,7 @@ function planeja(a, b, modo = 'auto', tipo = 3) {
 }
 function roadQuote(cells, kind) {
   if (kind === 'luz') return luzQuote(cells); if (kind === 'esg') return esgQuote(cells); if (kind === 'agu') return aguQuote(cells); const E = equipo();
-  let m = 0, ok = [], hit = 0; const pl = planejado();
+  let m = 0, ok = [], hit = 0; const pl = new Set(S.vias.filter(v => v.k !== 'muro' && v.k !== 'pal').flatMap(v => v.c)); // b.hs
   for (const i of new Set(cells)) {
     const t = S.ter[i], r = S.road[i], b = S.B[S.b[i]]; if (t === T.MAR || !sabe(i) || S.al[i] || r >= kind || pl.has(i) || (b && (PUB[b.k] || b.hs))) continue;
     ok.push(i); if (S.muro[i]) m += 4; let k = r >= 3 ? 0 : r ? 2 : t === T.RIO ? 32 : 5 + (S.mata[i] ? 1 : 0) + (t === T.MORRO ? 4 : t === T.SERRA ? 24 : 0);
@@ -1130,7 +1130,7 @@ function alaga(L, src = 'rio') {
   for (let k = 0; k < q.length; k++) { const i = q[k]; if (d[i] >= R) continue; const x = X(i), y = Y(i); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (!inside(x + a, y + b)) continue; const j = I(x + a, y + b); if (d[j] !== 99 || S.ter[j] !== T.CHAO || altDq(j) >= L || (L < 3 && cx.some(z => dist(z.i, j) < 9))) continue; d[j] = d[i] + 1; q.push(j); o.push(j); } }
   return CHEIA[ch] = o;
 }
-function muroQuote(cells, k = 'muro') { if (DQ[k]) return dqQuote(cells, k); const pl = planejado(), pal = k === 'pal', ok = [...new Set(cells)].filter(i => dry(i) && (pal ? !S.muro[i] : S.muro[i] !== 1) && !S.al[i] && !praca(i) && !S.b[i] && i !== S.center && !pl.has(i)); return { ok, m: Math.ceil(ok.length * (pal ? PALI.c : MURO.c) * price()), w: pal ? Math.ceil(ok.length * PALI.mad) : 0, mt: pal ? {} : matVia('muro', ok) }; }
+function muroQuote(cells, k = 'muro') { if (DQ[k]) return dqQuote(cells, k); const pl = new Set(S.vias.filter(v => typeof v.k !== 'number').flatMap(v => v.c)) /* b.hs: rua em obra não abre buraco no muro */, pal = k === 'pal', ok = [...new Set(cells)].filter(i => dry(i) && (pal ? !S.muro[i] : S.muro[i] !== 1) && !S.al[i] && !praca(i) && !S.b[i] && i !== S.center && !pl.has(i)); return { ok, m: Math.ceil(ok.length * (pal ? PALI.c : MURO.c) * price()), w: pal ? Math.ceil(ok.length * PALI.mad) : 0, mt: pal ? {} : matVia('muro', ok) }; }
 function buildMuro(cells, k = 'muro') { if (DQ[k]) return buildDq(cells, k);
   const pal = k === 'pal'; if (!pal && !teve('torre')) return 'Bloqueado. Falta: torre de vigia.'; if (year() >= MURO.ate) return 'Muros já não defendem ninguém nesta época.';
   const q = muroQuote(cells, k); if (!q.ok.length) return 'Nada a construir neste trecho.'; if (q.w > (S.est.mad || 0)) return `Falta madeira: precisa de ${q.w}, há ${Math.floor(S.est.mad || 0)}. Uma madeireira resolve.`;

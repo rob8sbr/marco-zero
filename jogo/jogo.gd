@@ -1,12 +1,12 @@
 extends Node3D
 ## Marco Zero: a partida. Junta as regras (programa ao lado), o mundo e o painel.
-const VERSAO := "0.8"
+const VERSAO := "0.9"
 var regras := Regras.new(); var mapa := Mapa.new(); var cid := Cidade.new(); var amb: Ambiente; var cam: CameraLivre; var ui := Painel.new()
 var graf := Graficos.new(); var fundo := Fundo.new(); var coloca := Colocar.new(); var suja_prev := false; var lente_v := ""; var t_lente := 0; var pinado := -1; var som := Som.new(); var obrando := ""; var bichos := Bichos.new(); var vel := 0; var vel_antes := 1; var tempo := 0.0; var espera_passo := false; var sem := 2500.0; var fundada := false; var nome := ""; var ferr := "ver"; var tem_linha := false; var zsub := ""; var ancora := -1; var ini_arr := -1; var ponto := -1; var risca_n := 0; var risca_ult := []; var risca_espera := false; var pini := Vector2.ZERO; var arrasta := false; var esc_i := -1; var em_jogo := false; var passa := false; var salva_como := ""; var depois := Callable(); var ultimo_auto := 0; var estilos := {}; var menu: Control; var carga_t := ""; var escolha := {}; var medindo := false; var over := ""; var rel: Label; var regua: HSlider; var teste := false; var ultimo := {}; var suja_capa := false; var pan := Vector2.ZERO; var pan_on := false; var dir_salvos := "user://salvos"; var vida := Vida.new(); var vivo := true; var base_sombra := 130.0
 
 func _ready() -> void:
 	get_tree().auto_accept_quit = false; DirAccess.make_dir_recursive_absolute(dir_salvos); amb = Ambiente.new(); amb.simples = true; add_child(amb); amb.env.fog_density = 0.0002; cam = CameraLivre.new(); cam.no_mapa = true; add_child(cam); cam.far = 5200.0; cam.near = 0.2; cam.current = true; cam.livre = false; add_child(mapa); add_child(cid); cid.mapa = mapa; vida.cid = cid; add_child(vida); bichos.cid = cid; add_child(bichos); fundo.cid = cid; add_child(fundo); coloca.jogo = self; add_child(coloca); add_child(ui); add_child(regras); sol()
-	som.jogo = self; ui.cor_mini = _cor_mini; ui.vista_mini = _vista_mini; ui.tocou.connect(_tocou); ui.pediu.connect(_pediu); cam.clicou.connect(_clicou); cam.cancelou.connect(cancela); regras.chegou.connect(_chegou); graf.jogo = self; add_child(graf); graf.padrao(); le_opcoes(); add_child(som); monta_vista(); _mudo(som.mudo); graf.aplica(); get_window().size_changed.connect(graf.aplica)
+	som.jogo = self; ui.cor_mini = _cor_mini; ui.vista_mini = _vista_mini; ui.mapa_zona = _ve_zona; ui.tocou.connect(_tocou); ui.pediu.connect(_pediu); cam.clicou.connect(_clicou); cam.cancelou.connect(cancela); regras.chegou.connect(_chegou); graf.jogo = self; add_child(graf); graf.padrao(); le_opcoes(); add_child(som); monta_vista(); _mudo(som.mudo); graf.aplica(); get_window().size_changed.connect(graf.aplica)
 	get_viewport().disable_3d = true; tela_menu()
 	if not regras.abre(): ui.pergunta("O jogo não encontrou as regras", regras.erro, [["Sair", func(): get_tree().quit()]])
 	var a := OS.get_cmdline_user_args(); if a.size() and a[0] == "jogo": teste = true; roteiro(a.slice(1))
@@ -23,10 +23,15 @@ func _chegou(m: Dictionary) -> void:
 		"mundo": _mundo(m)
 		"estado": _estado(m)
 		"painel": ui.mostra_lado(m)
-		"bandeja": ferr = m.f; tem_linha = m.linha > 0; zsub = m.sub; cam.ferramenta = ferr != "ver" and ferr != "expl"; ancora = -1; ini_arr = -1; m.dica = "" if ferr == "ver" and fundada else m.dica; ui.bandeja(m); _previa([]); mapa.mostra_zona = ferr == "zona" or lente_v == "zona"; suja_capa = true
+		"bandeja":
+			if m.f != ferr: zona_f = m.f == "zona"
+			if m.f != ferr or m.sub != zsub: coloca.giro = 0; coloca.fim = -1; coloca.sujo = true
+			ferr = m.f; tem_linha = m.linha > 0; zsub = m.sub; cam.ferramenta = ferr != "ver" and ferr != "expl"; ancora = -1; ini_arr = -1; m.dica = "" if ferr == "ver" and fundada else m.dica; ui.bandeja(m); _previa([]); coloca.faixa.visible = false; coloca.seta.visible = false; ui.etiqueta(""); if ferr != "obra" or zsub == "": coloca.casa.visible = false
+			_zonas()
 		"risca":
 			risca_espera = false
-			if int(m.n) == risca_n: coloca.previa(m); _previa([] if ferr == "via" and m.ok.size() > 1 else m.ok, Color("#ff5a3c") if m.e or ferr == "dest" else (Mapa.COR_Z.get(int(zsub), Color("#7ec4ff")) if ferr == "zona" and zsub.is_valid_int() else Color("#ffd873"))); if m.m != "": ui.pista(m.m, m.e > 0)
+			if int(m.n) != risca_n or not cam.ferramenta: return
+			coloca.previa(m); _previa([] if m.has("p") else m.ok, Color("#ff5a3c") if m.e or ferr == "dest" else (Mapa.COR_Z.get(int(zsub), Color("#7ec4ff")) if ferr == "zona" and zsub.is_valid_int() else Color("#ffd873")))
 		"ficha":
 			esc_i = int(m.i); if m.it.is_empty(): esc_i = -1
 			ui.mostra_ficha(m); _marca()
@@ -111,9 +116,9 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion:
 		if pan_on: cam.arrasta(-e.relative.x, -e.relative.y); return
 		if ini_arr >= 0 and e.position.distance_to(pini) > 8.0: arrasta = true
-		ponto = quadra(e.position)
+		ponto = gruda(e.position); ui.etiqueta_em(e.position)
 	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
-		var i := quadra(e.position); ponto = i
+		var i := gruda(e.position); ponto = i
 		if e.pressed: ui.encolhe(zsub != ""); pini = e.position; arrasta = false; ini_arr = i; return
 		if ini_arr < 0 or i < 0: ini_arr = -1; return
 		var a := ini_arr; ini_arr = -1
@@ -121,11 +126,14 @@ func _unhandled_input(e: InputEvent) -> void:
 			if not arrasta: _solta(i, i); _previa([])
 		elif ferr == "via" and not arrasta:
 			if ancora < 0: ancora = i; ui.pista("Agora clique onde a via termina. Botão direito cancela.")
-			else: _solta(ancora, i); ancora = -1; _previa([])
+			elif i != ancora: # a ponta deste trecho começa o próximo, até encontrar uma rua ou o botão direito
+				var bom: bool = not coloca.ult_prev.is_empty() and coloca.ult_prev.e == 0 and coloca.fim >= 0; var f := coloca.fim; var fecha: bool = cid.via_nos.has(f) and cid.via_nos[f].t > 2
+				_solta(ancora, i); _previa([])
+				if bom: ancora = -1 if fecha else f; ui.pista("" if fecha else "Continue clicando para seguir a via. Botão direito termina.")
 		else: _solta(a, i); _previa([])
 func _obras_via(l: Array) -> void:
 	var antes := coloca.n_fila; coloca.obras(l)
-	if antes >= 0 and coloca.n_fila > antes and ferr == "via": var ms := maxi(1, int(ceil(coloca.n_fila / 4.0))); ui.diz("Rua em obra, pronta em cerca de %d %s.%s" % [ms, "mês" if ms == 1 else "meses", "" if vel else " O tempo está parado: aperte a barra de espaço para a obra andar."], 6.0)
+	if antes >= 0 and coloca.n_fila > antes and (ferr == "via" or ferr == "obra"): var se := 0.0; for v in l: se += float(v.s); var ms := maxi(1, int(ceil(se / 4.0))); ui.diz("%s em obra, pronta em cerca de %d %s.%s" % [{"pal": "Paliçada", "muro": "Muralha"}.get(l[-1].t, "Via"), ms, "mês" if ms == 1 else "meses", "" if vel else " O tempo está parado: aperte a barra de espaço para a obra andar."], 6.0)
 func _cor_mini(i: int) -> Color:
 	if i >= cid.sab.size() or not cid.sab[i]: return Color("#e2d6b6")
 	if cid.via_nos.has(i): return Color("#f7ead0") if cid.via_nos[i].t > 2 else Color("#c9b48a")
@@ -139,7 +147,23 @@ func _vista_mini() -> Array: # o pedaço de chão que a câmera enxerga
 	return o
 func _lente(m: Dictionary) -> void:
 	mapa.lente_m = Marshalls.base64_to_raw(m.m) if m.l.size() else PackedByteArray(); mapa.lente_c = m.l.map(func(q): return Color(q[0])); coloca.marcas(mapa.lente_m, m.l.map(func(q): return q[0])); suja_capa = true; if ui.has_method("legenda"): ui.legenda(m)
-func _solta(a: int, b: int) -> void: obrando = {"via": "rua", "zona": "planta", "obra": "constroi", "dest": "destroi"}.get(ferr, ""); manda({"c": "solta", "a": a, "b": b})
+var ver_zona := false; var zona_f := false # zonas à vista: ligadas pelo jogador, ou enquanto a ferramenta Zonas está em uso
+func _ve_zona() -> bool: return ver_zona or zona_f
+func _zonas() -> void: var v := ver_zona or zona_f; mapa.mostra_zona = v; mapa.mostra_vale = v or ferr != "zona"; suja_capa = true; ui.zonas(v and lente_v == "")
+func troca_zonas() -> void:
+	var v := not (ver_zona or zona_f); ver_zona = v; zona_f = v and ferr == "zona"; if v and lente_v != "": lente_v = ""; mapa.lente_m = PackedByteArray(); coloca.marcas(mapa.lente_m, []); ui.lente.select(0)
+	_zonas(); grava_opcoes(); ui.diz("Zonas à vista." if v else "Zonas escondidas.", 2.0)
+func _solta(a: int, b: int) -> void:
+	obrando = {"via": "rua", "zona": "planta", "obra": "constroi", "dest": "destroi"}.get(ferr, ""); var o := {"c": "solta", "a": a, "b": b, "gi": coloca.giro}; if coloca.giro: o.ga = coloca.ga
+	manda(o)
+func gruda(p: Vector2) -> int: # a ponta da via se prende à rua que estiver a menos de 9 m
+	var o := cam.project_ray_origin(p); var h := mapa.raio(o, cam.project_ray_normal(p)); if h == Vector3.INF: return -1
+	var i := Mapa.quadra(h); if ferr != "via" or i < 0: return i
+	var me := 9.0; var r := i
+	for y in range(-1, 2): for x in range(-1, 2):
+		var j := i + y * Mapa.W + x; if not cid.via_nos.has(j) or cid.via_nos[j].t < 3: continue
+		var d: float = cid.via_nos[j].p.distance_to(Vector2(h.x, h.z)); if d < me: me = d; r = j
+	return r
 func _risca() -> void: # pede a prévia do que está sob o cursor, uma de cada vez
 	if not cam.ferramenta or ponto < 0 or risca_espera: return
 	var a := ini_arr if ini_arr >= 0 and arrasta and tem_linha else (ancora if ancora >= 0 else ponto); var q := [a, ponto, zsub, ferr]
@@ -171,6 +195,8 @@ func _unhandled_key_input(e: InputEvent) -> void:
 			elif em_jogo: menu_jogo()
 		KEY_SPACE: if em_jogo and fundada and not ui.jan.visible: velocidade(0 if vel else maxi(1, vel_ant))
 		KEY_M: if not get_viewport().gui_get_focus_owner() is LineEdit: _mudo(not som.mudo); grava_opcoes()
+		KEY_R: if em_jogo and fundada and not ui.jan.visible: coloca.gira()
+		KEY_Z: if em_jogo and fundada and not get_viewport().gui_get_focus_owner() is LineEdit: troca_zonas()
 		KEY_H: if em_jogo: ui.no_jogo.visible = not ui.no_jogo.visible; cid.selos.visible = ui.no_jogo.visible
 		KEY_1, KEY_2, KEY_3: if em_jogo and fundada and not ui.jan.visible: velocidade([1, 3, 8][e.keycode - KEY_1])
 var vel_ant := 1
@@ -200,12 +226,13 @@ func _pediu(o: String, v: Variant) -> void:
 		"menos": cam.dist = minf(1500.0, cam.dist * 1.4)
 		"vai_mapa": var q: Vector2 = v * Vector2(Mapa.W, Mapa.H) * Mapa.L; cam.alvo = Vector3(q.x, maxf(Mapa.altura(q.x, q.y), 0.0) + 1.5, q.y)
 		"lente":
-			lente_v = v; mapa.lente_m = PackedByteArray(); coloca.marcas(mapa.lente_m, []); suja_capa = true; mapa.mostra_zona = v == "zona" or ferr == "zona"
-			if v in ["", "zona"]: ui.legenda({"l": []})
+			lente_v = v; mapa.lente_m = PackedByteArray(); coloca.marcas(mapa.lente_m, []); _zonas()
+			if v == "": ui.legenda({"l": []}); _zonas()
 			else: manda({"c": "lente", "v": v})
 		"praca":
 			if not fundada: return
 			ui.vista.visible = false; vai(cid.centro); manda({"c": "praca"})
+		"zonas": troca_zonas()
 		"vista": ui.graf.visible = false; ui.vista.visible = not ui.vista.visible; ui.ficha.visible = false
 		"menu": menu_jogo()
 
@@ -261,11 +288,11 @@ func tela_abrir(s: Array) -> void:
 func ajuda() -> void:
 	ui.pergunta("Como jogar", "\n".join(PackedStringArray([
 		"\u0001Funde.\u0002 Leve o marco zero com o mouse até uma área verde e clique. Água, mata e terra fértil por perto ajudam.",
-		"\u0001Abra vias.\u0002 Em Vias, clique onde a rua começa e onde termina. A obra aparece com estacas e fica pronta conforme o tempo passa.",
+		"\u0001Abra vias.\u0002 Em Vias, clique onde a rua começa e onde termina. Continue clicando para seguir; o botão direito termina.",
 		"\u0001Marque zonas.\u0002 Moradia, comércio e lavoura, perto das vias. As pessoas constroem sozinhas.",
 		"\u0001Junte materiais.\u0002 Uma madeireira perto da mata troca as barracas por cabanas. Com rua e chafariz, surgem as casas.",
-		"\u0001Construa.\u0002 Escolha um prédio: o verde mostra onde ele cabe e o círculo mostra até onde ele atende.",
-		"\u0001Ouça o povo.\u0002 “O povo pede” diz o que falta. As lentes, acima do minimapa, mostram onde.",
+		"\u0001Construa.\u0002 Escolha um prédio: o verde mostra onde ele cabe e o círculo mostra até onde ele atende. R gira.",
+		"\u0001Ouça o povo.\u0002 “O povo pede” diz o que falta. As lentes, acima do minimapa, mostram onde. Z mostra ou esconde as zonas.",
 		"\u0001Melhore a praça.\u0002 Toque no nome da cidade. Cada praça nova abre uma época e novas construções.",
 		"\u0001Câmera.\u0002 Arraste para mover, botão direito para girar, roda para aproximar. WASD, Q e E também servem. Espaço pausa."])), [["Entendi", func(): ui.fecha_janela()]])
 func tela_graficos() -> void: var v := folha(true, 470); v.add_theme_constant_override("separation", 8); v.add_child(Painel.rot("Gráficos", 32)); graf.controles(v); v.add_child(Painel.texto("Dentro da partida, em Menu, Gráficos, o jogo também acha o melhor nível sozinho.", 13)); var vo := Painel.bot("Voltar", tela_menu); vo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; v.add_child(vo)
@@ -310,8 +337,8 @@ func monta_vista() -> void:
 	ui.fps = Painel.rot("", 14, Painel.MEIO); v.add_child(ui.fps); var h := Painel.fluxo(); v.add_child(h); h.add_child(Painel.bot("Medir", medir)); h.add_child(Painel.bot("Foto", foto)); h.add_child(Painel.bot("Tela cheia", func(): get_window().mode = Window.MODE_WINDOWED if get_window().mode != Window.MODE_WINDOWED else Window.MODE_FULLSCREEN)); h.add_child(Painel.bot("Fechar", func(): ui.vista.visible = false))
 	v.add_child(Painel.texto("Arraste move, botão direito gira, roda aproxima. WASD anda, Q e E giram. Espaço pausa; 1, 2 e 3 mudam a velocidade. M tira o som. H esconde o painel. Esc cancela.", 13))
 func hora_txt() -> void: rel.text = "%02d:%02d" % [int(amb.hora), int(fmod(amb.hora, 1.0) * 60)]
-func le_opcoes() -> void: var o: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://opcoes.json")) if FileAccess.file_exists("user://opcoes.json") else null; if o is Dictionary: graf.le(o); passa = o.get("passa", false); som.mudo = o.get("mudo", false); for k in som.vol: som.vol[k] = clampf(float(o.get("vol", {}).get(k, som.vol[k])), 0.0, 1.0)
-func grava_opcoes() -> void: var f := FileAccess.open("user://opcoes.json", FileAccess.WRITE); if f: f.store_string(JSON.stringify({"graf": graf.guarda(), "passa": passa, "mudo": som.mudo, "vol": som.vol}))
+func le_opcoes() -> void: var o: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://opcoes.json")) if FileAccess.file_exists("user://opcoes.json") else null; if o is Dictionary: graf.le(o); passa = o.get("passa", false); ver_zona = o.get("zonas", false); som.mudo = o.get("mudo", false); for k in som.vol: som.vol[k] = clampf(float(o.get("vol", {}).get(k, som.vol[k])), 0.0, 1.0)
+func grava_opcoes() -> void: var f := FileAccess.open("user://opcoes.json", FileAccess.WRITE); if f: f.store_string(JSON.stringify({"graf": graf.guarda(), "passa": passa, "zonas": ver_zona, "mudo": som.mudo, "vol": som.vol}))
 
 func pasta() -> String: var p := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES).path_join("Marco Zero"); return p if DirAccess.make_dir_recursive_absolute(p) == OK else OS.get_user_data_dir()
 func foto() -> void: ui.visible = false; await RenderingServer.frame_post_draw; await RenderingServer.frame_post_draw; var p := pasta().path_join("foto_%s.png" % Time.get_datetime_string_from_system().replace(":", "-")); get_viewport().get_texture().get_image().save_png(p); ui.visible = true; ui.diz("Foto salva em " + p, 5.0)
@@ -383,6 +410,7 @@ func roteiro(a: Array) -> void:
 				await get_tree().create_timer(0.5).timeout
 			"hist": ui.pediu.emit("historico", int(cid.ocupa.get(esc_i, 0))); await get_tree().create_timer(0.5).timeout; print("  histórico: ", cid.pred.get(cid.ocupa.get(esc_i, 0), {}).get("hs", 0), " selos: ", cid.selos.get_child_count())
 			"ui": ui.visible = c[1] == "1"
+			"tecla": var et := InputEventKey.new(); et.keycode = OS.find_keycode_from_string(c[1]); et.pressed = true; get_viewport().push_input(et); await get_tree().create_timer(0.6).timeout
 			"passa": var pm := get_viewport().get_visible_rect().size * Vector2(float(c[1]), float(c[2])); var em := InputEventMouseMotion.new(); em.position = pm; em.global_position = pm; get_viewport().push_input(em); await get_tree().create_timer(0.8).timeout
 			"continua":
 				abre(salvos()[0]); await get_tree().create_timer(1.0).timeout

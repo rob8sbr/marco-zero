@@ -25,3 +25,6 @@
 - Onde uma obra cabe é decidido por `onde` em `servidor2.js`, com as mesmas regras de construir; a tela nunca repete a regra.
 - Moradia: `b.et` só existe no nosso `servidor2.js`; `cidade.gd` desenha por `ranchos.gd` quando a ficha traz `et`.
 - Toda quadra de terra tem de ficar seca: ao mexer em `_alturas()` de `mapa.gd`, confira casas e árvores na margem.
+- Função curta (`func(): ...`) no meio de uma linha com `;` engole tudo o que vem depois: use uma função com nome.
+- Via, muro e dique mudam por quadra: quem mexer neles usa `_suja_via()` ou `_suja_muro()`, que marcam também os pedaços vizinhos do mapa.
+- Pássaro não projeta sombra, por decisão do João.

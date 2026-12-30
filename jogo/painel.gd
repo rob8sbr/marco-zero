@@ -145,7 +145,8 @@ func monta() -> void:
 	# canto de baixo: lentes, minimapa e câmera
 	var ca := coluna(6); ca.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); ca.grow_vertical = Control.GROW_DIRECTION_BEGIN; ca.offset_left = 12; ca.offset_bottom = -12; ca.offset_top = -12; ca.offset_right = 230; ca.mouse_filter = Control.MOUSE_FILTER_IGNORE; no_jogo.add_child(ca)
 	leg = PanelContainer.new(); leg.add_theme_stylebox_override("panel", Placa.faz("nota", 9, 10)); leg.visible = false; leg.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; ca.add_child(leg); leg_v = coluna(3); leg.add_child(leg_v)
-	lente = OptionButton.new(); lente.focus_mode = Control.FOCUS_NONE; lente.custom_minimum_size = Vector2(204, 38); lente.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; lente.clip_text = true; lente.fit_to_longest_item = false; lente.tooltip_text = "Lentes do mapa: água, renda, crime, enchente e onde falta cada serviço"; lente.item_selected.connect(func(i): pediu.emit("lente", lente.get_item_metadata(i))); ca.add_child(lente)
+	lente = OptionButton.new(); lente.focus_mode = Control.FOCUS_NONE; lente.custom_minimum_size = Vector2(204, 38); lente.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; lente.clip_text = true; lente.fit_to_longest_item = false; lente.tooltip_text = "Lentes do mapa: água, renda, crime, enchente e onde falta cada serviço"; lente.item_selected.connect(func(i): pediu.emit("lente", lente.get_item_metadata(i))); var ll := linha(6); ll.mouse_filter = Control.MOUSE_FILTER_IGNORE; ca.add_child(ll); ll.add_child(lente)
+	zona_b = bot("Zonas", func(): pediu.emit("zonas", 0), "azul"); zona_b.toggle_mode = true; zona_b.custom_minimum_size = Vector2(85, 38); zona_b.focus_mode = Control.FOCUS_NONE; zona_b.tooltip_text = "Mostra ou esconde as zonas da cidade (Z)"; ll.add_child(zona_b)
 	var lm := linha(6); lm.mouse_filter = Control.MOUSE_FILTER_IGNORE; ca.add_child(lm); var pm := painel(6); lm.add_child(pm); mini = TextureRect.new(); mini.custom_minimum_size = Vector2(192, 132); mini.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; mini.stretch_mode = TextureRect.STRETCH_SCALE; mini.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR; mini.mouse_filter = Control.MOUSE_FILTER_STOP; mini.tooltip_text = "Toque para ir até lá"; pm.add_child(mini); mini.gui_input.connect(_toque_mini); mini.draw.connect(_desenha_mini)
 	var gz := GridContainer.new(); gz.columns = 2; gz.add_theme_constant_override("h_separation", 5); gz.add_theme_constant_override("v_separation", 5); gz.size_flags_vertical = Control.SIZE_SHRINK_END; lm.add_child(gz)
 	for q in [["som", "Liga e desliga o som (M)"], ["vista", "Hora, tempo e som"], ["girae", "Gira para a esquerda (Q)"], ["girad", "Gira para a direita (E)"], ["mais", "Aproxima"], ["menos", "Afasta"]]:
@@ -318,6 +319,19 @@ func cartao(b: Dictionary, ds: Dictionary) -> Button: # uma construção: foto, 
 		for q in RegEx.create_from_string("([^\\d,\\n(]+) ([\\d.]+) \\(há ([\\d.]+)\\)").search_all(d): var k: Variant = BENS.find_key(q.get_string(1).strip_edges()); var falta := int(q.get_string(3).replace(".", "")) < int(q.get_string(2).replace(".", "")); var mi := TextureRect.new(); mi.texture = load("res://interface/bens/%s.png" % (k if k != null else "ped")); mi.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; mi.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; mi.custom_minimum_size = Vector2(22, 20); mi.mouse_filter = Control.MOUSE_FILTER_IGNORE; l2.add_child(mi); l2.add_child(rot(q.get_string(2), 14, (BRASA if not b.on > 0 else RUIM) if falta else c))
 	else: var e := rot(d.trim_prefix("falta: ").capitalize() if false else d, 12, Color(c, 0.85)); e.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; e.max_lines_visible = 2; e.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; e.custom_minimum_size.x = 138; v.add_child(e)
 	return n
+var etq: Label; var zona_b: Button; const NOME_Z := {1: "Moradia", 2: "Comércio", 3: "Lavoura", 4: "Mata e bosque", 6: "Ofícios e indústria", 7: "Cemitério", 8: "Depósito de lixo"}
+var leg_z := false
+func zonas(v: bool) -> void: # botão aceso e legenda das cores
+	zona_b.set_pressed_no_signal(mapa_zona.call())
+	if v: legenda({"nm": "Zonas", "l": NOME_Z.keys().map(func(k): return [Mapa.COR_Z[k].to_html(false), NOME_Z[k]])}); leg_z = true
+	elif leg_z: legenda({"l": []}); leg_z = false
+var mapa_zona: Callable
+func etiqueta(t: String, ruim := false) -> void: # o que se lê ao lado do mouse
+	if etq == null: etq = rot("", 14); etq.add_theme_stylebox_override("normal", Placa.faz("nota", 9, 7)); etq.mouse_filter = Control.MOUSE_FILTER_IGNORE; raiz.add_child(etq); raiz.move_child(etq, 1)
+	etq.text = t; etq.visible = t != "" and no_jogo.visible; etq.add_theme_color_override("font_color", Color("#ffa58c") if ruim else CLARO); etq.reset_size(); etiqueta_em(rato)
+var rato := Vector2.ZERO
+func etiqueta_em(p: Vector2) -> void:
+	rato = p; if etq: var q := p / raiz.scale + Vector2(22, 20); etq.position = q.min(raiz.size - etq.size - Vector2(8, 8))
 func pista(t: String, ruim := false) -> void: dica.text = t.replace(" O tracejado branco é o perímetro urbano.", ""); dica.visible = t != ""; dica.add_theme_color_override("font_color", Color("#ffa58c") if ruim else CLARO)
 
 func mostra_ficha(m: Dictionary) -> void:

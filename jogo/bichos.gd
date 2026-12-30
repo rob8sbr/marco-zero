@@ -66,8 +66,9 @@ static func faz(t: String) -> Malha:
 func _malha(t: String) -> ArrayMesh:
 	if not figuras.has(t): figuras[t] = (faz(t) if t in T or t in ["garca_voa", "urubu", "gaivota", "arara", "peixe"] else Navios.faz(t)).pronta(Materiais.de)
 	return figuras[t]
+const SEM_SOMBRA := ["peixe", "garca", "garca_voa", "urubu", "gaivota", "arara"] # pássaro não projeta sombra, por decisão do João
 func _mm(t: String) -> MultiMesh:
-	if not mm.has(t): var q := MultiMesh.new(); q.transform_format = MultiMesh.TRANSFORM_3D; q.use_colors = true; q.use_custom_data = true; q.mesh = _malha(t); q.instance_count = 200; q.visible_instance_count = 0; var n := MultiMeshInstance3D.new(); n.multimesh = q; n.custom_aabb = AABB(Vector3(-20, -80, -20), Vector3(Mapa.W * Mapa.L + 40, 500, Mapa.H * Mapa.L + 40)); n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if nivel > 0 and t != "peixe" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n); mm[t] = q
+	if not mm.has(t): var q := MultiMesh.new(); q.transform_format = MultiMesh.TRANSFORM_3D; q.use_colors = true; q.use_custom_data = true; q.mesh = _malha(t); q.instance_count = 200; q.visible_instance_count = 0; var n := MultiMeshInstance3D.new(); n.multimesh = q; n.custom_aabb = AABB(Vector3(-20, -80, -20), Vector3(Mapa.W * Mapa.L + 40, 500, Mapa.H * Mapa.L + 40)); n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if nivel > 0 and t not in SEM_SOMBRA else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n); mm[t] = q
 	return mm[t]
 
 # ---------------------------------------------------------------- onde cada um vive
