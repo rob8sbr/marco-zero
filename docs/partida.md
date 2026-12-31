@@ -1,4 +1,4 @@
-# A partida jogável (versão 0.9)
+# A partida jogável (versão 0.10)
 
 O jogo tem duas partes que conversam por linhas de texto (JSON):
 
@@ -40,3 +40,8 @@ Prédios públicos, palacetes e prédios antigos em `jogo/publicos.gd`; obras, p
 - `cidade.gd`: `curva()` e `liga()` fazem a linha, `tira()` a pista, `shaders/estrada.gdshader` a terra. `_graus()` esconde trilha colada em rua. `_muro()`, `_toras()` e `_portao()` fazem os muros.
 - Giro: `gi` (quartos de volta, troca o lote) e `ga` (ângulo final) vão em `risca`, `onde` e `solta`; `gira` muda um prédio pronto.
 - No roteiro, `tecla:R` aperta uma tecla.
+
+## Ondas e correnteza (0.10)
+- `jogo/mare.gd`, chamado por `Mapa.cria()`: `corrente()` acha o rumo de cada quadra de rio até a foz; `abrigo()` lança 24 raios e mede quanto mar aberto se vê; `distancias()` mede os metros até a areia. Tudo vira duas texturas lidas por `shaders/agua_simples.gdshader`.
+- Perto da costa a água é uma malha de 3 m com ondas (`_malha()`); no resto, a chapa lisa, que se recorta onde há malha.
+- Conferir: `testes/mare.gd` segue a corrente de cada quadra até o mar.

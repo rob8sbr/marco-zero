@@ -28,3 +28,4 @@
 - Função curta (`func(): ...`) no meio de uma linha com `;` engole tudo o que vem depois: use uma função com nome.
 - Via, muro e dique mudam por quadra: quem mexer neles usa `_suja_via()` ou `_suja_muro()`, que marcam também os pedaços vizinhos do mapa.
 - Pássaro não projeta sombra, por decisão do João.
+- Água: baía e lago são tranquilos, onda só em costa aberta, rio corre para o mar (`jogo/mare.gd`). Quem mudar isso roda `testes/mare.gd`.

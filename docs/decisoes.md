@@ -54,6 +54,11 @@ João gostou dos gráficos e apontou problemas de interface e de terreno. Feito:
 - **Estradas refeitas**: prévia, obra e via pronta têm a mesma forma; curvas de verdade; terra com marcas de roda; a ponta gruda na rua vizinha; um trecho emenda no outro; custo, comprimento e prazo ao lado do mouse. As obras de terra andam três vezes mais rápido que no original, e as outras, duas.
 - **Botão Zonas** (tecla Z) liga e desliga as cores das zonas; a escolha fica guardada.
 
+## 30/12/2026, versão 0.10: água em movimento
+- **Ondas na costa** com relevo de verdade: crescem ao chegar no raso, quebram em espuma e sobem na areia.
+- **Rios correm para o mar**; sem mar no mapa, para a borda por onde deságuam. Rio estreito corre mais, e a corrente entra um pouco no mar.
+- **Baías e lagos têm água tranquila**, a pedido do João: onda só onde a costa enxerga mar aberto.
+
 ## O que falta em relação ao plano
 - Do jogo original: animação de abertura e galeria de construções.
 - Etapa 6: instalador, cidades na nuvem, atualizações e certificado da Apple (só se for distribuir).

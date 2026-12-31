@@ -62,7 +62,7 @@ func cria(m: Dictionary) -> void:
 	for i in ch.size(): for q in 3:
 		var n := MeshInstance3D.new(); var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, M[i][q]); n.mesh = am; n.material_override = mat; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.visibility_range_begin = [0.0, 300.0, 950.0][q]; n.visibility_range_end = [300.0, 950.0, 0.0][q]; add_child(n)
 	agua.shader = load("res://shaders/agua_simples.gdshader"); agua.set_shader_parameter("ondas", Materiais.tex("ondas_normal.png")); agua.set_shader_parameter("ruidos", Materiais.tex("ruidos.png"))
-	var w := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(W * L + 3000, H * L + 3000); pm.subdivide_width = 24; pm.subdivide_depth = 24; w.mesh = pm; w.material_override = agua; w.position = Vector3(W * L / 2, 0, H * L / 2); w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(w)
+	var w := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(W * L + 3000, H * L + 3000); pm.subdivide_width = 24; pm.subdivide_depth = 24; w.mesh = pm; w.material_override = agua; w.position = Vector3(W * L / 2, 0, H * L / 2); w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(w); Mare.aplica(self, agua, w)
 	var f := MeshInstance3D.new(); var pf := PlaneMesh.new(); pf.size = pm.size; f.mesh = pf; f.position = w.position + Vector3(0, -9.5, 0); var mf := StandardMaterial3D.new(); mf.albedo_color = Color("#4a4a3a"); f.material_override = mf; add_child(f)
 
 static func _alturas(b: int, h: PackedFloat32Array, costa: PackedByteArray, r1: FastNoiseLite, r2: FastNoiseLite) -> PackedFloat32Array: # uma linha de alturas. A praia avança para dentro da água: toda quadra de terra fica inteira no seco
