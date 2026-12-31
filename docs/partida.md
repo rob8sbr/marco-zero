@@ -1,4 +1,4 @@
-# A partida jogável (versão 0.13)
+# A partida jogável (versão 0.14)
 
 O jogo tem duas partes que conversam por linhas de texto (JSON):
 
@@ -66,3 +66,10 @@ Prédios públicos, palacetes e prédios antigos em `jogo/publicos.gd`; obras, p
 - Pernas: material `pata` (UV.x = altura do quadril). Cardumes: `Vida._cardumes()`; barcos: `Bichos._pesqueiro()`.
 - Zona na tela: `Mapa.dono()` diz de que quadra é cada pedaço de 3 m, conforme o lado da rua. Esquinas: `Cidade._esquinas()`. Quinas: `Malha.quina()`.
 - Conferir: `testes/visitas.js`.
+
+## Avenidas, tempo e névoa (0.14)
+- `regras/avenidas.js`: `S.ave[i] = [sentido, par, canteiro]` (canteiro 0 árvores, 1 bonde, 2 ônibus). Desde 1890 e praça de nível 3; bonde desde 1895 com garagem, ônibus desde 1974. Desenho em `jogo/avenida.gd`; mão única e coletivos em `jogo/vida.gd`.
+- Chuva: `jogo/tempo.gd` decide sol, vento e chuva pelo mês; na seca não chove, na cheia chove forte. Quem escolhe à mão na Vista manda; "Tempo natural" devolve.
+- Névoa: `jogo/nevoa.gd` e `shaders/nevoa.gdshader`, folhas empilhadas; o número de folhas segue o nível de "prédios" dos gráficos. O chão usa o mesmo `campo`, para as bordas baterem.
+- Cardumes: sem nome no mundo; `vida.ponto_card` marca no mapa pequeno.
+- Conferir: `testes/nomes.js` (função repetida entre arquivos das regras, que se anulam em silêncio), `testes/avenida.js`, `testes/tempo.gd`.

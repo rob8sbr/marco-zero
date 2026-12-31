@@ -33,3 +33,5 @@
 - Fotos da bandeja são `.webp` e saem da cena `miniaturas`, com a construção inteira no quadro.
 - Prédio particular nunca muda de uma vez quando a praça sobe de nível: passa por `valorLote()` e sorteio (`moradias()`, `cuidado()`). Confira com `testes/renova.js`.
 - Rua nova é reta, em ângulo de 90 graus; não suavize esquina além de `_raio()`.
+- As regras viram um arquivo só: função com nome repetido apaga a outra em silêncio. Rode `node testes/nomes.js` a cada função nova.
+- Avenidas em `regras/avenidas.js` e `jogo/avenida.gd`; tempo que faz em `jogo/tempo.gd` (teste `testes/tempo.gd`); névoa do desconhecido em `jogo/nevoa.gd`. Cardume não leva nome na tela, só ponto branco no mapa pequeno, por decisão do João.

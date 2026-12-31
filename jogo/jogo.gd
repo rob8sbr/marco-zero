@@ -1,12 +1,12 @@
 extends Node3D
 ## Marco Zero: a partida. Junta as regras (programa ao lado), o mundo e o painel.
-const VERSAO := "0.13"
+const VERSAO := "0.14"
 var regras := Regras.new(); var mapa := Mapa.new(); var cid := Cidade.new(); var amb: Ambiente; var cam: CameraLivre; var ui := Painel.new()
-var graf := Graficos.new(); var fundo := Fundo.new(); var pedras := Pedras.new(); var coloca := Colocar.new(); var suja_prev := false; var lente_v := ""; var t_lente := 0; var pinado := -1; var som := Som.new(); var obrando := ""; var bichos := Bichos.new(); var vel := 0; var vel_antes := 1; var tempo := 0.0; var espera_passo := false; var sem := 2500.0; var fundada := false; var nome := ""; var ferr := "ver"; var tem_linha := false; var zsub := ""; var ancora := -1; var ini_arr := -1; var ponto := -1; var risca_n := 0; var risca_ult := []; var risca_espera := false; var pini := Vector2.ZERO; var arrasta := false; var esc_i := -1; var em_jogo := false; var passa := false; var salva_como := ""; var depois := Callable(); var ultimo_auto := 0; var estilos := {}; var menu: Control; var carga_t := ""; var escolha := {}; var medindo := false; var over := ""; var rel: Label; var regua: HSlider; var teste := false; var ultimo := {}; var suja_capa := false; var pan := Vector2.ZERO; var pan_on := false; var dir_salvos := "user://salvos"; var vida := Vida.new(); var vivo := true; var base_sombra := 130.0
+var tempo_faz := Tempo.new(); var nevoa := Nevoa.new(); var graf := Graficos.new(); var fundo := Fundo.new(); var pedras := Pedras.new(); var coloca := Colocar.new(); var suja_prev := false; var lente_v := ""; var t_lente := 0; var pinado := -1; var som := Som.new(); var obrando := ""; var bichos := Bichos.new(); var vel := 0; var vel_antes := 1; var tempo := 0.0; var espera_passo := false; var sem := 2500.0; var fundada := false; var nome := ""; var ferr := "ver"; var tem_linha := false; var zsub := ""; var ancora := -1; var ini_arr := -1; var ponto := -1; var risca_n := 0; var risca_ult := []; var risca_espera := false; var pini := Vector2.ZERO; var arrasta := false; var esc_i := -1; var em_jogo := false; var passa := false; var salva_como := ""; var depois := Callable(); var ultimo_auto := 0; var estilos := {}; var menu: Control; var carga_t := ""; var escolha := {}; var medindo := false; var over := ""; var rel: Label; var regua: HSlider; var teste := false; var ultimo := {}; var suja_capa := false; var pan := Vector2.ZERO; var pan_on := false; var dir_salvos := "user://salvos"; var vida := Vida.new(); var vivo := true; var base_sombra := 130.0
 
 func _ready() -> void:
 	get_tree().auto_accept_quit = false; DirAccess.make_dir_recursive_absolute(dir_salvos); amb = Ambiente.new(); amb.simples = true; add_child(amb); amb.env.fog_density = 0.0002; cam = CameraLivre.new(); cam.no_mapa = true; add_child(cam); cam.far = 5200.0; cam.near = 0.2; cam.current = true; cam.livre = false; add_child(mapa); add_child(cid); cid.mapa = mapa; vida.cid = cid; add_child(vida); bichos.cid = cid; add_child(bichos); fundo.cid = cid; pedras.cid = cid; add_child(pedras); add_child(fundo); coloca.jogo = self; add_child(coloca); add_child(ui); add_child(regras); sol()
-	som.jogo = self; ui.cor_mini = _cor_mini; ui.vista_mini = _vista_mini; ui.mapa_zona = _ve_zona; ui.tocou.connect(_tocou); ui.pediu.connect(_pediu); cam.clicou.connect(_clicou); cam.cancelou.connect(cancela); regras.chegou.connect(_chegou); graf.jogo = self; add_child(graf); graf.padrao(); le_opcoes(); add_child(som); monta_vista(); _mudo(som.mudo); graf.aplica(); get_window().size_changed.connect(graf.aplica)
+	som.jogo = self; ui.cor_mini = _cor_mini; ui.vista_mini = _vista_mini; ui.mapa_zona = _ve_zona; ui.tocou.connect(_tocou); ui.pediu.connect(_pediu); cam.clicou.connect(_clicou); cam.cancelou.connect(cancela); regras.chegou.connect(_chegou); graf.jogo = self; add_child(graf); graf.padrao(); le_opcoes(); add_child(som); tempo_faz.jogo = self; add_child(tempo_faz); nevoa.jogo = self; add_child(nevoa); monta_vista(); _mudo(som.mudo); graf.aplica(); get_window().size_changed.connect(graf.aplica)
 	get_viewport().disable_3d = true; tela_menu()
 	if not regras.abre(): ui.pergunta("O jogo não encontrou as regras", regras.erro, [["Sair", func(): get_tree().quit()]])
 	var a := OS.get_cmdline_user_args(); if a.size() and a[0] == "jogo": teste = true; roteiro(a.slice(1))
@@ -45,14 +45,14 @@ func _chegou(m: Dictionary) -> void:
 		"salvo": _salvo(m.s)
 
 func _mundo(m: Dictionary) -> void:
-	em_jogo = false; fundada = false; ultimo = {}; esc_i = -1; cid.limpa(); vida.limpa(); bichos.limpa(); fundo.limpa(); mapa.cria(m); pedras.cria(); mapa.valido = PackedByteArray(); mapa.lente_m = PackedByteArray(); pinado = -1; coloca.limpa(); lente_v = ""; ui.legenda({"l": []}); ui.lente.select(0 if ui.lente.item_count else -1); cid.aldeias(m.ald, Marshalls.base64_to_raw(m.al)); ui.fecha_janela(); ui.fecha_aba(); ui.ficha.visible = false
+	em_jogo = false; fundada = false; ultimo = {}; esc_i = -1; cid.limpa(); vida.limpa(); bichos.limpa(); fundo.limpa(); mapa.cria(m); nevoa.cria(); pedras.cria(); mapa.valido = PackedByteArray(); mapa.lente_m = PackedByteArray(); pinado = -1; coloca.limpa(); lente_v = ""; ui.legenda({"l": []}); ui.lente.select(0 if ui.lente.item_count else -1); cid.aldeias(m.ald, Marshalls.base64_to_raw(m.al)); ui.fecha_janela(); ui.fecha_aba(); ui.ficha.visible = false
 func _estado(m: Dictionary) -> void:
 	espera_passo = false; ultimo = m; som.clima = int(m.get("cl", 0)); if som.alvo_m == "" or not em_jogo or som.nivel > int(m.get("pn", 1)): som.nivel = int(m.get("pn", 1))
 	if obrando != "": som.toca(obrando); obrando = ""
 	sem = m.sem; nome = m.nome; if m.has("zone"): mapa.zona = Marshalls.base64_to_raw(m.zone); suja_capa = true
 	var tr := Time.get_ticks_usec(); cid.recebe(m); vida.recebe(m); bichos.ano = int(m.ano); bichos.pesq = vida.bichos_pesca; pior_rec = maxf(pior_rec, (Time.get_ticks_usec() - tr) / 1000.0)
 	if m.has("sab") or m.has("B") or m.has("fora") or m.has("vias"): pedras.sujo = true
-	if m.has("sab"): mapa.sab = cid.sab; suja_capa = true
+	if m.has("sab"): mapa.sab = cid.sab; suja_capa = true; nevoa.sujo = true
 	if m.has("vias") or m.has("B"): _marca(); coloca.sujo = true
 	if m.has("obv"): _obras_via(m.obv)
 	if lente_v not in ["", "zona"] and Time.get_ticks_msec() - t_lente > 4000: t_lente = Time.get_ticks_msec(); manda({"c": "lente", "v": lente_v})
@@ -100,6 +100,8 @@ func _process(dt: float) -> void:
 	if suja_capa: suja_capa = false; suja_prev = false; mapa.pinta()
 	if suja_prev: suja_prev = false; mapa.so_previa()
 	if passa: amb.hora = fmod(amb.hora + dt * 0.05, 24.0); amb.aplica(); regua.set_value_no_signal(amb.hora); hora_txt()
+	var lg := snappedf(clampf(75.0 / maxf(cam._d, 1.0), 0.07, 1.0), 0.02) # de longe a chuva não pode esconder a cidade
+	if amb.chuva > 0.0 and lg != amb.longe: amb.longe = lg; amb.aplica()
 	vida.hora = amb.hora; vida.chuva = amb.clima == 2; bichos.hora = amb.hora; bichos.chuva = vida.chuva
 	_risca(); if ui.fps and Engine.get_process_frames() % 20 == 0: ui.fps.text = "%d quadros por segundo" % Engine.get_frames_per_second()
 
@@ -138,6 +140,7 @@ func _obras_via(l: Array) -> void:
 	if antes >= 0 and coloca.n_fila > antes and (ferr == "via" or ferr == "obra"): var se := 0.0; for v in l: se += float(v.s); var ms := maxi(1, int(ceil(se / 4.0))); ui.diz("%s em obra, pronta em cerca de %d %s.%s" % [{"pal": "Paliçada", "muro": "Muralha"}.get(l[-1].t, "Via"), ms, "mês" if ms == 1 else "meses", "" if vel else " O tempo está parado: aperte a barra de espaço para a obra andar."], 6.0)
 func _cor_mini(i: int) -> Color:
 	if i >= cid.sab.size() or not cid.sab[i]: return Color("#e2d6b6")
+	if vida.ponto_card.has(i): return Color.WHITE # cardume
 	if cid.via_nos.has(i): return Color("#f7ead0") if cid.via_nos[i].t > 2 else Color("#c9b48a")
 	if cid.ocupa.has(i): var k: String = cid.pred[cid.ocupa[i]].k; return Color("#a88f35") if k == "roca" else (Color("#d23f22") if k in ["casa", "venda", "oficina"] else Color("#1d3f86"))
 	if i < cid.mata.size() and cid.mata[i]: return Color("#4f7a3c")
@@ -333,11 +336,12 @@ func comeca(n: String) -> void: var e := escolha.duplicate(); await carregando("
 func monta_vista() -> void:
 	var v := ui.vista_v; v.add_child(Painel.rot("Vista", 20)); var l := Painel.linha(8); v.add_child(l); l.add_child(Painel.rot("Hora", 15, Painel.MEIO)); regua = HSlider.new(); regua.max_value = 24; regua.step = 0.05; regua.value = amb.hora; regua.size_flags_horizontal = Control.SIZE_EXPAND_FILL; regua.size_flags_vertical = Control.SIZE_SHRINK_CENTER; regua.focus_mode = Control.FOCUS_NONE; regua.value_changed.connect(func(h): amb.hora = fmod(h, 24.0); amb.aplica(); hora_txt()); l.add_child(regua); rel = Painel.rot("", 15); l.add_child(rel); hora_txt()
 	var pt := Painel.bot("O dia passa sozinho", Callable()); pt.toggle_mode = true; pt.button_pressed = passa; pt.toggled.connect(func(x): passa = x; grava_opcoes()); v.add_child(pt); var f := Painel.fluxo(); v.add_child(f); var C := []
-	for i in 3: var b := Painel.bot(["Sol", "Vento", "Chuva"][i], func(): amb.clima = i; for k in 3: C[k].set_pressed_no_signal(k == i)); b.toggle_mode = true; b.button_pressed = i == 0; C.append(b); f.add_child(b)
+	for i in 4: var b := Painel.bot(["Tempo natural", "Sol", "Vento", "Chuva"][i], func(): _poe_tempo(i, C)); b.toggle_mode = true; b.button_pressed = i == 0; C.append(b); f.add_child(b)
 	v.add_child(Painel.rot("Som", 17)); som_controles(v); var bg := Painel.bot("Gráficos", func(): ui.vista.visible = false; ui.graf.visible = true); v.add_child(bg)
 	var w := ui.graf_v; w.add_child(Painel.rot("Gráficos", 20)); graf.controles(w); var fg := Painel.fluxo(); w.add_child(fg); fg.add_child(Painel.bot("Achar a melhor para mim", graf.acha)); fg.add_child(Painel.bot("Fechar", func(): ui.graf.visible = false))
 	ui.fps = Painel.rot("", 14, Painel.MEIO); v.add_child(ui.fps); var h := Painel.fluxo(); v.add_child(h); h.add_child(Painel.bot("Medir", medir)); h.add_child(Painel.bot("Foto", foto)); h.add_child(Painel.bot("Tela cheia", func(): get_window().mode = Window.MODE_WINDOWED if get_window().mode != Window.MODE_WINDOWED else Window.MODE_FULLSCREEN)); h.add_child(Painel.bot("Fechar", func(): ui.vista.visible = false))
 	v.add_child(Painel.texto("Arraste move, botão direito gira, roda aproxima. WASD anda, Q e E giram. Espaço pausa; 1, 2 e 3 mudam a velocidade. M tira o som. H esconde o painel. Esc cancela.", 13))
+func _poe_tempo(i: int, C: Array) -> void: tempo_faz.escolhe(i - 1); for k in C.size(): C[k].set_pressed_no_signal(k == i)
 func hora_txt() -> void: rel.text = "%02d:%02d" % [int(amb.hora), int(fmod(amb.hora, 1.0) * 60)]
 func le_opcoes() -> void: var o: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://opcoes.json")) if FileAccess.file_exists("user://opcoes.json") else null; if o is Dictionary: graf.le(o); passa = o.get("passa", false); ver_zona = o.get("zonas", false); som.mudo = o.get("mudo", false); for k in som.vol: som.vol[k] = clampf(float(o.get("vol", {}).get(k, som.vol[k])), 0.0, 1.0)
 func grava_opcoes() -> void: var f := FileAccess.open("user://opcoes.json", FileAccess.WRITE); if f: f.store_string(JSON.stringify({"graf": graf.guarda(), "passa": passa, "zonas": ver_zona, "mudo": som.mudo, "vol": som.vol}))
@@ -392,7 +396,7 @@ func roteiro(a: Array) -> void:
 					if ui.jan.visible and ultimo.has("jan"): print("    janela: ", ultimo.jan.tit); var bs: Array = ultimo.jan.bt.filter(func(x): return not x.off); ultimo.erase("jan"); manda({"c": "escolhe", "ds": bs[-1].ds} if bs.size() else {"c": "fecha"})
 					var ag := Time.get_ticks_usec(); T.append((ag - ant) / 1000.0); ant = ag
 				T.sort(); print("  ", int(ultimo.tick) - a0, " trimestres, código %.1f ms, bichos %.2f ms, quadro típico %.1f ms, 1%% pior %.1f ms, pior %.1f ms, receber até %.1f ms" % [Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, bichos.gasto, T[T.size() / 2], T[int(T.size() * 0.99)], T[-1], pior_rec]); velocidade(0)
-			"clima": amb.clima = int(c[1])
+			"clima": tempo_faz.escolhe(int(c[1]))
 			"perigo": som.clima = int(c[1])
 			"som": som.toca(c[1]); await get_tree().create_timer(0.3).timeout
 			"grava": # guarda o que sairia nas caixas de som

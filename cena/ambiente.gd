@@ -1,7 +1,7 @@
 extends Node3D
 class_name Ambiente
 ## Sol, lua, céu, clima e água. hora vai de 0 a 24; clima: 0 sol, 1 vento antes da chuva, 2 chuva.
-var hora := 16.2; var clima := 0; var nublado := 0.32; var vento := 0.30; var molhado := 0.0; var chuva := 0.0; var noite := 0.0
+var hora := 16.2; var clima := 0; var forca := 1.0; var longe := 1.0; var nublado := 0.32; var vento := 0.30; var molhado := 0.0; var chuva := 0.0; var noite := 0.0
 var sol := DirectionalLight3D.new(); var env := Environment.new(); var ceu := ShaderMaterial.new(); var agua := ShaderMaterial.new(); var bairro: Bairro
 var espelho := SubViewport.new(); var cam_e := Camera3D.new(); var env_e := Environment.new(); var reflete := 0.5; var gotas := GPUParticles3D.new(); var base_sol := 1.9; var simples := false # simples: o jogo usa a própria água, sem espelho
 const H := [0.0, 4.8, 5.8, 6.8, 9.0, 12.0, 15.5, 17.2, 18.2, 19.2, 24.0]
@@ -45,18 +45,18 @@ func aplica() -> void:
 	sol.light_color = cs; sol.light_energy = na(ENE, hora) * lerpf(es, 0.12, smoothstep(0.6, 1.0, nu)); sol.shadow_opacity = lerpf(1.0, 0.6, nu)
 	var hz: Color = na(HOR, hora); var zn: Color = na(ZEN, hora)
 	ceu.set_shader_parameter("sol_dir", ds); ceu.set_shader_parameter("lua_dir", lua); ceu.set_shader_parameter("sol_cor", cs if noite < 0.5 else Color("#26304a")); ceu.set_shader_parameter("zenite", zn); ceu.set_shader_parameter("horizonte", hz); ceu.set_shader_parameter("nublado", nu); ceu.set_shader_parameter("clarao", cs * (1.0 - noite)); ceu.set_shader_parameter("brilho", lerpf(1.0, 0.72, smoothstep(0.5, 1.0, nu)))
-	for e in [env, env_e]: e.fog_light_color = hz.lerp(Color(0.62, 0.66, 0.70) * (1.0 - noite * 0.93), nu * 0.7); e.fog_light_energy = lerpf(0.9, 0.55, noite); e.fog_density = lerpf(0.00035, 0.0062, chuva)
+	for e in [env, env_e]: e.fog_light_color = hz.lerp(Color(0.62, 0.66, 0.70) * (1.0 - noite * 0.93), nu * 0.7); e.fog_light_energy = lerpf(0.9, 0.55, noite); e.fog_density = lerpf(0.0002 if simples else 0.00035, (0.0022 if simples else 0.0062) * longe, chuva)
 	if simples: agua.set_shader_parameter("horizonte", hz); agua.set_shader_parameter("zenite", zn)
 	agua.set_shader_parameter("ceu", hz.lerp(zn, 0.4).srgb_to_linear()); agua.set_shader_parameter("sol", (1.0 - noite) * (1.0 - nu)); RenderingServer.global_shader_parameter_set("noite", noite); RenderingServer.global_shader_parameter_set("vento_forca", vento); RenderingServer.global_shader_parameter_set("molhado", molhado)
 	var ac := smoothstep(0.35, 0.8, maxf(noite, (nu - 0.75) * 2.6)); Materiais.acende(ac)
 	if bairro: for l in bairro.luzes: l.visible = ac > 0.02; l.light_energy = l.get_meta("e") * ac
 
 func _process(dt: float) -> void:
-	var alvo: Array = [[0.32, 0.30, 0.0, 0.0], [0.80, 1.05, 0.0, 0.0], [0.97, 0.72, 1.0, 1.0]][clima]; var antes := [nublado, vento, molhado, chuva]
+	var alvo: Array = [[0.32, 0.30, 0.0, 0.0], [0.80, 1.05, 0.0, 0.0], [lerpf(0.84, 0.97, forca), lerpf(0.45, 0.85, forca), lerpf(0.65, 1.0, forca), forca]][clima]; var antes := [nublado, vento, molhado, chuva]
 	nublado = move_toward(nublado, alvo[0], dt * 0.16); vento = move_toward(vento, alvo[1], dt * 0.2); chuva = move_toward(chuva, alvo[3], dt * 0.25); molhado = move_toward(molhado, alvo[2], dt * (0.14 if alvo[2] > molhado else 0.035))
 	if antes != [nublado, vento, molhado, chuva]: aplica()
 	var c := get_viewport().get_camera_3d(); if c == null: return
-	gotas.emitting = chuva > 0.3; gotas.amount_ratio = chuva; gotas.global_position = c.global_position + Vector3(0, 11, 0) - c.global_basis.z * 8.0
+	gotas.emitting = chuva > 0.12; gotas.amount_ratio = chuva; gotas.global_position = c.global_position + Vector3(0, 11, 0) - c.global_basis.z * 8.0
 	if simples: return
 	var ve := reflete > 0.0 and ve_rio(c); espelho.render_target_update_mode = SubViewport.UPDATE_ALWAYS if ve else SubViewport.UPDATE_DISABLED
 	if ve: # espelha a câmera no nível da água

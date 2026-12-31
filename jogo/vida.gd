@@ -51,11 +51,25 @@ func _lista(o: Vector3) -> void: # nós de via em volta da câmera
 		if cid.ocupa.has(i): var b: Dictionary = cid.pred[cid.ocupa[i]]; if b.k != "roca": n_casas += mini(int(b.get("l", 1)), 5)
 const CARROS := ["#d9dcdd", "#c9ccd0", "#2b2f33", "#8d9396", "#a33a30", "#3d5a78", "#f0efe9", "#5a6a5a", "#c9b48a", "#e0a83a"]
 func roda_em(i: int) -> bool: return cid.via_nos[i].t >= 3 and not (cid.praca and maxi(absi(Mapa.X(i) - Mapa.X(cid.centro)), absi(Mapa.Y(i) - Mapa.Y(cid.centro))) <= 1) # veículo não entra na praça
+func _segue_corredor(a: Dictionary) -> Array: # em frente pela mesma pista, atravessando cruzamentos; na ponta, volta pela outra
+	var d: Vector2 = Cidade.SENT[a.dv]; var j: int = a.b + int(d.x) + int(d.y) * Mapa.W; if cid.via_nos.has(j) and cid.via_nos[j].t > 2 and (not cid.aves.has(j) or (cid.aves[j].d == a.dv and cid.aves[j].c == a.cv)): if cid.aves.has(j) or _mais(j, a): return [j]
+	if cid.aves.has(a.b): a.dv = (a.dv + 2) % 4; return [cid.aves[a.b].p]
+	a.fim = true; return []
+func _mais(j: int, a: Dictionary) -> bool: # depois do cruzamento a avenida continua?
+	var d: Vector2 = Cidade.SENT[a.dv]; for k in range(1, 4): var i: int = j + (int(d.x) + int(d.y) * Mapa.W) * k; if cid.aves.has(i) and cid.aves[i].d == a.dv and cid.aves[i].c == a.cv: return true
+	return false
+func _coletivo() -> void: # bonde ou ônibus do corredor, perto da câmera
+	var l := perto.filter(func(i): return cid.aves.has(i) and cid.aves[i].c > 0); if l.is_empty(): return
+	var a: int = l[r.randi() % l.size()]; var q: Dictionary = cid.aves[a]; var d: Vector2 = Cidade.SENT[q.d]; var b: int = a + int(d.x) + int(d.y) * Mapa.W; if not cid.aves.has(b) or cid.aves[b].d != q.d: return
+	if ag.any(func(z): return z.get("cor", false) and z.pos != Vector3.INF and z.pos.distance_to(Mapa.meio(a)) < 45.0): return
+	var t := "onibus" if q.c == 2 else ("bonde" if ano < 1960 else "vlt"); var v := r.randf_range(6.5, 8.0) if q.c == 1 else r.randf_range(9.0, 11.0)
+	ag.append({t = t, cor = true, dv = q.d, cv = q.c, carro = true, a = a, b = b, u = r.randf(), v = v, vv = v, lado = 1.0, fo = 0.2, pos = Vector3.INF, g = 0.0, c = (Color("#c2382c") if q.c == 2 else Color.WHITE).srgb_to_linear(), k = Color(r.randf(), r.randf(), 1.0, r.randf()), para = 0.0})
 func _nasce(carro: bool) -> void:
 	if perto.is_empty(): return
+	if carro and r.randf() < 0.25: _coletivo()
 	for v in 6:
 		var a: int = perto[r.randi() % perto.size()]; if adj[a].is_empty() or (carro and not roda_em(a)): continue
-		var b: int = adj[a][r.randi() % adj[a].size()]; if carro and not roda_em(b): continue
+		var b: int = adj[a][r.randi() % adj[a].size()]; if carro and (not roda_em(b) or cid.contramao(a, b)): continue
 		var p: Vector2 = cid.via_nos[a].p; if carro and Vector2(cid.olho.x, cid.olho.z).distance_to(p) < 30.0 and r.randf() < 0.7: continue
 		var t := ""
 		if carro:
@@ -82,6 +96,7 @@ func _process(dt: float) -> void:
 	var noite := 0.25 if hora < 5.5 or hora > 22.0 else (0.6 if hora > 19.5 or hora < 7.0 else 1.0); if chuva: noite *= 0.6
 	var mg: int = 0 if some else int(minf([24, 50, 110, 170, 230][nivel], n_casas * 0.75) * noite); var mc: int = 0 if some else int(minf([8, 14, 34, 48, 60][nivel], minf(n_via * 0.32, n_casas * (0.10 if ano < 1912 else 0.22))) * maxf(noite, 0.4)); var ng := 0; var nc := 0; var V := []; var fila := {}
 	for a in ag:
+		if a.get("fim", false) or (a.get("cor", false) and not cid.aves.has(a.a) and not cid.aves.has(a.b)): continue
 		var pa: Vector2 = cid.via_nos[a.a].p; if pa.distance_to(Vector2(foco.x, foco.z)) > R + 45.0: continue
 		if a.carro:
 			nc += 1
@@ -105,14 +120,17 @@ func _move(a: Dictionary, dt: float, fila: Dictionary) -> void:
 		if a.pos != Vector3.INF: return
 	var pa: Vector2 = cid.via_nos[a.a].p; var pb: Vector2 = cid.via_nos[a.b].p; var L := maxf(pa.distance_to(pb), 0.5); var v: float = a.v
 	if a.carro: # não encosta em quem vai na frente
-		for o in fila.get(Vector2i(a.a, a.b), []): if o != a and o.u > a.u and (o.u - a.u) * L < (12.0 if a.t == "onibus" or o.t == "onibus" else 7.5): v = minf(v, o.vv * 0.9)
-		if adj[a.b].size() > 2 and (1.0 - a.u) * L < 6.0: v *= 0.55
-	elif r.randf() < dt * 0.02: a.para = r.randf_range(2.0, 7.0)
+		for o in fila.get(Vector2i(a.a, a.b), []): if o != a and o.get("cor", false) == a.get("cor", false) and o.u > a.u and (o.u - a.u) * L < (12.0 if a.t == "onibus" or o.t == "onibus" else 7.5): v = minf(v, o.vv * 0.9)
+		if adj[a.b].size() > 2 and not a.get("cor", false) and (1.0 - a.u) * L < 6.0: v *= 0.55
+	if a.get("cor", false) and cid.aves.has(a.a) and posmod(Mapa.X(a.a) if a.dv % 2 == 0 else Mapa.Y(a.a), 8) == 4 and a.u > 0.05 and a.get("pu", -1) != a.a: a.pu = a.a; a.para = 3.5 # parada
+	elif not a.carro and r.randf() < dt * 0.02: a.para = r.randf_range(2.0, 7.0)
 	a.vv = lerpf(a.vv, v, 1.0 - exp(-dt * 2.5)); a.u += a.vv * dt / L
 	if a.u >= 1.0: # escolhe a próxima rua
-		var ops := []; for j in adj.get(a.b, []): if j != a.a and (not a.carro or roda_em(j)): ops.append(j)
+		var ops := []; for j in adj.get(a.b, []): if j != a.a and (not a.carro or (roda_em(j) and not cid.contramao(a.b, j))): ops.append(j)
+		if a.get("cor", false): ops = _segue_corredor(a)
 		var n: int = a.a if ops.is_empty() else ops[r.randi() % ops.size()]; a.a = a.b; a.b = n; a.u = 0.0; pa = cid.via_nos[a.a].p; pb = cid.via_nos[a.b].p
-	var d := (pb - pa).normalized(); var s := Vector2(-d.y, d.x); var w: float = Cidade.LARG[mini(cid.via_nos[a.a].t, cid.via_nos[a.b].t)]; var fora: float = w * 0.25 if a.carro else (w / 2 + a.fo if w > 5.0 else w * 0.3 * a.fo); var p: Vector2 = pa.lerp(pb, a.u) + s * fora * a.lado; for q in Cidade.quinas: var dq: float = p.distance_to(q); if dq < 9.0: p += (Vector2(Mapa.meio(cid.centro).x, Mapa.meio(cid.centro).z) - q).normalized() * 1.9 * (1.0 - dq / 9.0) # esquina redonda da praça
+	var d := (pb - pa).normalized(); var s := Vector2(-d.y, d.x); var w: float = Cidade.LARG[mini(cid.via_nos[a.a].t, cid.via_nos[a.b].t)]; var fora: float = (-4.45 if a.get("cor", false) else (w * 0.25 if not cid.aves.has(a.a) else (w * 0.25 if a.fo > 0.55 else -w * 0.25))) if a.carro else (w / 2 + a.fo if w > 5.0 else w * 0.3 * a.fo); if not a.carro and cid.aves.has(a.a) and cid.via_nos.has(cid.aves[a.a].p): a.lado = 1.0 if s.dot(pa - cid.via_nos[cid.aves[a.a].p].p) > -0.1 else -1.0 # quem anda fica na calçada de fora
+	var p: Vector2 = pa.lerp(pb, a.u) + s * fora * a.lado; for q in Cidade.quinas: var dq: float = p.distance_to(q); if dq < 9.0: p += (Vector2(Mapa.meio(cid.centro).x, Mapa.meio(cid.centro).z) - q).normalized() * 1.9 * (1.0 - dq / 9.0) # esquina redonda da praça
 	var y := Mapa.sobre(p.x, p.y) + (0.13 if a.carro else 0.1); var alvo := Vector3(p.x, y, p.y)
 	if a.pos == Vector3.INF: a.pos = alvo; a.g = atan2(-d.y, d.x); return
 	var an: Vector3 = a.pos; a.pos = an.lerp(alvo, 1.0 - exp(-dt * (3.2 if a.carro else 2.2))); var m: Vector3 = a.pos - an
@@ -166,7 +184,7 @@ func _baleias(l: Array) -> void:
 	for q in l: for k in int(q[1]): var n := MeshInstance3D.new(); n.mesh = figuras["baleia"]; n.visibility_range_end = 900.0; add_child(n); var o := Mapa.meio(int(q[0])); bal.append({n = n, o = o, f = r.randf() * TAU, R = 14.0 + k * 9.0})
 func _cardumes(l: Array) -> void:
 	for b in card: b.n.queue_free()
-	card = []; if l.is_empty(): return
+	card = []; ponto_card = {}; if l.is_empty(): return
 	var fm := Malha.new() # roda de peixes grandes perto da tona, e a mancha escura do cardume
 	for k in 190:
 		var a := TAU * k / 190.0 * 3.0 + r.randf() * 0.2; var ra := r.randf_range(2.5, 9.5); var p := Vector3(cos(a) * ra, r.randf_range(-0.75, -0.16), sin(a) * ra); var d := Vector3(-sin(a), 0, cos(a)); var s := d.cross(Vector3.UP); var e := r.randf_range(0.85, 1.5); var c := Color("#9fb4ba") if k % 3 else Color("#d3dcd8")
@@ -175,11 +193,11 @@ func _cardumes(l: Array) -> void:
 	figuras["cardume"] = fm.pronta(Materiais.de); bichos_pesca = []
 	for q in l:
 		var n := MeshInstance3D.new(); var e := 0.75 + 0.28 * float(q[1]); n.mesh = figuras["cardume"]; n.visibility_range_end = 750.0; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.position = Mapa.meio(int(q[0])) * Vector3(1, 0, 1); n.scale = Vector3(e, 1.0, e); add_child(n); card.append({n = n}); bichos_pesca.append(n.position)
-		var t := Label3D.new(); t.text = "Cardume"; t.billboard = BaseMaterial3D.BILLBOARD_ENABLED; t.fixed_size = true; t.pixel_size = 0.0007; t.font_size = 22; t.outline_size = 9; t.modulate = Color("#dff2f6"); t.no_depth_test = true; t.position = n.position + Vector3(0, 4.0, 0); t.visibility_range_end = 420.0; add_child(t); card.append({n = t, fixo = true})
-var bichos_pesca := []
+		for y in [-1, 0, 1]: for x in [-1, 0, 1]: ponto_card[int(q[0]) + y * Mapa.W + x] = true
+var bichos_pesca := []; var ponto_card := {} # onde o mapa pequeno marca os cardumes
 func _agua(dt: float) -> void:
 	for b in bal: b.f += dt * 0.09; var o: Vector3 = b.o + Vector3(cos(b.f) * b.R, 0, sin(b.f) * b.R); o.y = -1.5 + sin(b.f * 9.0 + b.R) * 1.3; b.n.position = o; b.n.rotation = Vector3(0, -b.f - PI / 2, cos(b.f * 9.0 + b.R) * 0.12)
-	for c in card: if not c.has("fixo"): c.n.rotation.y -= dt * 0.22
+	for c in card: c.n.rotation.y -= dt * 0.22
 
 # ---------------------------------------------------------------- jazidas e marcos
 static func pedra(m: Malha, mat: String, o: Vector3, t: Vector3, s: int, c := Color.WHITE) -> void: # pedra irregular

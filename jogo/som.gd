@@ -116,7 +116,7 @@ func _olha() -> void:
 		else: gn += 1
 	lugar = {mata = ma, mar = mar, rio = rio, casa = casa, dia = dia, perto = perto, d = d, ano = ano, gente = gn}
 	var ar := clampf(ma * 2.2 + (1.0 - casa) * 0.22 * (1.0 - moderna * 0.6), 0.0, 1.0) * perto * (0.35 if chove else 1.0); G.mata_dia = ar * dia; G.mata_noite = clampf(ar + (0.25 - 0.2 * moderna) * perto, 0.0, 1.0) * (1.0 - dia)
-	G.mar = clampf(mar * 2.4, 0.0, 1.0) * lerpf(0.45, 1.0, perto); G.rio = clampf(rio * 3.5, 0.0, 1.0) * perto * perto; G.vento = clampf(0.12 + smoothstep(140.0, 700.0, d) * 0.75 + (0.6 if jogo.amb.clima == 1 else 0.0), 0.0, 1.0); G.chuva = (1.0 if chove else 0.0) * lerpf(0.5, 1.0, perto)
+	G.mar = clampf(mar * 2.4, 0.0, 1.0) * lerpf(0.45, 1.0, perto); G.rio = clampf(rio * 3.5, 0.0, 1.0) * perto * perto; G.vento = clampf(0.12 + smoothstep(140.0, 700.0, d) * 0.75 + (0.6 if jogo.amb.clima == 1 else 0.0), 0.0, 1.0); G.chuva = jogo.amb.chuva * lerpf(0.5, 1.0, perto)
 	G.gente = clampf(gn / 34.0, 0.0, 1.0) * perto * lerpf(0.35, 1.0, dia) * (0.5 if chove else 1.0); var ruas := clampf(carros / 12.0, 0.0, 1.0) if ano >= 1912 else 0.0; G.transito = ruas * clampf((ano - 1912) / 45.0, 0.25, 1.0) * perto
 	G.cidade_longe = clampf(casa * 1.5, 0.0, 1.0) * moderna * smoothstep(60.0, 380.0, d); var fg := clampf(fab * 1.1, 0.0, 1.0) * perto * (0.4 if h < 6.0 or h > 19.0 else 1.0); G[("fabrica_vapor" if ano < 1935 else "fabrica_motor")] = fg if ano >= 1830 else 0.0; G.obra = clampf(ob * 1.8, 0.0, 1.0) * perto * dia
 
@@ -139,7 +139,6 @@ func _acasos(dt: float) -> void:
 			var g: Array = jogo.vida.ag.filter(func(a): return not a.carro and a.pos != Vector3.INF and a.pos.distance_to(foco) < 40.0); if not g.is_empty(): solta("fala", g[r.randi() % g.size()].pos, -13.0)
 	if _vez("galo", dt, 26.0 if h > 4.0 and h < 8.0 else 95.0) and h > 4.0 and h < 17.0 and lugar.casa > 0.03 and ano < 1960: solta("galo", _volta(foco, 90.0, 2.0), -4.0)
 	if _vez("gaivota", dt, 13.0) and lugar.mar > 0.06 and vivo > 0.3 and not chove and d < 320.0: solta("gaivota", _volta(foco, 80.0, 18.0), -5.0)
-	if chove and _vez("trovao", dt, 32.0): solta("trovao", _volta(foco, 260.0, 90.0), 5.0, r.randf_range(0.8, 1.05))
 	if _vez("sino", dt, 75.0) and h > 5.5 and h < 21.0:
 		var S := []; for id in jogo.cid.pred: var b: Dictionary = jogo.cid.pred[id]; if b.k in ["igreja", "capela", "catedral", "convento"] and not b.get("ob", 0) > 0: var p := Mapa.meio(int(b.i)); if p.distance_to(foco) < 420.0: S.append([p.distance_to(foco), p, b.k])
 		if not S.is_empty(): S.sort_custom(func(a, b): return a[0] < b[0]); solta("sino", S[0][1] + Vector3(0, 14, 0), -3.0, {"capela": 1.35, "catedral": 0.82}.get(S[0][2], 1.0))
@@ -174,3 +173,4 @@ func _trem(_dt: float) -> void:
 func resumo() -> String: # para a conferência
 	var o := []; for k in L: if L[k].playing: o.append("%s %.2f" % [k, L[k].get_meta("g")])
 	return "música: %s%s, clima %d, vista a %d m, lugar: %s, gasto %.2f ms" % [peca, "" if M[qual].playing else " (silêncio %.0f s)" % silencio, clima, int(jogo.cam._d), ", ".join(o), gasto]
+func trovoa() -> void: solta("trovao", _volta(jogo.cam._a, 260.0, 90.0), 5.0, r.randf_range(0.75, 1.05)) # chamado por tempo.gd, depois do clarão

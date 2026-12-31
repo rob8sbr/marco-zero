@@ -70,6 +70,12 @@ static func faz(tipo: String) -> Malha:
 		"caminhao":
 			for x in [-2.9, -1.8, 2.4]: for s in [-1, 1]: pneu(m, Vector3(x, 0.48, s * 0.98), 0.48, 0.3)
 			m.caixa("borracha", Vector3(-0.3, 0.6, 0), Vector3(7.2, 0.22, 0.9), PRETO); m.caixa("lataria", Vector3(2.75, 0.55, 0), Vector3(1.7, 1.15, 2.2), Color.WHITE); m.caixa("vidro_carro", Vector3(2.78, 1.7, 0), Vector3(1.68, 0.7, 2.1), Color.WHITE); m.caixa("lataria", Vector3(2.65, 2.4, 0), Vector3(1.5, 0.14, 2.2), Color.WHITE); m.caixa("metal", Vector3(-1.1, 0.85, 0), Vector3(5.6, 2.4, 2.35), Color(1.1, 1.1, 1.08)); for s in [-1, 1]: m.caixa("farol", Vector3(3.6, 0.75, s * 0.8), Vector3(0.05, 0.2, 0.32), Color.WHITE); m.caixa("lanterna", Vector3(-3.92, 0.85, s * 0.9), Vector3(0.05, 0.2, 0.25), Color("#b01712"))
+		"vlt": # bonde moderno, três carros articulados
+			for k in 3:
+				var x := (k - 1) * 6.3; m.caixa("lataria", Vector3(x, 0.32, 0), Vector3(6.0, 0.95, 2.35), Color("#eef0ef")); m.caixa("vidro_carro", Vector3(x, 1.27, 0), Vector3(5.96, 1.15, 2.3), Color.WHITE); m.caixa("lataria", Vector3(x, 2.42, 0), Vector3(6.0, 0.5, 2.35), Color("#eef0ef")); m.caixa("lataria", Vector3(x, 0.62, 0), Vector3(6.02, 0.2, 2.38), Color("#1f8a7a")); if k: m.caixa("borracha", Vector3(x - 3.15, 0.35, 0), Vector3(0.36, 2.5, 2.1), PRETO)
+				for s in [-1, 1]: for q in 3: m.caixa("lataria", Vector3(x - 2.0 + q * 2.0, 1.27, s * 1.16), Vector3(0.14, 1.15, 0.05), Color("#eef0ef"))
+			for e in [-1, 1]: m.quad("vidro_carro", Vector3(9.35 * e, 1.25, 1.1 * e), Vector3(9.35 * e, 1.25, -1.1 * e), Vector3(9.2 * e, 2.5, -1.05 * e), Vector3(9.2 * e, 2.5, 1.05 * e)); for s in [-1, 1]: m.caixa("farol", Vector3(9.32 * e, 0.7, s * 0.8), Vector3(0.05, 0.16, 0.36), Color.WHITE)
+			m.barra("ferro", Vector3(0, 2.95, 0), Vector3(-1.2, 4.2, 0), 0.06, PRETO); m.barra("ferro", Vector3(-1.2, 4.2, 0), Vector3(0, 5.45, 0), 0.06, PRETO); m.barra("ferro", Vector3(0, 5.5, -0.7), Vector3(0, 5.5, 0.7), 0.07, PRETO)
 		"bonde":
 			for x in [-2.0, 2.0]: for s in [-1, 1]: roda(m, Vector3(x, 0.36, s * 0.72), 0.36, "ferro", PRETO, 6)
 			m.caixa("pintada", Vector3(0, 0.55, 0), Vector3(8.0, 0.22, 2.1), Color("#7a5a2a")); for k in 9: m.caixa("madeira", Vector3(-3.6 + k * 0.9, 0.77, 0), Vector3(0.3, 0.45, 2.0), Color(1.2, 1.1, 1.0)); for s in [-1, 1]: m.barra("pintada", Vector3(-3.6 + k * 0.9, 0.77, s * 0.98), Vector3(-3.6 + k * 0.9, 2.6, s * 0.98), 0.07, Color("#2f5a3c"))

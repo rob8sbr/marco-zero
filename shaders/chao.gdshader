@@ -13,6 +13,7 @@ uniform sampler2D capa : source_color, filter_nearest, repeat_disable;
 uniform sampler2D capa_l : source_color, filter_linear, repeat_disable;
 uniform sampler2D dono : filter_nearest, repeat_disable; // de que quadra é cada pedaço de 3 m: a cor da zona para na rua, mesmo quando ela sai da grade
 vec4 cor_de(ivec2 s) { ivec2 t = textureSize(dono, 0); s = clamp(s, ivec2(0), t - 1); ivec2 q = s / 4 + ivec2(round(texelFetch(dono, s, 0).rg * 255.0)) - 128; return texelFetch(capa, clamp(q, ivec2(0), t / 4 - 1), 0); }
+uniform sampler2D campo : filter_linear, repeat_disable, hint_default_black;
 uniform sampler2D ruidos : filter_linear_mipmap, repeat_enable;
 uniform sampler2D uso : filter_linear, repeat_disable, hint_default_black;
 uniform sampler2D piso_cor : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -49,7 +50,7 @@ void fragment() {
 	float nevoa = 0.0;
 	if (p.x >= 0.0 && p.y >= 0.0 && p.x < tam.x && p.y < tam.y) {
 		// névoa com borda macia
-		vec2 e = 9.0 / tam; nevoa = (step(0.9, texture(capa, p / tam + e * vec2(f - 0.5, g - 0.5)).a) + step(0.9, texture(capa, p / tam + vec2(e.x, 0.0)).a) + step(0.9, texture(capa, p / tam - vec2(e.x, 0.0)).a) + step(0.9, texture(capa, p / tam + vec2(0.0, e.y)).a) + step(0.9, texture(capa, p / tam - vec2(0.0, e.y)).a)) * 0.2;
+		vec2 cv = texture(campo, (p + (vec2(textureLod(ruido_tex, p / 210.0, 0.0).r, textureLod(ruido_tex, p / 190.0 + 0.37, 0.0).r) - 0.5) * 30.0) / tam).rg; nevoa = smoothstep(0.05, 0.5, cv.r) * smoothstep(0.22, 0.62, cv.g); // mesma forma da névoa de cima (nevoa.gdshader)
 vec2 pz = (p + vec2(f - 0.5, g - 0.5) * 1.2) / 3.0 - 0.5; ivec2 iz = ivec2(floor(pz)); vec2 fz = fract(pz); vec4 kl = mix(mix(cor_de(iz), cor_de(iz + ivec2(1, 0)), fz.x), mix(cor_de(iz + ivec2(0, 1)), cor_de(iz + ivec2(1, 1)), fz.x), fz.y); // mancha contínua: cantos redondos e só um contorno por fora
 		if (kl.a > 0.02 && nevoa < 0.5) { float w = clamp(kl.a / 0.4, 0.0, 1.0); vec3 kc = k.a > 0.02 && k.a < 0.9 ? k.rgb : kl.rgb / max(w, 0.2); float dentro = smoothstep(0.42, 0.52, w), beira = dentro * (1.0 - smoothstep(0.55, 0.72, w)); c = mix(c, kc, dentro * 0.42 + beira * 0.38); }
 	}

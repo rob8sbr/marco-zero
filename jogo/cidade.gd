@@ -26,6 +26,24 @@ func prepara() -> void: # árvores e moitas, feitas uma vez
 	for i in range(0, J.size(), 2): arv.append([R[i].pronta(Materiais.de), R[i + 1].pronta(Materiais.de)])
 	moitas = [Plantas.moita(10, 0.22, 0.0046, 0.18, 3, 0.0, 1), Plantas.moita(16, 0.8, 0.0064, 0.2, 3, 0.25, 2)]; mat_capim = ShaderMaterial.new(); mat_capim.shader = load("res://shaders/capim.gdshader")
 
+const SENT := [Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0), Vector2(0, -1)]
+var aves := {}
+func _suja_ave(i: int) -> void:
+	_suja_via(i); for y in [-2, 0, 2]: for x in [-2, 0, 2]: var k := Vector2i((Mapa.X(i) + x) / 16, (Mapa.Y(i) + y) / 16); via_suja[k] = true; mata_suja[k] = true
+func contramao(i: int, j: int) -> bool: # de i para j, na mesma avenida, contra o sentido da pista
+	if not aves.has(i) or not aves.has(j) or aves[i].p == j: return false
+	var v := Vector2(Mapa.X(j) - Mapa.X(i), Mapa.Y(j) - Mapa.Y(i)); return v.dot(SENT[aves[i].d]) < 0 or (aves[i].d % 2 == aves[j].d % 2 and v.dot(SENT[aves[j].d]) < 0)
+func _miolo(i: int) -> bool: # o meio do cruzamento de duas avenidas é pista, não ilha
+	var W := Mapa.W; for j in [i + 1, i + W, i + W + 1]: if not via_nos.has(j) or via_nos[j].t < 4 or aves.has(j): return false
+	return aves.has(i - 1) or aves.has(i + 2) or aves.has(i - W) or aves.has(i + 2 * W)
+static func _alto(p: Vector2, y: float) -> Vector3: return Vector3(p.x, Mapa.sobre(p.x, p.y) + y, p.y)
+func _canteiro(i: int) -> Dictionary: # só a pista de número menor desenha, para não repetir
+	var a: Dictionary = aves[i]; if i > a.p: return {}
+	var u: Vector2 = SENT[a.d]; var o := {c = a.c, u = u, m = (via_nos[i].p + via_nos[a.p].p) / 2, ab = a.ab, x = i, t = mini(via_nos[i].t, via_nos[a.p].t)}
+	for s in [1, -1]: var j: int = i + int(u.x) * s + int(u.y) * s * Mapa.W; o["f%d" % s] = aves.has(j) and aves[j].d == a.d and not aves[j].ab; o["r%d" % s] = via_nos.has(j) and via_nos[j].t > 2
+	if a.c: for k in [2, 3, 4]: # o corredor atravessa o cruzamento e continua do outro lado
+		var j: int = i + (int(u.x) + int(u.y) * Mapa.W) * k; if not o.f1 and aves.has(j) and aves[j].d == a.d and aves[j].c == a.c: o.passa = k - 1; break
+	o.par = posmod(Mapa.X(i) if a.d % 2 == 0 else Mapa.Y(i), 8); return o
 var portoes := {}; var fossos := {} # vindos das regras: [quadra, 1 ou 2] e [quadra, direção de fora]
 static func bl(i: int) -> Vector2i: return Vector2i(Mapa.X(i) / B, Mapa.Y(i) / B)
 
@@ -43,6 +61,10 @@ func recebe(m: Dictionary) -> void:
 		for i in an: if not D.has(i) or str(D[i]) != str(an[i]): _suja_muro(i)
 		for i in D: if not an.has(i): _suja_muro(i)
 		uso_sujo = true
+	if m.has("ave"): # avenida: [quadra, sentido, par, canteiro, aberto]
+		var an := aves.duplicate(); aves = {}; for e in m.ave: aves[int(e[0])] = {d = int(e[1]), p = int(e[2]), c = int(e[3]), ab = int(e[4]) > 0}
+		for i in an: if str(aves.get(i, "")) != str(an[i]): _suja_ave(i)
+		for i in aves: if not an.has(i): _suja_ave(i)
 	centro = int(m.cen); praca = int(m.pz); quinas = []
 	if praca: var c := (Vector2(Mapa.X(centro), Mapa.Y(centro)) + Vector2(0.5, 0.5)) * L; for q in [Vector2(-2, -2), Vector2(2, -2), Vector2(2, 2), Vector2(-2, 2)]: quinas.append(c + q * L)
 	if m.has("sab"): var n := Marshalls.base64_to_raw(m.sab); _suja_mata(sab, n); sab = n
@@ -275,7 +297,9 @@ func _trechos(k: Vector2i) -> Array:
 	var o := []; var W := Mapa.W
 	for y in 16: for x in 16:
 		var i := (k.y * 16 + y) * W + k.x * 16 + x; if x + k.x * 16 >= W or i >= W * Mapa.H: continue
-		if via_nos.has(i): var v: Dictionary = via_nos[i]; var g := _graus(i); o.append({p = v.p, t = v.t, vz = g.filter(func(j): return via_nos[j].t > 2 and not _no_largo(j)).map(func(j): return [(via_nos[j].p - v.p).normalized(), mini(v.t, via_nos[j].t)]), l = _vizinhos(i), enc = _encontro(i), so = g.is_empty() and not via_viz.get(i, []).is_empty(), luz = luz[i] if i < luz.size() else 0, i = i, nl = v.a.size(), pz = praca and maxi(absi(Mapa.X(i) - Mapa.X(centro)), absi(Mapa.Y(i) - Mapa.Y(centro))) <= 1})
+		if via_nos.has(i): var v: Dictionary = via_nos[i]; var g := _graus(i); o.append({mu1 = aves.has(i) or g.any(func(j): return aves.has(j)), p = v.p, t = v.t, vz = g.filter(func(j): return via_nos[j].t > 2 and not _no_largo(j)).map(func(j): return [(via_nos[j].p - v.p).normalized(), mini(v.t, via_nos[j].t)]), l = _vizinhos(i), enc = _encontro(i), so = g.is_empty() and not via_viz.get(i, []).is_empty(), luz = luz[i] if i < luz.size() else 0, i = i, nl = v.a.size(), pz = praca and maxi(absi(Mapa.X(i) - Mapa.X(centro)), absi(Mapa.Y(i) - Mapa.Y(centro))) <= 1})
+		if via_nos.has(i) and aves.has(i) and via_nos.has(aves[i].p): o[-1].fora = (via_nos[i].p - via_nos[aves[i].p].p).normalized(); var cq := _canteiro(i); if not cq.is_empty(): o.append({ave = cq})
+		if via_nos.has(i) and not aves.has(i) and via_nos[i].t > 3 and _miolo(i): o.append({miolo = [via_nos[i].p, via_nos[i + 1].p, via_nos[i + W + 1].p, via_nos[i + W].p], t = via_nos[i].t})
 		if i < muro.size() and (muro[i] or dq[i]):
 			o.append({i = i, mu = muro[i], dq = dq[i], p = (Vector2(Mapa.X(i), Mapa.Y(i)) + Vector2(0.5, 0.5)) * L, v = _mur_viz(i)})
 	for q in o: # onde a via oficial atravessa, o muro abre um portão
@@ -400,6 +424,9 @@ const ALT := [0.0, 0.035, 0.05, 0.08, 0.11, 0.12]
 static func ruas(m: Malha, l: Array) -> void:
 	for q in l:
 		if q.has("praca"): continue # o marco zero: ver praca.gd
+		if q.has("miolo"): for tr in [[0, 1, 2], [0, 2, 3]]: m.tri(PISO[q.t], _alto(q.miolo[tr[0]], 0.127), _alto(q.miolo[tr[1]], 0.127), _alto(q.miolo[tr[2]], 0.127), Vector3.UP, Color.WHITE)
+		if q.has("miolo"): continue
+		if q.has("ave"): Avenida.canteiro(m, q.ave); continue
 		if q.has("mu"): _muro(m, q); continue
 		if q.pz: continue
 		var t: int = q.t; var w: float = LARG[t]; var y: float = ALT[t]
@@ -409,14 +436,14 @@ static func ruas(m: Malha, l: Array) -> void:
 			if t2 < 3 and (Mapa.a_vau(q.p.x, q.p.y) or Mapa.a_vau(v[0].x, v[0].y)): continue # travessia a pé: pisa-se nas pedras
 			if t2 < 4: tira(m, "estrada", P, w2, y2, Color(1, 0, 0) if t2 == 3 else Color(0, 1, 0), v[2], v[3], float((int(q.p.x) * 7 + int(q.p.y) * 13) % 97), 0.0 if q.enc else 1.0, 0.0 if v[4] else 1.0)
 			else: tira(m, PISO[t2], P, w2, y2, Color.WHITE, v[2], v[3])
-			if t2 == 5: var d: Vector2 = (v[0] - q.p); faixa(m, "cal", q.p + d * 0.3, q.p + d * 0.62, 0.13, 0.13, Color(0.9, 0.7, 0.2))
+			if t2 == 5 and not (q.vz.size() > 2 and v[4]): var d: Vector2 = (v[0] - q.p); faixa(m, "cal", q.p + d * 0.3, q.p + d * 0.62, 0.13, 0.13, Color(0.92, 0.92, 0.9) if q.get("mu1", false) else Color(0.9, 0.7, 0.2))
 			var me: Vector2 = (q.p + v[0]) / 2
 			if (Mapa.tipo(me.x, me.y) < 2 and not Mapa.a_vau(me.x, me.y)) or (Mapa.tipo(q.p.x, q.p.y) < 2 and not Mapa.a_vau(q.p.x, q.p.y)): _ponte(m, q.p, v[0], w2 + 1.0, t2)
 		if q.enc and t > 2 and q.vz.size() > 1: _esquinas(m, q.p, q.vz)
 		if q.enc and not q.so:
 			if t < 4: disco(m, q.p, w / 2, y + 0.002, 0.0 if t == 3 else 1.0)
 			else: roda(m, PISO[t], q.p, w / 2, y + 0.002, Color.WHITE)
-		if q.luz: var o: Vector2 = q.p + Vector2(w / 2 + 1.0, w / 2 + 0.6).rotated(0.0); m.T = Transform3D(Basis(), Vector3(o.x, Mapa.sobre(o.x, o.y), o.y)); Cidade._poste(m, q.luz)
+		if q.luz: var o: Vector2 = q.p + (Vector2(w / 2 + 1.0, w / 2 + 0.6) if not q.has("fora") else q.fora * (w / 2 + 1.0)); m.T = Transform3D(Basis(), Vector3(o.x, Mapa.sobre(o.x, o.y), o.y)); Cidade._poste(m, q.luz)
 		m.T = Transform3D.IDENTITY
 
 static func _poste(m: Malha, n: int) -> void:
@@ -527,6 +554,11 @@ func _mata(k: Vector2i) -> void:
 			var s := 0.42 + h * 0.75; var T := Transform3D(Basis(Vector3.UP, h * 40.0).scaled(Vector3.ONE * s), Vector3(p.x, Mapa.altura(p.x, p.z) - 0.1, p.z)); var v: int = [0, 1, 2, 3, 6, 7, 0, 2, 4, 3][int(h * 1000) % 10]
 			for f in 2: if not D.has([v, f]): D[[v, f]] = []
 			D[[v, 0]].append(T); D[[v, 1]].append(T); continue
+		if aves.has(i) and i < aves[i].p and aves[i].c == 0 and not aves[i].ab and via_nos.has(i) and via_nos.has(aves[i].p) and mini(via_nos[i].t, via_nos[aves[i].p].t) > 3: # árvores do canteiro: uma espécie por avenida
+			var ao: Vector2 = (via_nos[i].p + via_nos[aves[i].p].p) / 2; var linha: int = b if aves[i].d % 2 == 0 else a; var v: int = [6, 2, 4, 7][linha % 4]
+			var T := Transform3D(Basis(Vector3.UP, i * 1.7).scaled(Vector3.ONE * ([0.62, 0.40, 0.46, 0.60][linha % 4] + 0.08 * absf(sin(i * 3.1)))), Vector3(ao.x, Mapa.sobre(ao.x, ao.y) + 0.1, ao.y)); for f in 2:
+				if not D.has([v, f]): D[[v, f]] = []
+				D[[v, f]].append(T)
 		if clareira.has(i) or not mata[i] or not sab[i] or Mapa.ter[i] < 2: continue
 		for q in 3:
 			var h1 := fmod(sin(i * 12.9898 + q * 78.233) * 43758.5453, 1.0); var h2 := fmod(sin(i * 39.346 + q * 11.135) * 24634.6345, 1.0); var px := (a + 0.5 + h1 * 0.46) * L; var pz := (b + 0.5 + h2 * 0.46) * L; var e: int = [0, 1, 1, 0, 1, 0, 2, 1, 0, 3][absi(int(h1 * 1000.0)) % 10] if absf(h2) > 0.12 else 1; var v := e * 2 + (i + q) % 2; var s := 0.85 + absf(h1) * 0.55

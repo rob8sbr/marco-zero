@@ -84,8 +84,15 @@ João gostou dos gráficos e apontou problemas de interface e de terreno. Feito:
 - **Cardumes de pesca** grandes, com nome e gaivotas; os barcos vão até eles e voltam. Peixe miúdo é enfeite e só aparece de perto.
 - **Zona até a beirada da rua**, mesmo em curva. **Esquinas** com raio de esquina de verdade em todos os cruzamentos; **quinas** dos prédios grossas e arredondadas.
 
+### 31/12/2026, versão 0.14
+- **Avenidas** com duas pistas de mão única e canteiro: árvores, bonde ou ônibus.
+- **Chuva de vez em quando**, mais no verão; seca e cheia das regras aparecem no tempo.
+- **Terra desconhecida** sob névoa espessa, que se abre quando é descoberta.
+- **Cardumes** sem nome na tela; só um ponto branco no mapa pequeno.
+- Corrigido: enchente, seca, geada, praga e vendaval das regras nunca aconteciam (duas funções com o mesmo nome). Corrigido o alinhamento dos prédios grandes, torto na 0.13.
+
 ### Depois
-Avenidas com corredor de bonde ou ônibus; viadutos; faixa de grama entre calçada e rua nas arborizadas.
+Viadutos; faixa de grama entre calçada e rua nas arborizadas.
 
 ## O que falta em relação ao plano
 - Do jogo original: animação de abertura e galeria de construções.

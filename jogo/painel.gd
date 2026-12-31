@@ -265,7 +265,7 @@ func encolhe(sim: bool) -> void: # bandeja recolhida: só o que foi escolhido, c
 	if ult_band.is_empty() or curta == sim: return
 	curta = sim; bandeja(ult_band)
 const ICO_Z := {"1": "casa", "2": "loja", "6": "fabrica", "3": "planta", "v": "mata", "7": "cruz", "8": "limpar", "0": "limpar"}
-const ICO_S := {"terra": "trilha", "calc": "ped", "asf": "via", "luz": "luz", "esg": "cano", "agu": "que", "tudo": "dest", "vias": "via", "predios": "casa", "mata": "mata", "bat": "binoculo", "gra": "mochila", "ent": "montes", "can": "barco"}
+const ICO_S := {"terra": "trilha", "calc": "ped", "asf": "via", "ave": "via", "luz": "luz", "esg": "cano", "agu": "que", "tudo": "dest", "vias": "via", "predios": "casa", "mata": "mata", "bat": "binoculo", "gra": "mochila", "ent": "montes", "can": "barco"}
 const PASSO := 159 # largura de um cartão mais o vão
 func bandeja(m: Dictionary) -> void:
 	for q in ferr: aperta(ferr[q], q == m.f)

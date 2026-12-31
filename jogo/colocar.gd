@@ -85,7 +85,7 @@ func funda(i: int) -> void: # o marco zero segue o mouse até ser fincado
 	jogo.suja_prev = true
 
 # ---------------------------------------------------------------- vias e muros: a forma vem pronta das regras, igual à da obra terminada
-static func _largura(k: String) -> float: return {"3": Cidade.LARG[3], "4": Cidade.LARG[4], "5": Cidade.LARG[5], "pal": 1.2, "muro": 2.4, "dique": 4.0, "cais": 4.0}.get(k, 1.6)
+static func _largura(k: String) -> float: return {"3": Cidade.LARG[3], "4": Cidade.LARG[4], "5": Cidade.LARG[5], "ave": 20.5, "pal": 1.2, "muro": 2.4, "dique": 4.0, "cais": 4.0}.get(k, 1.6)
 static func _pontos(l: Array) -> PackedVector2Array: return Cidade.liga(l.map(func(v): return Vector2(v[0], v[1]) * Mapa.L))
 func _fita(l: Array, w: float, c: Color, reta := false) -> void: # miolo transparente, beiradas vivas e uma bola em cada ponta
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)

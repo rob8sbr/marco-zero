@@ -634,7 +634,7 @@ const juntoRio = i => { const K = calado(); let f = false; around(i, 1, j => { i
 // ---------- Alinhamento: para que lado corre a via mais próxima ----------
 const LIGA = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [-1, -1], [1, -1]], centroC = i => [X(i), Y(i)];
 // A rua que contorna a praça só entra nela pelos quatro lados
-const semLiga = (i, j) => { if (!S.anel) return false; const a = cheb(i, S.center), b = cheb(j, S.center); return Math.min(a, b) === 1 && Math.max(a, b) === 2 && X(i) !== X(S.center) && Y(i) !== Y(S.center); };
+const semLiga = (i, j) => { if (S.ave && separaAve(i, j)) return true; /* b.hs: canteiro da avenida */ if (!S.anel) return false; const a = cheb(i, S.center), b = cheb(j, S.center); return Math.min(a, b) === 1 && Math.max(a, b) === 2 && X(i) !== X(S.center) && Y(i) !== Y(S.center); };
 const ligados = (i, min) => { const x = X(i), y = Y(i), o = []; for (const [p, q] of LIGA) { if (!inside(x + p, y + q)) continue; const j = I(x + p, y + q); if (S.road[j] >= min && !semLiga(i, j) && !(p && q && (S.road[I(x + p, y)] >= min || S.road[I(x, y + q)] >= min))) o.push(j); } return o; };
 // Para onde vai a via que sai de i por j: anda alguns trechos, sempre em frente, e devolve a direção geral
 function segue(i, j, min, passos = 5) {
@@ -1038,7 +1038,8 @@ function planeja(a, b, modo = 'auto', tipo = 3) {
   if (l && modo === 'auto' && !sobre && fim !== a) { const r = linhaR(a, fim), c = custoDe(r, tipo); if (c <= custoDe(l, tipo) * 1.2 + 3) l = r; }
   PLC = { ch, S, l: l || [] }; return PLC.l.slice();
 }
-function roadQuote(cells, kind) {
+function roadQuote(cells, kind) { return tool === 'via' && sub === 'ave' && PLANO ? aveQuote() : viaQuote(cells, kind); } // b.hs: avenida tem conta própria
+function viaQuote(cells, kind) {
   if (kind === 'luz') return luzQuote(cells); if (kind === 'esg') return esgQuote(cells); if (kind === 'agu') return aguQuote(cells); const E = equipo();
   let m = 0, ok = [], hit = 0; const pl = new Set(S.vias.filter(v => v.k !== 'muro' && v.k !== 'pal').flatMap(v => v.c)); // b.hs
   for (const i of new Set(cells)) {
@@ -1906,7 +1907,7 @@ const vezGrave = () => vezAld() && S.tick >= (S.aldG || 0); // assunto sério ab
 const quieta = e => e.t === 'con' || e.t === 'tro' || e.t === 'pre', ESPERA = 14; // visita comum não interrompe o jogo: espera na praça ou no portão e vai embora sem mágoa
 function manda(a, t, ex = {}) { const p = route(a.i, S.center, 0, 8) || route(a.i, S.center, 0, 9); if (!p || p.length < 4) return false; S.emi.push({ id: S.nf = (S.nf || 0) + 1, al: a.id, t, p, g: 0, g0: 0, i: a.i, n: t === 'ref' ? 9 : t === 'ult' ? 6 : 3, ...ex }); a.eT = S.tick; return true; }
 // Cidade cercada: quem chega para na entrada e pede licença. Alguns escondem armas
-function rumoDe(i) { const dx = X(i) - X(S.center), dy = Y(i) - Y(S.center), v = Math.abs(dy) > Math.abs(dx) * .45 ? dy < 0 ? 'norte' : 'sul' : '', h = Math.abs(dx) > Math.abs(dy) * .45 ? dx < 0 ? 'oeste' : 'leste' : ''; return v && h ? (v === 'norte' ? 'nor' : 'su') + (h === 'oeste' ? 'doeste' : 'deste') : v || h; }
+function ladoDe(i) { const dx = X(i) - X(S.center), dy = Y(i) - Y(S.center), v = Math.abs(dy) > Math.abs(dx) * .45 ? dy < 0 ? 'norte' : 'sul' : '', h = Math.abs(dx) > Math.abs(dy) * .45 ? dx < 0 ? 'oeste' : 'leste' : ''; return v && h ? (v === 'norte' ? 'nor' : 'su') + (h === 'oeste' ? 'doeste' : 'deste') : v || h; }
 function barra(e, g1) {
   // b.hs: no Marco Zero quem chega para na entrada da vila e pede licença, com ou sem cerca. S.visL dispensa as visitas comuns
   if (!e.ok && !e.pede && !(S.visL && quieta(e)) && !(ENC && dentro(S.center))) { const k = Math.min(e.p.length - 2, Math.round(g1)), R = 9 + Math.min(12, Math.sqrt(S.pop) / 5), al = aldId(e.al); if (al && k > 0 && dist(e.p[k], S.center) <= R) { e.g = k; e.i = e.p[k]; e.pede = 1; e.aberta = 1; e.arm = rn2() < perigo(e, al) * .6 ? 1 : 0; e.sus = rn2() < (e.arm ? .5 : .04) ? 1 : 0; fezAld(!quieta(e)); S.evt.push('port:' + e.id); return true; } }
@@ -2097,8 +2098,8 @@ const CONSUMO = [[1949, 0], [1955, .8], [1980, 1.1], [2001, 1.35], [2030, 1.55]]
 const LEVA = { terminal: 6000, bondes: 2500, metro: 7000, vlt: 6000, bici: 800 }, GERA = { usina: 14000, subest: 18000, eolico: 12000, solar: 9000 }, RENDE = { shopping: 42, edificio: 24, polotec: 62, estadio: 8 }, MORA = 600;
 const fx = k => !!S.fx && (S.fx[k] || 0) > S.tick, liga = (k, anos) => { S.fx[k] = S.tick + anos * 4; }, idosos = () => curva(IDOSOS, year());
 function transito() { // S.jam: 0 anda livre, 1 parou. S.cole: parte das viagens feita em transporte coletivo
-  S.jam = 0; S.cole = 0; if (year() < 1950 || S.pop < 1500) return; let vaga = 60; for (let i = 0; i < N; i++) { const r = S.road[i]; if (r > 2) vaga += r === 5 ? 4.5 : r === 4 ? 2.2 : .6; } vaga += 700 * ativos('viaduto').length;
-  let v = 0; for (const k in LEVA) { const n = ativos(k).length; v += LEVA[k] * (k === 'metro' && n < 2 ? .25 * n : n); } S.cole = Math.min(.75, .8 * v * (1 + .12 * plt('passe')) / S.pop);
+  S.jam = 0; S.cole = 0; if (year() < 1950 || S.pop < 1500) return; let vaga = 60; for (let i = 0; i < N; i++) { const r = S.road[i]; if (r > 2) vaga += r === 5 ? 4.5 : r === 4 ? 2.2 : .6; } for (const k in S.ave || {}) if (viaAve(+k)) vaga += 5.5; /* b.hs: avenida */ vaga += 700 * ativos('viaduto').length;
+  let v = 0; for (const k in LEVA) { const n = ativos(k).length; v += LEVA[k] * (k === 'metro' && n < 2 ? .25 * n : n); } v += levaCor(); S.cole = Math.min(.75, .8 * v * (1 + .12 * plt('passe')) / S.pop);
   const carros = (S.pop * curva(CARROS, year()) + 260 * ativos('edificio').length) * (1 - S.cole) * (S.leis.rodizio ? .82 : 1) * (fx('petroleo') ? .85 : 1); S.carros = Math.round(carros); S.jam = Math.max(0, Math.min(1, (carros / vaga - .35) / .9));
 }
 function energia() { // S.ener: parte da energia pedida que a cidade consegue entregar
