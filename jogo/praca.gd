@@ -9,6 +9,7 @@ static func marco() -> Mesh: # o marco sozinho, para seguir o mouse antes da fun
 static func faz(nv: int, c: Vector3, arv: Array) -> Node3D:
 	var no := Node3D.new(); var m := Malha.new(); var y := c.y; no.set_meta("nv", nv); var P := func(x: float, z: float) -> Vector3: return Vector3(c.x + x, Mapa.sobre(c.x + x, c.z + z), c.z + z)
 	var em := func(x: float, z: float, g := 0.0, h := 0.0) -> void: m.T = Transform3D(Basis(Vector3.UP, g), P.call(x, z) + Vector3(0, h, 0))
+	if nv > 1: _piso(m, ["", "", "paralelo", "cais", "cais", "concreto", "granito"][mini(nv, 6)], c, 21.0, 0.045, [Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE, Color(1.12, 1.11, 1.08), Color(1.0, 1.0, 0.98), Color(1.2, 1.18, 1.15)][mini(nv, 6)]) # calçada até a rua, sem beirada de grama
 	match nv:
 		1:
 			_chao(m, "borda", c, 17.0, 0.05); m.T = Transform3D(Basis(), c); var r := RandomNumberGenerator.new(); r.seed = 7

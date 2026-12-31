@@ -310,7 +310,7 @@ function calado() {
   K.ter = S.ter; K.mar = mar; NAV = null; return CALA = K;
 }
 const vao = r => !r ? 3 : r < 3 ? 1 : r === 3 ? 2 : 3; // altura da ponte: pinguela, madeira, arco de pedra
-const passaB = (i, cl) => S.ter[i] === T.MAR || (S.ter[i] === T.RIO && calado()[i] >= cl && vao(S.road[i]) >= cl);
+const passaB = (i, cl) => S.ter[i] === T.MAR || (S.ter[i] === T.RIO && calado()[i] >= cl && vao(S.road[i] < 3 && vaus()[i] ? 0 : S.road[i]) >= cl);
 // Caminho pela água até sair do mapa, no maior barco que couber. Sem saída, o barco só circula por ali.
 function navega(b) {
   const K = calado(); if (!NAV || NAV.t !== S.tick || NAV.S !== S) NAV = { t: S.tick, S, r: {} }; if (NAV.r[b.id] !== undefined) return NAV.r[b.id];
@@ -688,12 +688,21 @@ function kill(b) { if (b.hs) return; celulas(b).forEach(j => { if (S.b[j] === b.
 
 // ---------- Caminhos: cada viagem gasta o chão, e o chão gasto vira trilha e depois rua ----------
 let G = new Float64Array(N), FROM = new Int32Array(N), SEEN = new Int32Array(N), stamp = 0;
+// b.hs: baixios, lugares do rio que se atravessam a pé. Saem só do desenho do rio, então valem também em partida antiga
+let VAUS = null; function vaus() {
+  if (VAUS && VAUS.S === S && VAUS.t === S.ter) return VAUS.m; const m = new Uint8Array(N), l = [], rio = (x, y) => inside(x, y) && S.ter[I(x, y)] === T.RIO, seco = (x, y) => inside(x, y) && S.ter[I(x, y)] > 1;
+  const corda = (x, y, a, b) => { let p = 0, q = 0; while (p < 9 && rio(x - a * (p + 1), y - b * (p + 1))) p++; while (q < 9 && rio(x + a * (q + 1), y + b * (q + 1))) q++; return seco(x - a * (p + 1), y - b * (p + 1)) && seco(x + a * (q + 1), y + b * (q + 1)) ? [p, q] : null; };
+  for (let i = 0; i < N; i++) { if (S.ter[i] !== T.RIO) continue; const x = X(i), y = Y(i), h = corda(x, y, 1, 0), v = corda(x, y, 0, 1), n = Math.min(h ? h[0] + h[1] + 1 : 99, v ? v[0] + v[1] + 1 : 99); if (n > 7) continue; l.push([(i * 2654435761 >>> 0) / 4294967296 + n * .03, i, h && h[0] + h[1] + 1 === n ? 1 : 0]); }
+  l.sort((a, b) => a[0] - b[0]); const pos = []; for (const [, i, hz] of l) { if (pos.some(j => dist(i, j) < 24)) continue; let mar = false; around(i, 7, j => { if (S.ter[j] === T.MAR) mar = true; }); if (mar) continue; pos.push(i);
+    for (let o = -1; o <= 1; o++) { const x = X(i) + (hz ? 0 : o), y = Y(i) + (hz ? o : 0); if (!rio(x, y)) continue; const c = hz ? corda(x, y, 1, 0) : corda(x, y, 0, 1); if (!c || c[0] + c[1] > 8) continue; for (let k = -c[0]; k <= c[1]; k++) m[hz ? I(x + k, y) : I(x, y + k)] = 1; } }
+  VAUS = { S, t: S.ter, m, n: pos }; return m;
+}
 function step(i, rail, m) { // m: 1 passa por cima de muro (ataque), 2 desvia de dentro do cerco, 4 não entra na água (bicho), 8 atravessa rio de canoa e contorna morros (gente em viagem)
   const t = S.ter[i]; if (t === T.MAR) return Infinity;
   if (rail) return t === T.RIO ? 5 : (t === T.SERRA ? 13 : t === T.MORRO ? 6 : 1.5) + (S.b[i] ? 7 : 0) + (S.road[i] ? 1 : 0);
   if (!(m & 1) && muroFecha(i)) return Infinity; if (m & 2 && (dentro(i) || S.muro[i])) return Infinity; if (S.al[i]) return 18; if (S.zone[i] > 6 && !(S.road[i] > 2)) return 12; const r = S.road[i]; if (r) return [0, 1.2, .8, .6, .5, .5][r]; if (S.muro[i]) return 26;
-  if (t === T.SERRA || (m & 8 && t === T.MORRO)) return Infinity; if (t === T.RIO && m & 4) return Infinity; if (t === T.RIO && m & 8) return 9; // só expedições sobem a serra (trilha)
-  if (S.fec[i] > S.tick) return t === T.RIO ? 60 : 9; if (t === T.RIO) return 30;
+  if (t === T.SERRA || (m & 8 && t === T.MORRO)) return Infinity; if (t === T.RIO && vaus()[i]) return 3.4; if (t === T.RIO && m & 4) return Infinity; if (t === T.RIO && m & 8) return 9; // só expedições sobem a serra (trilha)
+  if (S.fec[i] > S.tick) return t === T.RIO ? 140 : 9; if (t === T.RIO) return 90;
   if (S.b[i]) return S.B[S.b[i]].k === 'roca' ? 4 : 30;
   return 2.2 + (S.mata[i] ? 1.4 : 0) + (t === T.MORRO ? 5 : 0);
 }
@@ -732,7 +741,7 @@ function wearTick() {
     if (r >= 3 || S.b[i] || S.al[i]) continue; if (S.fec[i] > S.tick) { S.road[i] = 0; S.wear[i] = 0; continue; } // caminho muroFecha pelo governo: seis anos sem virar trilha de novo
     if (S.zone[i] > 6) { S.road[i] = 0; continue; } // ninguém abre trilha entre as covas
     if (S.muro[i]) { S.road[i] = 0; S.wear[i] = 0; continue; } // trilha nunca atravessa muro nem paliçada
-    if (S.ter[i] === T.RIO && w < 6 && !r) continue;
+    if (S.ter[i] === T.RIO && !vaus()[i]) { S.road[i] = 0; S.wear[i] = 0; continue; } // b.hs: ninguém abre passagem no rio fundo; só ponte do governo ou baixio
     S.road[i] = w > 13 ? R.INFORMAL : r === R.INFORMAL && w > 5 ? R.INFORMAL : w > 1.7 || (r && w > .7) ? R.TRILHA : 0;
     if (S.road[i]) S.mata[i] = 0;
   }
@@ -750,9 +759,9 @@ function rural(i) { if (perimetro()[i]) return false; let perto = false, casas =
 const cabanas = () => todos('casa').filter(b => b.ru === 2);
 const aguaPerto = i => { let f = 0; around(i, 1, j => { if (S.ter[j] === T.MAR) f = 2; else if (S.ter[j] === T.RIO && !f) f = 1; }); return f; };
 function porNecessidade() { // antes de procurar lote, parte das famílias vai viver do campo ou da pesca
-  const r = rnd(), pr = perimetro();
-  if (r < .16 && cabanas().length < Math.min(26, 1 + S.pop / 75) * (S.ali < 1 ? 2 : 1)) { let best = -1e9, at = -1; const vs = cabanas(); for (let k = 0; k < 500; k++) { const i = I(Math.max(0, Math.min(W - 1, X(S.center) + ri(61) - 30)), Math.max(0, Math.min(H - 1, Y(S.center) + ri(61) - 30))); if (!free(i) || S.zone[i] || S.rec[i] || S.wear[i] > 1 || pr[i] || tratado(i)) continue; const a = aguaPerto(i); if (!a) continue; const viz = vs.filter(b => dist(b.i, i) < 5).length, v = a * 3 - dist(i, S.center) * .2 + (viz === 1 || viz === 2 ? 1.6 : viz > 3 ? -5 : 0) - (S.mata[i] ? .6 : 0) + rnd() * 2; if (v > best) { best = v; at = i; } } if (at >= 0) return [at, 2]; }
-  const rs = list('roca'); if (r > .16 && r < .42 && todos('casa').filter(b => b.ru === 1).length < rs.length / 6) for (let k = 0; k < 30; k++) { const o = rs[ri(rs.length)], x = X(o.i) + ri(5) - 2, y = Y(o.i) + ri(5) - 2; if (!inside(x, y)) continue; const i = I(x, y); if (free(i) && !S.zone[i] && !S.rec[i] && S.wear[i] <= 1 && !tratado(i) && rural(i)) return [i, 1]; }
+  const r = rnd(), pr = perimetro(), pe = aPe();
+  if (r < .16 && cabanas().length < Math.min(26, 1 + S.pop / 75) * (S.ali < 1 ? 2 : 1)) { let best = -1e9, at = -1; const vs = cabanas(); for (let k = 0; k < 500; k++) { const i = I(Math.max(0, Math.min(W - 1, X(S.center) + ri(61) - 30)), Math.max(0, Math.min(H - 1, Y(S.center) + ri(61) - 30))); if (!free(i) || !pe[i] || S.zone[i] || S.rec[i] || S.wear[i] > 1 || pr[i] || tratado(i)) continue; const a = aguaPerto(i); if (!a) continue; const viz = vs.filter(b => dist(b.i, i) < 5).length, v = a * 3 - dist(i, S.center) * .2 + (viz === 1 || viz === 2 ? 1.6 : viz > 3 ? -5 : 0) - (S.mata[i] ? .6 : 0) + rnd() * 2; if (v > best) { best = v; at = i; } } if (at >= 0) return [at, 2]; }
+  const rs = list('roca'); if (r > .16 && r < .42 && todos('casa').filter(b => b.ru === 1).length < rs.length / 6) for (let k = 0; k < 30; k++) { const o = rs[ri(rs.length)], x = X(o.i) + ri(5) - 2, y = Y(o.i) + ri(5) - 2; if (!inside(x, y)) continue; const i = I(x, y); if (free(i) && pe[i] && !S.zone[i] && !S.rec[i] && S.wear[i] <= 1 && !tratado(i) && rural(i)) return [i, 1]; }
   return null;
 }
 function expansao() { // a cidade alcança o campo: as casas de lá passam a precisar de regularização
@@ -767,11 +776,11 @@ const semRenda = forced => (forced ? .35 : S.era > 1 ? .2 : .08) * [.5, 1, 1.9][
 function site(poor) {
   const todosL = lotes(), lt = poor ? [] : todosL; perimetro();
   const bs = Object.values(S.B), guards = [...ativos('guarda'), ...ativos('delegacia'), ...ativos('quartel')], poles = bs.filter(b => b.k === 'ind' || b.k === 'estacao'); let best = -1e9, at = -1;
-  for (let k = 0; k < 80; k++) {
+  const pe = aPe(); for (let k = 0; k < 80; k++) {
     let i;
     if (lt.length && k < 50) i = lt[ri(lt.length)]; else if (rnd() < .72) { const b = bs[ri(bs.length)], r = 1 + ri(4), x = X(b.i) + ri(2 * r + 1) - r, y = Y(b.i) + ri(2 * r + 1) - r; if (!inside(x, y)) continue; i = I(x, y); } else i = ri(N);
     const onField = S.b[i] && S.B[S.b[i]].k === 'roca' && S.era > 1 && S.sobra && S.zone[i] !== Z.LAVOURA; // só se perde lavoura quando há comida de sobra
-    if (!(free(i) || onField) || S.rec[i] || S.wear[i] > 1 || S.rail.includes(i) || S.zone[i] > 6 || tratado(i)) continue;
+    if (!(free(i) || onField) || !pe[i] || S.rec[i] || S.wear[i] > 1 || S.rail.includes(i) || S.zone[i] > 6 || tratado(i)) continue;
     const d = nearRoad(i, 1, 2); let nb = 0; around(i, 1, j => { nb += S.b[j] && S.B[S.b[j]].k !== 'roca' ? 1 : 0; });
     let s = (d === 1 ? 3 : d === 2 ? 1.8 : 0) - Math.min(dist(i, S.center), poles.reduce((m, b) => Math.min(m, dist(b.i, i) * 1.15 + 1.5), 99)) * (S.era > 1 ? .11 : .17) + (S.fresh[i] <= 5 ? 1 : 0) + Math.min(nb, 3) * .5 - (nb > 4 && !(poor && year() >= 1890) ? 3 : 0) + (year() < MURO.ate && dentro(i) ? 1.2 : 0) + rnd() * 2.2;
     const z = S.zone[i]; if (S.ter[i] === T.MORRO) s -= poor && year() >= 1890 ? -1.6 : S.era > 1 ? 1 : 2.6; if (S.mata[i]) s -= S.leis.matas ? 9 : .8;  if (onField) s -= .8;
@@ -851,8 +860,8 @@ function settle(forced) {
   const reg = regular(i, Z.MORADIA), cam = !reg && rural(i), mt = reg ? '' : cam ? 'rural' : !havia ? 'lote' : forced ? 'removidos' : 'renda', h = put('casa', i, { f: reg || cam ? 1 : 0, p: 4, l: 1 }); if (cam) h.ru = 1; else if (mt) h.mt = mt; S.mot = S.mot || []; S.mot.push([S.tick, mt || 'ok']); if (S.mot.length > 400) S.mot.shift(); walk(h, 2.2);
 }
 function addField() {
-  let best = -1e9, at = -1; const hs = list('casa'), zl = []; for (let i = 0; i < N; i++) if (S.zone[i] === Z.LAVOURA && free(i)) zl.push(i);
-  for (let k = 0; k < 60; k++) { let i; if (k % 2 && zl.length) i = zl[ri(zl.length)]; else { const h = hs[ri(hs.length)], x = X(h.i) + ri(13) - 6, y = Y(h.i) + ri(13) - 6; if (!inside(x, y)) continue; i = I(x, y); } if (!free(i) || S.rec[i] || S.zone[i] > 6 || tratado(i) || S.wear[i] > .5 || S.ter[i] === T.MORRO || S.zone[i] === Z.MATA || S.zone[i] === Z.MORADIA || S.zone[i] === Z.COMERCIO || S.zone[i] >= Z.OFICIO || (S.zone[i] !== Z.LAVOURA && adensado(i))) continue;
+  const pe = aPe(); let best = -1e9, at = -1; const hs = list('casa'), zl = []; for (let i = 0; i < N; i++) if (S.zone[i] === Z.LAVOURA && free(i)) zl.push(i);
+  for (let k = 0; k < 60; k++) { let i; if (k % 2 && zl.length) i = zl[ri(zl.length)]; else { const h = hs[ri(hs.length)], x = X(h.i) + ri(13) - 6, y = Y(h.i) + ri(13) - 6; if (!inside(x, y)) continue; i = I(x, y); } if (!free(i) || !pe[i] || S.rec[i] || S.zone[i] > 6 || tratado(i) || S.wear[i] > .5 || S.ter[i] === T.MORRO || S.zone[i] === Z.MATA || S.zone[i] === Z.MORADIA || S.zone[i] === Z.COMERCIO || S.zone[i] >= Z.OFICIO || (S.zone[i] !== Z.LAVOURA && adensado(i))) continue;
     let nf = 0; around(i, 1, j => { nf += S.b[j] && S.B[S.b[j]].k === 'roca' ? 1 : 0; });
     const s = S.fert[i] * 2 + Math.min(nf, 3) + (S.zone[i] === Z.LAVOURA ? 5 : 0) + Math.min(dist(i, S.center), 12) * .25 - (S.mata[i] ? 1 : 0) + rnd(); if (s > best) { best = s; at = i; } }
   if (at >= 0) { put('roca', at, { f: S.zone[at] === Z.LAVOURA ? 1 : 0 }); if (S.zone[at] === Z.LAVOURA && nearRoad(at, 4, 1) > 4) caminhoRoca(at, 9); }
@@ -1052,13 +1061,13 @@ function trailFrom(i) { const q = [i], s = new Set(q); for (let k = 0; k < q.len
 const ACESSO = { 1: 2, 2: 2, 3: 5, 6: 2, 7: 3, 8: 3 };
 // Lavoura não pede via: basta dar para chegar por terra (vau de rio vale). Os colonos abrem o caminho
 let APE = null; function aPe() {
-  if (APE && APE.S === S && APE.t === S.tick) return APE.m; const m = new Uint8Array(N), q = [S.center]; m[S.center] = 1;
-  for (let h = 0; h < q.length; h++) { const x = X(q[h]), y = Y(q[h]); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (!inside(x + a, y + b)) continue; const i = I(x + a, y + b); if (m[i] || !(dry(i) || S.ter[i] === T.RIO || S.road[i])) continue; m[i] = 1; q.push(i); } } APE = { S, t: S.tick, m }; return m;
+  if (APE && APE.S === S && APE.t === S.tick) return APE.m; const m = new Uint8Array(N), q = [S.center, ...(S.rurais || []).map(c => c.i)]; for (const i of q) m[i] = 1; /* b.hs: comunidade rural também é ponto de partida */
+  for (let h = 0; h < q.length; h++) { const x = X(q[h]), y = Y(q[h]); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (!inside(x + a, y + b)) continue; const i = I(x + a, y + b); if (m[i] || !(dry(i) || S.road[i] || vaus()[i])) continue; /* b.hs: rio só por ponte ou baixio */ m[i] = 1; q.push(i); } } APE = { S, t: S.tick, m }; return m;
 }
 function caminhoRoca(i, w) { // trilha do lote até a via ou trilha mais próxima no rumo da cidade
-  const c = route(i, S.center); if (!c) return 0; if (dist(c[0], i) > dist(c[c.length - 1], i)) c.reverse(); let n = 0; for (const j of c) { if (S.road[j] && j !== i) break; if (S.b[j] || S.al[j] || j === i) continue; S.wear[j] = Math.max(S.wear[j], w); if (dry(j) && !S.muro[j] && S.zone[j] < 7) { S.road[j] = R.TRILHA; S.mata[j] = 0; } S.fec[j] = 0; n++; } return n;
+  const c = route(i, S.center); if (!c) return 0; if (dist(c[0], i) > dist(c[c.length - 1], i)) c.reverse(); let n = 0; for (const j of c) { if (S.road[j] && j !== i) break; if (S.b[j] || S.al[j] || j === i) continue; S.wear[j] = Math.max(S.wear[j], w); if ((dry(j) || vaus()[j]) && !S.muro[j] && S.zone[j] < 7) { S.road[j] = R.TRILHA; S.mata[j] = 0; } S.fec[j] = 0; n++; } return n;
 }
-const semAcesso = (cells, z) => !cells.some(sabe) ? 'Terra desconhecida. Mande uma expedição antes.' : z === Z.LAVOURA ? 'Só se chega ali pela água. Escolha terras do lado da cidade.' : 'Sem acesso. Abra uma via oficial por perto antes de marcar aqui.';
+const semAcesso = (cells, z) => !cells.some(sabe) ? 'Terra desconhecida. Mande uma expedição antes.' : z === Z.LAVOURA ? 'Só se chega ali pela água. Faça uma ponte, use um baixio ou escolha terras deste lado do rio.' : 'Sem acesso. Abra uma via oficial por perto antes de marcar aqui.';
 function zoneQuote(cells, z) { const pe = z === Z.LAVOURA ? aPe() : null, pl = planejado(), d = ACESSO[z], ok = []; let fora = 0, toca = !d; for (const i of cells) { if (!dry(i) || !sabe(i) || S.al[i] || (d && tratado(i))) continue; let a = !d || (pe && pe[i]); if (d && !a && !pe) around(i, d, j => { if (S.road[j] >= 3 || pl.has(j)) a = true; }); if (a) toca = true; if (S.zone[i] === z) continue; if (!a) fora++; ok.push(i); } return toca ? { ok, fora, m: 0 } : { ok: [], fora: fora || 1, m: 0 }; }
 // Preenchimento: a partir de um ponto, toma toda a área cercada por vias oficiais, água, serra, muros, trilhos, aldeias e prédios públicos.
 // Pinta só o que tem a mesma zona do ponto clicado, então um comércio já marcado no meio do quarteirão fica como está

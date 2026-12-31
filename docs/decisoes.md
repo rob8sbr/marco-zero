@@ -59,6 +59,21 @@ João gostou dos gráficos e apontou problemas de interface e de terreno. Feito:
 - **Rios correm para o mar**; sem mar no mapa, para a borda por onde deságuam. Rio estreito corre mais, e a corrente entra um pouco no mar.
 - **Baías e lagos têm água tranquila**, a pedido do João: onda só onde a costa enxerga mar aberto.
 
+## 31/12/2026, versão 0.11: rios, menus, ermida e praça
+- **Bandejas**: a construção aparece inteira dentro da ficha, e só fichas inteiras são mostradas.
+- **Rios se atravessam por ponte ou baixio.** Baixio é raso, com cascalho no fundo; gente a pé passa por ele, carro e carroça não. Ninguém planta do outro lado sem passagem.
+- **Comunidades rurais** podem nascer na outra margem ou em terra fértil conhecida, com casas e roças próprias (correção do João no mesmo dia: só roça solta é proibida).
+- **Pedras** em rios e na costa; nos rios formam corredeiras com espuma.
+- **Correnteza**: o desenho embaralhava o movimento e parecia ir ao contrário. Medido na tela: desce para o mar. Troncos e aguapés boiam junto.
+- **Ermida** é uma capelinha de madeira até a praça ajardinada.
+- **Sem beirada de grama** entre praça, rua e construções modernas. O anel da praça é calçado junto com ela (`anel()`).
+
+### Pedidos do João para as próximas versões
+1. **Manutenção** (a seguinte): a partir de 50 anos, prédio público pede manutenção; particular só pede se for tombado, porque o cuidado é do dono. Mais de 100 anos sem manutenção, ou desabamento, vira ruína. Particular pode virar ruína ou dar lugar a um novo. Público pode receber manutenção ou ser modernizado: rende mais e perde o caráter histórico.
+2. **Avenidas** nas cidades modernas, que depois podem ter corredor de bonde ou de ônibus.
+3. No futuro: viadutos ("não é um problema para agora") e faixa de grama entre calçada e rua, principalmente nas arborizadas.
+4. **Praça na grade do mapa**, para as ruas saírem retas: trabalho parado, falta João confirmar.
+
 ## O que falta em relação ao plano
 - Do jogo original: animação de abertura e galeria de construções.
 - Etapa 6: instalador, cidades na nuvem, atualizações e certificado da Apple (só se for distribuir).

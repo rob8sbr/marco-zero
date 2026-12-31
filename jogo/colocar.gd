@@ -54,6 +54,7 @@ func previa(m: Dictionary) -> void: # resposta da posição sob o mouse
 	if jogo.ferr != "obra" or jogo.tem_linha or jogo.zsub == "": casa.visible = false; jogo.ui.etiqueta(txt if jogo.ferr in ["zona", "dest"] and m.ok.size() > 1 else "", ruim); return
 	var i := int(m.get("b", -1)); if i < 0: casa.visible = false; return
 	var b := {"id": 7, "k": jogo.zsub, "i": i, "l": 1, "y": int(jogo.ultimo.get("ano", 1750)), "ob": 0, "m": 0, "f": 1}; if not ruim and m.ok.size() > 1: b.c = m.ok; if m.g is Array: b.g = m.g
+	if b.k == "ermida" and int(jogo.ultimo.get("pn", 1)) < 3: b.md = 1
 	_aneis(Mapa.meio(i)); tom.albedo_color = Color(1.0, 0.25, 0.15, 0.55) if ruim else Color(1.0, 0.85, 0.45, 0.28)
 	if Cidade.VERDES.has(b.k): casa.visible = false; jogo.ui.etiqueta(txt, ruim); return
 	jogo.ui.etiqueta(txt + ("" if ruim else "\nR gira"), ruim)

@@ -2,14 +2,15 @@ class_name Mare
 # Movimento da água: ondas que chegam à costa e correnteza dos rios até a foz.
 # costa: por ponto de 6 m, R = metros até a areia, G = força da onda (0 no rio, menor em baía fechada)
 # fluxo: por quadra, RG = rumo e velocidade da corrente
+static var fl := PackedVector2Array(); static var quedas := PackedFloat32Array(); const VEL := 2.9 # metros por segundo na corrente mais forte; o mesmo número está no shader
 const R := 2; const ALCANCE := 46.0 # metros da areia em que há onda
 const V8 := [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]
 
 static func aplica(mapa: Node3D, agua: ShaderMaterial, plano: MeshInstance3D) -> void:
 	var W := Mapa.W; var H := Mapa.H; var L := Mapa.L
-	var fl := corrente(Mapa.ter, W, H); var f := abrigo(W, H, fl); var ca := PackedVector3Array(); ca.resize(W * H) # B: 1 na água tranquila (baía, lago)
-	for i in W * H: ca[i] = Vector3(fl[i].x, fl[i].y, 1.0 - f[i] if Mapa.ter[i] != 1 else 1.0 - smoothstep(0.05, 0.4, fl[i].length()))
-	var img := Image.create_from_data(W, H, false, Image.FORMAT_RGBF, ca.to_byte_array()); img.convert(Image.FORMAT_RGBH); agua.set_shader_parameter("fluxo", ImageTexture.create_from_image(img))
+	fl = corrente(Mapa.ter, W, H); var f := abrigo(W, H, fl); _quedas(f); var qa := _alarga(quedas); var ca := PackedColorArray(); ca.resize(W * H) # B: 1 na água tranquila (baía, lago); A: água agitada por pedras
+	for i in W * H: ca[i] = Color(fl[i].x, fl[i].y, 1.0 - f[i] if Mapa.ter[i] != 1 else 1.0 - smoothstep(0.05, 0.4, fl[i].length()), qa[i] if Mapa.ter[i] == 1 else 0.0)
+	var img := Image.create_from_data(W, H, false, Image.FORMAT_RGBAF, ca.to_byte_array()); img.convert(Image.FORMAT_RGBAH); agua.set_shader_parameter("fluxo", ImageTexture.create_from_image(img))
 	var d := distancias(W, H); var A := W * R; var c := PackedVector2Array(); c.resize(A * H * R)
 	for i in c.size(): var j := (i / A / R) * W + (i % A) / R; c[i] = Vector2(d[i], maxf(f[j], 0.08) if Mapa.ter[j] != 1 else 0.0)
 	img = Image.create_from_data(A, H * R, false, Image.FORMAT_RGF, c.to_byte_array()); img.convert(Image.FORMAT_RGH); agua.set_shader_parameter("costa", ImageTexture.create_from_image(img)); agua.set_shader_parameter("tam", Vector2(W, H) * L)
@@ -24,6 +25,29 @@ static func aplica(mapa: Node3D, agua: ShaderMaterial, plano: MeshInstance3D) ->
 		for q in [[4, 0.0, 420.0], [1, 420.0, 0.0]]:
 			var m := _malha(perto, x, y, q[0]); if m == null: break
 			var n := MeshInstance3D.new(); n.mesh = m; n.material_override = agua; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.visibility_range_begin = q[1]; n.visibility_range_end = q[2]; mapa.add_child(n)
+
+static func rumo(p: Vector2) -> Vector2: # corrente no ponto, suave entre quadras
+	var u := p.x / Mapa.L - 0.5; var v := p.y / Mapa.L - 0.5; var a := clampi(int(floor(u)), 0, Mapa.W - 2); var b := clampi(int(floor(v)), 0, Mapa.H - 2); var i := b * Mapa.W + a; if i + Mapa.W + 1 >= fl.size(): return Vector2.ZERO
+	return fl[i].lerp(fl[i + 1], clampf(u - a, 0, 1)).lerp(fl[i + Mapa.W].lerp(fl[i + Mapa.W + 1], clampf(u - a, 0, 1)), clampf(v - b, 0, 1))
+static func _sorte(i: int) -> float: return fposmod(sin(float(i) * 12.9898) * 43758.5453, 1.0)
+static func _quedas(f: PackedFloat32Array) -> void: # corredeiras no rio (1), baixios (0,6) e pedras na costa aberta (0,5)
+	var W := Mapa.W; var H := Mapa.H; quedas = PackedFloat32Array(); quedas.resize(W * H); var L := []; for i in W * H: if Mapa.ter[i] < 2: L.append([_sorte(i), i])
+	L.sort(); var pos := []; var mar := []
+	for i in W * H: if Mapa.vau[i]: quedas[i] = 0.6
+	for q in L:
+		var i: int = q[1]; var x := i % W; var y := i / W; if x < 3 or y < 3 or x > W - 4 or y > H - 4: continue
+		if Mapa.ter[i] == 1:
+			if fl[i].length() < 0.62 or pos.any(func(o): return absi(o.x - x) + absi(o.y - y) < 26): continue
+			var perto := false; for v in range(-4, 5): for u in range(-4, 5): var j := i + v * W + u; if j >= 0 and j < W * H and Mapa.vau[j]: perto = true
+			if perto: continue
+			pos.append(Vector2i(x, y)); for v in range(-2, 3): for u in range(-2, 3): if u * u + v * v < 6 and Mapa.ter[i + v * W + u] == 1: quedas[i + v * W + u] = 1.0
+		elif f[i] > 0.18:
+			var terra := false; for v in range(-3, 4): for u in range(-3, 4): if Mapa.ter[i + v * W + u] > 1: terra = true
+			if not terra or mar.any(func(o): return absi(o.x - x) + absi(o.y - y) < 15): continue
+			mar.append(Vector2i(x, y)); quedas[i] = 0.5; for e in V8: if Mapa.ter[i + e[1] * W + e[0]] == 0 and _sorte(i + e[0] * 7 + e[1] * 31) < 0.4: quedas[i + e[1] * W + e[0]] = 0.5
+static func _alarga(q: PackedFloat32Array) -> PackedFloat32Array: # a água segue agitada um pouco rio abaixo
+	var o := q.duplicate(); for i in q.size(): if q[i] > 0.0 and Mapa.ter[i] == 1: for k in [1, 2]: var x := roundi(i % Mapa.W + fl[i].normalized().x * k); var y := roundi(i / Mapa.W + fl[i].normalized().y * k); var j := y * Mapa.W + x; if x >= 0 and y >= 0 and x < Mapa.W and y < Mapa.H and Mapa.ter[j] == 1: o[j] = maxf(o[j], q[i] * (0.7 if k == 1 else 0.35))
+	return o
 
 static func _malha(perto: PackedByteArray, x0: int, y0: int, p: int) -> ArrayMesh:
 	var v := PackedVector3Array(); var ix := PackedInt32Array(); var e := Mapa.L / p

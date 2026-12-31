@@ -33,7 +33,7 @@ void fragment() {
 	vec3 c = mix(gr, texture(terra_cor, u).rgb, barro);
 	vec3 n = mix(texture(grama_normal, u).rgb, texture(terra_normal, u).rgb, barro);
 	c = mix(c, texture(rocha_cor, p / 9.0).rgb * 1.7, pedra); n = mix(n, texture(rocha_normal, p / 9.0).rgb, pedra);
-	c = mix(c, texture(piso_cor, p / 3.0).rgb * 0.95, smoothstep(0.25, 0.6, us.g + (f - 0.5) * 0.25) * (1.0 - areia));
+	c = mix(c, texture(piso_cor, p / 3.0).rgb * vec3(0.60, 0.575, 0.53) * (0.82 + 0.36 * g), smoothstep(0.25, 0.6, us.g + (f - 0.5) * 0.25) * (1.0 - areia));
 	c = mix(c, texture(leito_cor, u).rgb, areia); n = mix(n, texture(leito_normal, u).rgb, areia);
 	if (alto < 0.05) { // leito: areia ondulada, manchas escuras de alga e pedrisco, luz que dança no raso
 		float fd = clamp(-alto / 5.0, 0.0, 1.0), on = sin(p.x * 2.1 + p.y * 3.3 + f * 7.0 + g * 5.0); c *= 0.94 + 0.13 * on * (1.0 - fd) * (1.0 - longe);

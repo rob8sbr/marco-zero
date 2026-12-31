@@ -20,7 +20,9 @@ static func altura(x: float, z: float) -> float:
 	var a := clampf(x / L * F, 0.0, GW - 1.01); var b := clampf(z / L * F, 0.0, GH - 1.01); var i := int(a); var j := int(b); var u := a - i; var v := b - j; var k := j * GW + i
 	return lerpf(lerpf(alt[k], alt[k + 1], u), lerpf(alt[k + GW], alt[k + GW + 1], u), v)
 static func tipo(x: float, z: float) -> int: var i := quadra(Vector3(x, 0, z)); return ter[i] if i >= 0 else 0
-static func sobre(x: float, z: float) -> float: return maxf(altura(x, z), 1.5 if tipo(x, z) < 2 else -99.0) # altura da via, com ponte sobre a água
+static var vau := PackedByteArray(); static var rua := PackedByteArray() # baixios; vias de cada quadra (de cidade.gd)
+static func a_vau(x: float, z: float) -> bool: var i := quadra(Vector3(x, 0, z)); return i >= 0 and i < vau.size() and vau[i] > 0 and (i >= rua.size() or rua[i] < 3)
+static func sobre(x: float, z: float) -> float: return maxf(altura(x, z), (-0.12 if a_vau(x, z) else 1.5) if tipo(x, z) < 2 else -99.0) # altura da via, com ponte sobre a água
 
 static func dist_ate(f: Callable) -> PackedInt32Array: # quadras até a mais próxima que cumpre f
 	var d := PackedInt32Array(); d.resize(W * H); d.fill(99); var q := PackedInt32Array()
@@ -35,7 +37,7 @@ static func dist_ate(f: Callable) -> PackedInt32Array: # quadras até a mais pr�
 	return d
 
 func cria(m: Dictionary) -> void:
-	W = int(m.W); H = int(m.H); ter = Marshalls.base64_to_raw(m.ter); GW = W * F + 1; GH = H * F + 1; for c in get_children(): c.queue_free()
+	W = int(m.W); H = int(m.H); ter = Marshalls.base64_to_raw(m.ter); vau = Marshalls.base64_to_raw(m.vau); rua = PackedByteArray(); GW = W * F + 1; GH = H * F + 1; for c in get_children(): c.queue_free()
 	var terra := dist_ate(func(t): return t >= 2); var agu := dist_ate(func(t): return t < 2); var planicie := dist_ate(func(t): return t <= 2); var serra := dist_ate(func(t): return t < 4); var rn := FastNoiseLite.new(); rn.seed = 5; rn.frequency = 0.01
 	var h := PackedFloat32Array(); h.resize(W * H)
 	for i in W * H:
@@ -65,9 +67,11 @@ func cria(m: Dictionary) -> void:
 	var w := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(W * L + 3000, H * L + 3000); pm.subdivide_width = 24; pm.subdivide_depth = 24; w.mesh = pm; w.material_override = agua; w.position = Vector3(W * L / 2, 0, H * L / 2); w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(w); Mare.aplica(self, agua, w)
 	var f := MeshInstance3D.new(); var pf := PlaneMesh.new(); pf.size = pm.size; f.mesh = pf; f.position = w.position + Vector3(0, -9.5, 0); var mf := StandardMaterial3D.new(); mf.albedo_color = Color("#4a4a3a"); f.material_override = mf; add_child(f)
 
+static func _raso(i: int) -> float: return 1.0 if vau[i] else 0.0
 static func _alturas(b: int, h: PackedFloat32Array, costa: PackedByteArray, r1: FastNoiseLite, r2: FastNoiseLite) -> PackedFloat32Array: # uma linha de alturas. A praia avança para dentro da água: toda quadra de terra fica inteira no seco
 	var o := PackedFloat32Array(); o.resize(GW); var fz := float(b) / F; var iy := mini(int(fz), H - 1); var cy := fz - 0.5; var y0 := int(floor(cy)); var ty := cy - y0; var ya := clampi(y0, 0, H - 1) * W; var yb := clampi(y0 + 1, 0, H - 1) * W
 	for a in GW:
+		if a > 0: _baixio(o, a - 1, b, ya, yb, ty, r2)
 		var fx := float(a) / F; var ix := mini(int(fx), W - 1); var cx := fx - 0.5; var x0 := int(floor(cx)); var tx := cx - x0; var xa := clampi(x0, 0, W - 1); var xb := clampi(x0 + 1, 0, W - 1)
 		if not costa[iy * W + ix]: o[a] = lerpf(lerpf(h[ya + xa], h[ya + xb], tx), lerpf(h[yb + xa], h[yb + xb], tx), ty); continue
 		var hl := 0.0; var wl := 0.0; var hw := 0.0; var ww := 0.0
@@ -89,7 +93,11 @@ static func _alturas(b: int, h: PackedFloat32Array, costa: PackedByteArray, r1: 
 				if A == D and B == C and A != B: o[a] = -0.9
 		else:
 			var q := dt - off; o[a] = minf(-q * 0.17 + 0.02, 0.55) if q < 0.0 else maxf(-q * 0.34, minf(hw / maxf(ww, 0.001), -0.9) if ww > 0.0 else -1.6)
-	return o
+	_baixio(o, GW - 1, b, ya, yb, ty, r2); return o
+static func _baixio(o: PackedFloat32Array, a: int, b: int, ya: int, yb: int, ty: float, r2: FastNoiseLite) -> void: # onde o rio dá passagem a pé, o fundo sobe até um palmo da superfície
+	if o[a] > -0.2: return
+	var cx := float(a) / F - 0.5; var x0 := int(floor(cx)); var tx := cx - x0; var xa := clampi(x0, 0, W - 1); var xb := clampi(x0 + 1, 0, W - 1); var w := lerpf(lerpf(_raso(ya + xa), _raso(ya + xb), tx), lerpf(_raso(yb + xa), _raso(yb + xb), tx), ty)
+	if w > 0.02: o[a] = lerpf(o[a], maxf(o[a], -0.21 + r2.get_noise_2d(a * 3.0, b * 3.0) * 0.12), smoothstep(0.05, 0.6, w))
 
 func _pedaco(x0: int, y0: int, p: int, passo: int) -> Array: # malha do chão; passo em pontos de 3 m. A saia fecha a emenda entre níveis
 	var v := PackedVector3Array(); var n := PackedVector3Array(); var t := PackedFloat32Array(); var i := PackedInt32Array(); var a0 := x0 * F; var b0 := y0 * F; var a1 := mini((x0 + p) * F, W * F); var b1 := mini((y0 + p) * F, H * F); var e := L / F; var nx := (a1 - a0) / passo + 1; var ny := (b1 - b0) / passo + 1; var bx := -(0.5 if passo > 2 else 0.0)

@@ -230,6 +230,7 @@ func mil(n: float) -> String:
 	while s.length() > 3: o = "." + s.right(3) + o; s = s.left(-3)
 	return ("−" if n < 0 else "") + s + o
 func estado(m: Dictionary) -> void:
+	antigo = int(m.get("pn", 1)) < 3
 	nome.text = m.nome; data.text = "%s de %d%s" % [m.mes, m.ano, (", " + str(m.ep.ep)) if m.has("ep") and m.fund else ""]; pop.text = mil(m.pop); din.text = mil(m.din); din2.text = "contos (%s%s)" % ["+" if m.net >= 0 else "−", mil(absf(m.net))]; din.add_theme_color_override("font_color", CLARO if m.din >= 0 else RUIM); din2.add_theme_color_override("font_color", MEIO if m.net >= 0 else RUIM); apo.text = "%d%%" % m.ap; apo.add_theme_color_override("font_color", CLARO if m.ap >= 40 else RUIM)
 	if m.has("ep"): marco_p.visible = m.ep.de > 0 and bool(m.fund); marco_p.max_value = maxf(1, m.ep.de); marco_p.value = m.ep.ok; marco_b.tooltip_text = "Marco zero: %s. Toque para ver." % str(m.ep.nome).to_lower() + ("" if m.ep.prox == "" else "\n%d de %d condições para a época “%s”." % [m.ep.ok, m.ep.de, m.ep.prox])
 	for k in bens_v:
@@ -265,11 +266,12 @@ func encolhe(sim: bool) -> void: # bandeja recolhida: só o que foi escolhido, c
 	curta = sim; bandeja(ult_band)
 const ICO_Z := {"1": "casa", "2": "loja", "6": "fabrica", "3": "planta", "v": "mata", "7": "cruz", "8": "limpar", "0": "limpar"}
 const ICO_S := {"terra": "trilha", "calc": "ped", "asf": "via", "luz": "luz", "esg": "cano", "agu": "que", "tudo": "dest", "vias": "via", "predios": "casa", "mata": "mata", "bat": "binoculo", "gra": "mochila", "ent": "montes", "can": "barco"}
+const PASSO := 159 # largura de um cartão mais o vão
 func bandeja(m: Dictionary) -> void:
 	for q in ferr: aperta(ferr[q], q == m.f)
 	if m.f != "ver": ficha.visible = false; if aba != "": fecha_aba()
 	var pos := 0; var velha: Node = band_v.get_node_or_null("rolo"); if velha and not ult_band.is_empty() and ult_band.get("cat") == m.cat: pos = velha.scroll_horizontal
-	ult_band = m; band_v.custom_minimum_size.x = 0.0 if curta or m.f != "obra" else minf(LARGA, raiz.size.x - 316.0 - 94.0 - 34.0); limpa(band_v); band.visible = not m.bt.is_empty(); pista(m.dica)
+	ult_band = m; band_v.custom_minimum_size.x = 0.0 if curta or m.f != "obra" else minf(LARGA, _cabe()); limpa(band_v); band.visible = not m.bt.is_empty(); pista(m.dica)
 	if not band.visible: return
 	if curta:
 		var l := linha(10); band_v.add_child(l); var n := []; var img := ""
@@ -279,14 +281,14 @@ func bandeja(m: Dictionary) -> void:
 		elif img != "": var f := _foto(img, Vector2(76, 48)); if f: l.add_child(f)
 		l.add_child(rot(" ".join(n) if n.size() < 3 else ", ".join(n), 18, TINTA)); l.add_child(bot("Trocar", func(): encolhe(false), "papel")); l.add_child(bot("Fechar", func(): pediu.emit("ferr", "ver"), "papel")); band.reset_size(); return
 	if m.f == "obra":
-		var c := fluxo(); band_v.add_child(c); band_v.add_child(HSeparator.new()); var lr := linha(8); band_v.add_child(lr); var r := ScrollContainer.new(); r.name = "rolo"; r.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; r.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER; r.custom_minimum_size.y = 178; r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var st := []; for q in [["esq", -1], ["dir", 1]]: var b := bot_ico(q[0], "", func(): create_tween().tween_property(r, "scroll_horizontal", r.scroll_horizontal + q[1] * 640, 0.25).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC), Vector2(38, 84), true, "papel", 18.0); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; st.append(b)
+		var c := fluxo(); band_v.add_child(c); band_v.add_child(HSeparator.new()); var lr := linha(8); band_v.add_child(lr); var r := ScrollContainer.new(); r.name = "rolo"; r.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; r.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER; r.custom_minimum_size = Vector2(maxi(1, int((band_v.custom_minimum_size.x - 92.0 + 9.0) / PASSO)) * PASSO - 9, 174); lr.alignment = BoxContainer.ALIGNMENT_CENTER # só cartões inteiros
+		var st := []; for q in [["esq", -1], ["dir", 1]]: var b := bot_ico(q[0], "", func(): create_tween().tween_property(r, "scroll_horizontal", (roundi(r.scroll_horizontal / PASSO) + q[1] * maxi(1, int(r.size.x / PASSO) - 1)) * PASSO, 0.25).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC), Vector2(38, 84), true, "papel", 18.0); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; st.append(b)
 		lr.add_child(st[0]); lr.add_child(r); lr.add_child(st[1]); var o := linha(9); r.add_child(o)
 		for b in m.bt:
 			var ds: Dictionary = b.ds
 			if ds.has("c"): var n := bot(b.t, func(): tocou.emit("bandeja", ds), "papel"); veste(n, "papel", 15.0); n.toggle_mode = true; n.button_pressed = b.on > 0; c.add_child(n)
 			else: o.add_child(cartao(b, ds))
-		band.reset_size(); await get_tree().process_frame; if is_instance_valid(r): r.scroll_horizontal = pos; for b in st: b.visible = o.get_combined_minimum_size().x > r.size.x + 4
+		band.reset_size(); await get_tree().process_frame; if is_instance_valid(r): r.scroll_horizontal = roundi(float(pos) / PASSO) * PASSO; for b in st: b.visible = o.get_combined_minimum_size().x > r.size.x + 4
 		return
 	var f := _fila()
 	for q in m.it: # ruas, zonas, destruir, explorar: blocos com desenho
@@ -302,21 +304,23 @@ func bandeja(m: Dictionary) -> void:
 		if not g is HFlowContainer or g.is_queued_for_deletion(): continue
 		var w := -6.0
 		for k in g.get_children(): w += k.get_combined_minimum_size().x + 6.0
-		g.custom_minimum_size.x = minf(ceilf(w) + 1.0, raiz.size.x - 316.0 - 94.0 - 40.0)
+		g.custom_minimum_size.x = minf(ceilf(w) + 1.0, _cabe())
 	band.reset_size(); await get_tree().process_frame; band.reset_size()
+func _cabe() -> float: return (raiz.size.x - 316.0 - 94.0 if raiz.size.x < 1640.0 else raiz.size.x - 2 * 316.0) - 62.0 # largura livre entre o minimapa e a coluna da direita
 func _fila() -> HFlowContainer: var f := HFlowContainer.new(); f.add_theme_constant_override("h_separation", 6); f.add_theme_constant_override("v_separation", 6); band_v.add_child(f); return f
 static func _curto(t: String) -> String: return {"Primeiros passos": "Início", "Ensino e cultura": "Ensino", "Cheias e secas": "Águas"}.get(t, t)
+static var antigo := false # antes da praça ajardinada, a ermida é de madeira
 static func _foto(k: String, t: Vector2) -> Control:
-	var p := "res://interface/obras/%s.jpg" % {"pal": "forte", "": "fazenda"}.get(k, k); if not ResourceLoader.exists(p): return null
-	var i := TextureRect.new(); i.texture = load(p); i.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; i.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; i.custom_minimum_size = t; i.mouse_filter = Control.MOUSE_FILTER_IGNORE; return i
+	var p := "res://interface/obras/%s.webp" % {"pal": "forte", "": "fazenda", "ermida": "ermida_m" if antigo else "ermida"}.get(k, k); if not ResourceLoader.exists(p): return null
+	var i := TextureRect.new(); i.texture = load(p); i.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; i.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; i.custom_minimum_size = t; i.mouse_filter = Control.MOUSE_FILTER_IGNORE; return i
 func _bloco(b: Dictionary, ds: Dictionary, ic: String, f: String) -> Button:
 	var n := bot("", func(): tocou.emit("bandeja", ds), "papel"); n.toggle_mode = b.on > 0; n.button_pressed = b.on > 0; n.disabled = b.off > 0; var c := Color.WHITE if b.on > 0 else (TINTA if not b.off > 0 else Color("#8f7f61")); var v := VBoxContainer.new(); v.set_anchors_preset(Control.PRESET_FULL_RECT); v.alignment = BoxContainer.ALIGNMENT_CENTER; v.add_theme_constant_override("separation", 0); v.mouse_filter = Control.MOUSE_FILTER_IGNORE; n.add_child(v)
 	v.add_child(ico("cadeado" if b.off > 0 else ic, 26, c)); var t := rot("Ofícios e indústria" if str(b.t) == "Oficinas e indústria" else b.t, 15 if f != "zona" else 13, c); t.add_theme_font_override("font", letra("sans700")); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(t); var x := str(b.d); n.tooltip_text = x; var w := 118.0
-	if x != "" and f != "zona": var e := rot(x.get_slice(";", 0) if f != "expl" else x.get_slice(" e ", 0), 12, Color(c, 0.8)); e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; e.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; e.max_lines_visible = 2; e.custom_minimum_size.x = 134; v.add_child(e); w = 146.0
+	if x != "" and f != "zona": var e := rot(x.get_slice(";", 0) if f != "expl" else x.get_slice(" e ", 0), 12, Color(c, 0.8)); e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; e.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; e.max_lines_visible = 2; e.custom_minimum_size.x = 128; v.add_child(e); w = 148.0; v.offset_left = 9; v.offset_right = -9
 	n.custom_minimum_size = Vector2(108.0 if f == "zona" else w, 66 if f == "zona" else 92); return n
 func cartao(b: Dictionary, ds: Dictionary) -> Button: # uma construção: foto, nome e preço
 	var n := bot("", func(): tocou.emit("bandeja", ds), "papel"); n.disabled = b.off > 0; n.toggle_mode = b.on > 0; n.button_pressed = b.on > 0; n.custom_minimum_size = Vector2(150, 168); n.clip_contents = true; var c := Color.WHITE if b.on > 0 else (TINTA if not b.off > 0 else Color("#8f7f61")); var v := coluna(3); v.set_anchors_preset(Control.PRESET_FULL_RECT); v.offset_left = 7; v.offset_right = -7; v.offset_top = 7; v.mouse_filter = Control.MOUSE_FILTER_IGNORE; n.add_child(v); n.mouse_filter = Control.MOUSE_FILTER_PASS
-	var f := _foto(str(ds.get("s", "")), Vector2(140, 82)); if f == null: f = Control.new(); f.custom_minimum_size = Vector2(140, 82); f.mouse_filter = Control.MOUSE_FILTER_IGNORE; var i := ico(ICO_S.get(str(ds.get("s", "")), "obra"), 40, c); i.set_anchors_preset(Control.PRESET_CENTER); f.add_child(i)
+	var f := _foto(str(ds.get("s", "")), Vector2(136, 80)); if f == null: f = Control.new(); f.custom_minimum_size = Vector2(140, 82); f.mouse_filter = Control.MOUSE_FILTER_IGNORE; var i := ico(ICO_S.get(str(ds.get("s", "")), "obra"), 40, c); i.set_anchors_preset(Control.PRESET_CENTER); f.add_child(i)
 	v.add_child(f); if b.off > 0: f.modulate = Color(0.72, 0.70, 0.66); var cd := ico("cadeado", 22, CLARO); cd.position = Vector2(110, 4); f.add_child(cd)
 	var t := rot(b.t, 15, c); t.add_theme_font_override("font", letra("sans700")); t.clip_text = true; t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; v.add_child(t); var d := str(b.d); n.tooltip_text = b.t + ("\n" + d if d != "" else "")
 	var re := RegEx.create_from_string("([\\d.]+) contos, (\\d+) m"); var a := re.search(d)

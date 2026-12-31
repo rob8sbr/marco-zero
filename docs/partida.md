@@ -1,4 +1,4 @@
-# A partida jogável (versão 0.10)
+# A partida jogável (versão 0.11)
 
 O jogo tem duas partes que conversam por linhas de texto (JSON):
 
@@ -45,3 +45,9 @@ Prédios públicos, palacetes e prédios antigos em `jogo/publicos.gd`; obras, p
 - `jogo/mare.gd`, chamado por `Mapa.cria()`: `corrente()` acha o rumo de cada quadra de rio até a foz; `abrigo()` lança 24 raios e mede quanto mar aberto se vê; `distancias()` mede os metros até a areia. Tudo vira duas texturas lidas por `shaders/agua_simples.gdshader`.
 - Perto da costa a água é uma malha de 3 m com ondas (`_malha()`); no resto, a chapa lisa, que se recorta onde há malha.
 - Conferir: `testes/mare.gd` segue a corrente de cada quadra até o mar.
+
+## Rios e comunidades (0.11)
+- Baixios: `vaus()` em `regras/sim.js` calcula sempre os mesmos a partir do terreno; a tela recebe a lista em `mundo` (`vau`). `aPe()` diz aonde se chega a pé.
+- Comunidades rurais: `comunidade()` em `servidor2.js`, guardadas em `S.rurais` (`S.com` já é do comércio).
+- Pedras, espuma e coisas boiando: `jogo/pedras.gd` e `quedas` em `jogo/mare.gd`. Capela de madeira: `jogo/capelinha.gd` (`md` na ficha).
+- Conferir: `node testes/margem.js /tmp/regras.js` (roças, casas e passagens em seis tipos de mapa).

@@ -29,3 +29,5 @@
 - Via, muro e dique mudam por quadra: quem mexer neles usa `_suja_via()` ou `_suja_muro()`, que marcam também os pedaços vizinhos do mapa.
 - Pássaro não projeta sombra, por decisão do João.
 - Água: baía e lago são tranquilos, onda só em costa aberta, rio corre para o mar (`jogo/mare.gd`). Quem mudar isso roda `testes/mare.gd`.
+- Rio só se atravessa por ponte ou baixio (`vaus()`, `aPe()`); quem mexer nisso roda `testes/margem.js`. Roça solta na outra margem não; comunidade rural (`S.rurais`) sim.
+- Fotos da bandeja são `.webp` e saem da cena `miniaturas`, com a construção inteira no quadro.

@@ -11,7 +11,7 @@ static func _pedra(sem: int) -> Malha:
 	for j in n2 + 1: for i in n1: J.append(r.randf_range(0.78, 1.16))
 	for j in n2 + 1:
 		for i in n1 + 1: var a := TAU * i / n1; var b := PI * j / n2; var n := Vector3(sin(b) * cos(a), cos(b), sin(b) * sin(a)); var v: Vector3 = n * R * J[j * n1 + i % n1] + Vector3(0, R.y * 0.3, 0); s.v.append(v); s.n.append(n); s.c.append(Color(0.8, 0.8, 0.74).srgb_to_linear() * (0.6 + 0.4 * (n.y * 0.5 + 0.5))); s.t.append_array([1.0, 0.0, 0.0, 1.0]); s.uv.append(Vector2(a, b) * 0.6)
-	for j in n2: for i in n1: var a := j * (n1 + 1) + i; s.i.append_array([a, a + 1, a + n1 + 2, a, a + n1 + 2, a + n1 + 1])
+	for j in n2: for i in n1: var a := j * (n1 + 1) + i; s.i.append_array([a, a + n1 + 2, a + 1, a, a + n1 + 1, a + n1 + 2])
 	return m
 static func _tufo(sem: int, alt0: float, alt1: float, nf: int, larg: float, raio: float, cor: Array, cai := 0.12) -> Malha: # folhas compridas saindo do chão
 	var m := Malha.new(); var r := RandomNumberGenerator.new(); r.seed = sem; var s := m._s("planta")
@@ -72,9 +72,12 @@ func _faz(k: Vector2i) -> void:
 	for y in P: for x in P:
 		var X := k.x * P + x; var Y := k.y * P + y; var i := Y * Mapa.W + X; if X >= Mapa.W or Y >= Mapa.H or Mapa.ter[i] >= 2 or i >= cid.sab.size() or not cid.sab[i]: continue
 		var rio := Mapa.ter[i] == 1; var mancha := sin(X * 0.61 + Y * 0.23) + sin(Y * 0.47 - X * 0.17)
-		for q in 13:
+		for q in (26 if Mapa.vau[i] else 13):
 			var p := Vector3((X + r.randf()) * Mapa.L, 0, (Y + r.randf()) * Mapa.L); var h := Mapa.altura(p.x, p.z); var u := r.randf(); var e := r.randf_range(0.7, 1.4); var tp := ""; p.y = h - 0.04
 			if h > 0.30 or h < -6.5: continue
+			if Mapa.vau[i] and h <= -0.05: # baixio: seixos no fundo raso
+				tp = "pedra"; e *= r.randf_range(0.18, 0.5); p.y = h - 0.10 * e; var c0 := tp + str(r.randi() % 4); if not D.has(c0): D[c0] = []
+				D[c0].append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * e), p)); continue
 			if h > -0.28: # beira: junco, pedra e tronco encalhado
 				if (cid.ocupa.has(i) or cid.via_nos.has(i)): continue
 				if u < (0.34 if rio else 0.05) and mancha > -0.6: tp = "junco"

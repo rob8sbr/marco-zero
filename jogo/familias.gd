@@ -9,6 +9,7 @@ static func dados() -> Dictionary:
 
 ## Devolve {classe, d, w, p, h}: quem ergue, a receita e o tamanho ocupado
 static func de(b: Dictionary, tam: Vector2) -> Dictionary:
+	if b.has("md"): return Capelinha.de(b, tam) # ermida de madeira dos primeiros tempos
 	if b.has("et"): return Ranchos.de(b, tam) # ainda não é casa: barraca, cabana ou casebre
 	var s := int(b.id) * 97 + int(b.i); var r := RandomNumberGenerator.new(); r.seed = s
 	var um := func(a: Array): return a[r.randi() % a.size()]
@@ -76,6 +77,7 @@ static func _comum(b: Dictionary, _info: Dictionary, par: String, cob: String, r
 
 ## Caixa simples para ver de muito longe: poucas faces, janelas desenhadas pelo material
 static func simples(m: Malha, r: Dictionary, moderno: bool) -> void:
+	if r.classe == Capelinha: Capelinha.constroi(m, r.d.merged({longe = true}, true)); return
 	var d: Dictionary = r.d; var w: float = d.get("w", r.w); var p: float = d.d if d.has("d") else r.p; var H: float; var c := Color("#e6ddcb"); var tel := "telha"; var hc := 0.0
 	if r.classe == Casario: H = Casario.altura(d); c = d.cor if d.parede.begins_with("reboco") else Color({"azulejo": "#dfe3e6", "tijolo_velho": "#a05c42", "pedra": "#a39478"}.get(d.parede, "#d9cdb8")); hc = p / 2 * Casario.AGUA * (0.6 if d.topo == "platibanda" else 1.0)
 	elif r.classe == Predio: H = 4.6 + d.pav * d.pe; c = Color({"tijolo": "#b8694c", "concreto": "#b9b6ae", "revestimento": "#c0b6a4", "travertino": "#e0d0b0", "granito": "#b5afa8", "cantaria": "#cdbfa8"}.get(d.rev, "#ffffff")) if d.rev not in ["parede", "pastilha"] else d.cor

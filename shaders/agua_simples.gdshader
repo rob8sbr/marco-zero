@@ -37,11 +37,11 @@ void fragment() {
 	vec3 a = texture(ondas, p / 7.0 + vento_dir * t * 0.035).xyz * 2.0 - 1.0, b = texture(ondas, p.yx / 2.6 - vento_dir * t * 0.06).xyz * 2.0 - 1.0;
 	vec2 on = (a.xy * 0.16 + b.xy * 0.10) * (0.5 + vento_forca) / (1.0 + d * 0.006);
 	float risco = 0.0, corre = 0.0, quebra = 0.0, renda = 0.0; vec2 rampa = vec2(0.0);
-	vec3 fc = textureLod(fluxo, clamp(um, vec2(0.0), vec2(1.0)), 0.0).rgb; vec2 fl = no_mapa ? fc.rg : vec2(0.0); float calma = clamp(fc.b, 0.0, 1.0); on *= mix(1.0, 0.32, calma); float vel = length(fl);
+	vec4 fc = textureLod(fluxo, clamp(um, vec2(0.0), vec2(1.0)), 0.0); float queda = no_mapa ? clamp(fc.a, 0.0, 1.0) : 0.0; vec2 fl = no_mapa ? fc.rg : vec2(0.0); float calma = clamp(fc.b, 0.0, 1.0); on *= mix(1.0, 0.32, calma); float vel = length(fl);
 	if (vel > 0.03) { // rio: o desenho da água anda com a corrente, em dois tempos que se revezam
-		vec2 dir = fl / vel, lado = vec2(-dir.y, dir.x); float per = 5.0, f1 = fract(t / per + nuvem(p * 0.05) * 0.7), f2 = fract(f1 + 0.5), m = abs(1.0 - 2.0 * f1);
-		vec2 q1 = p - fl * 2.6 * (f1 - 0.5) * per, q2 = p - fl * 2.6 * (f2 - 0.5) * per + 17.3;
-		vec3 n1 = texture(ondas, q1 / 4.2).xyz * 2.0 - 1.0, n2 = texture(ondas, q2 / 4.2).xyz * 2.0 - 1.0; on = mix(on, mix(n1.xy, n2.xy, m) * 0.26 / (1.0 + d * 0.006), min(vel * 1.6, 1.0));
+		vec2 dir = fl / vel, lado = vec2(-dir.y, dir.x); float per = 5.0, f1 = fract(t / per + nuvem(p * 0.05) * 0.06), f2 = fract(f1 + 0.5), m = abs(1.0 - 2.0 * f1);
+		vec2 q1 = p - fl * 2.9 * (f1 - 0.5) * per, q2 = p - fl * 2.9 * (f2 - 0.5) * per + 17.3;
+		vec3 n1 = texture(ondas, q1 / 4.2).xyz * 2.0 - 1.0, n2 = texture(ondas, q2 / 4.2).xyz * 2.0 - 1.0; on = mix(on, mix(n1.xy, n2.xy, m) * (0.26 + 0.55 * queda) / (1.0 + d * 0.006), min(vel * 1.6, 1.0));
 		float r1 = 0.0, r2 = 0.0; for (int k = 0; k < fios; k++) { vec2 o = dir * (float(k) - float(fios - 1) * 0.5) * 2.1; r1 += nuvem((q1 + o) * 0.62); r2 += nuvem((q2 + o) * 0.62); } // manchas esticadas no rumo da corrente
 		risco = 0.5 + (mix(r1, r2, m) / float(fios) - 0.5) * sqrt(float(fios) / 8.0); corre = min(vel * 1.5, 1.0);
 	}
@@ -63,7 +63,7 @@ void fragment() {
 	float ep = smoothstep(0.50, 0.70, es + beira * 0.42 - 0.12) * beira * 0.75 * (1.0 - smoothstep(150.0, 500.0, d));
 	float es2 = texture(ruidos, p / 5.3 + 0.31).g; float perto = 1.0 - smoothstep(500.0, 1100.0, d);
 	ep = max(ep, perto * smoothstep(0.34, 0.74, quebra * 1.10 * mix(0.55, 1.25, es2) + (es - 0.5) * 0.9) * 0.92); ep = max(ep, perto * smoothstep(0.50, 0.74, renda * 0.62 + (es2 * 0.6 + es * 0.4) * 0.50) * 0.62);
-	ep = max(ep, (1.0 - smoothstep(180.0, 520.0, d)) * corre * smoothstep(0.55, 0.62, risco) * smoothstep(0.35, 0.60, es2) * mix(0.30, 0.08, calma));
+	ep = max(ep, (1.0 - smoothstep(180.0, 520.0, d)) * corre * smoothstep(0.55, 0.62, risco) * smoothstep(0.35, 0.60, es2) * mix(0.30, 0.08, calma)); ep = max(ep, perto * queda * smoothstep(0.60 - 0.13 * queda, 0.70, risco * 0.75 + es2 * 0.30) * 0.85);
 	corpo *= 1.0 + corre * clamp((risco - 0.5) * 3.6, -0.24, 0.34);
 	ALBEDO = vec3(0.86, 0.88, 0.85) * ep; EMISSION = mix(corpo, ceu, fr) * (1.0 - ep);
 	NORMAL = normalize((VIEW_MATRIX * vec4(nm, 0.0)).xyz); ROUGHNESS = mix(0.10, 0.9, ep); SPECULAR = 0.35 * sol;

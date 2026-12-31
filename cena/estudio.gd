@@ -106,10 +106,25 @@ func pracas() -> void:
 	for e in ["mangueira", "oiti", "ipe", "palmeira"]: for v in 2: var m := Malha.new(); Arvore.constroi(m, e, v + 5, 0.3); var x := m.pronta(Materiais.de); A.append([x, x])
 	for n in 6: add_child(Praca.faz(n + 1, Vector3((n % 3 - 1) * 42.0 - 200, 1.5, (n / 3) * 44.0 - 22), A))
 	olha(Vector3(-200, 62, 78), Vector3(-200, 0, 4), 52)
+func _enquadra(n: MeshInstance3D, raio: float, dir: Vector3, alto: float) -> void: # a construção inteira e o chão dela, sem nada cortado
+	var P := []; for k in 24: P.append(Vector3(cos(k * TAU / 24) * raio, 0, sin(k * TAU / 24) * raio))
+	if n.mesh:
+		for s in n.mesh.get_surface_count():
+			var v: PackedVector3Array = n.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]; var q := AABB(v[0], Vector3.ZERO); for w in v: q = q.expand(w)
+			for k in 8: P.append(q.get_endpoint(k))
+	else: alto *= 1.0
+	if n.mesh == null or alto == 7.0: for x in [-0.75, 0.75]: P.append(Vector3(x * raio, alto * 1.75, 0))
+	var alvo := Vector3(0, alto * 0.4, 0); var D := raio * 5.0; var z := dir; var x := Vector3.UP.cross(z).normalized(); var y := z.cross(x); var T := tan(deg_to_rad(14.5)); var asp := 1.7; var tl := T * (get_viewport().get_visible_rect().size.x / get_viewport().get_visible_rect().size.y) / asp # metade útil da altura, na foto de 1,7 por 1
+	for vez in 14:
+		var a := Vector2(9, 9); var b := Vector2(-9, -9)
+		for p in P: var q: Vector3 = p - alvo; var f := D - q.dot(z); var u := Vector2(q.dot(x) / f / (tl * asp), q.dot(y) / f / tl); a = a.min(u); b = b.max(u)
+		var m := (a + b) / 2; alvo += (x * m.x * tl * asp + y * m.y * tl) * D; D *= lerpf(1.0, maxf(b.x - a.x, b.y - a.y) / 2.0 / 0.92, 0.8)
+	olha(alvo + dir * D, alvo, 29)
 func miniaturas() -> void: # uma foto pequena de cada construção, para a bandeja do jogo
-	luz(Vector3(-0.45, 0.55, 0.75)); env.background_mode = Environment.BG_COLOR; env.background_color = Color("#dfe9e6"); env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color("#c8d6de"); env.ambient_light_energy = 0.75
+	luz(Vector3(-0.45, 0.55, 0.75)); env.background_mode = Environment.BG_COLOR; env.background_color = Color("#fbf3dc"); env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color("#c8d6de"); env.ambient_light_energy = 0.75
 	var P: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("/tmp/pub.json")); var chao := MeshInstance3D.new(); add_child(chao); var no := Node3D.new(); add_child(no); var g := Malha.new(); g.torno("grama", Vector3(0, -0.6, 0), [Vector2(1, 0), Vector2(1, 0.6), Vector2(0, 0.6)], 48, Color(0.75, 0.85, 0.62)); chao.mesh = g.pronta(Materiais.de)
 	var A := []; for e in ["mangueira", "oiti", "ipe", "palmeira"]: for v in 2: var m := Malha.new(); Arvore.constroi(m, e, v + 5, 0.3); var x := m.pronta(Materiais.de); A.append([x, x])
+	P["ermida_m"] = [1500, 11.0, 11.0]
 	for k in P:
 		printerr(k, " ", Time.get_ticks_msec())
 		for c in no.get_children(): c.queue_free()
@@ -119,11 +134,12 @@ func miniaturas() -> void: # uma foto pequena de cada construção, para a bande
 			if k not in ["bosque", "horto"]: m.torno("cais", Vector3.ZERO, [Vector2(3.6, 0), Vector2(3.6, 0.08), Vector2(0, 0.08)], 24)
 			raio = 11.0; alto = 7.0
 		else:
-			var q := Familias.de({"k": k, "id": 7, "i": 11, "y": P[k][0], "l": 1, "ob": 0}, Vector2(w, P[k][2])); m.T = Transform3D(Basis(), Vector3(0, 0, q.p / 2)); q.classe.constroi(m, q.d); raio = maxf(maxf(q.w, q.p) * 0.62, 5.0); alto = q.h
+			var fb := {"k": k, "id": 7, "i": 11, "y": P[k][0], "l": 1, "ob": 0}; if k == "ermida_m": fb.md = 1
+			var q := Familias.de(fb, Vector2(w, P[k][2])); m.T = Transform3D(Basis(), Vector3(0, 0, q.p / 2)); q.classe.constroi(m, q.d); raio = maxf(maxf(q.w, q.p) * 0.62, 5.0); alto = q.h
 		var i2 := MeshInstance3D.new(); if not m.sup.is_empty(): i2.mesh = m.pronta(Materiais.de)
-		no.add_child(i2); chao.scale = Vector3(raio * 1.25, 1, raio * 1.25); var R := maxf(raio * 1.02, alto * 0.62); olha(Vector3(-0.62, 0.50, 0.95).normalized() * R * 4.6 + Vector3(0, alto * 0.42, 0), Vector3(0, alto * 0.42, 0), 29)
+		no.add_child(i2); chao.scale = Vector3(raio * 1.12, 1, raio * 1.12); _enquadra(i2, raio * 1.12, Vector3(-0.62, 0.50, 0.95).normalized(), alto)
 		for f in 5: await get_tree().process_frame
-		await RenderingServer.frame_post_draw; var im := get_viewport().get_texture().get_image(); im.resize(288, 180, Image.INTERPOLATE_LANCZOS); im.save_jpg("res://interface/obras/%s.jpg" % k, 0.88)
+		await RenderingServer.frame_post_draw; var im := get_viewport().get_texture().get_image(); var al := int(im.get_width() / 1.7); im = im.get_region(Rect2i(0, (im.get_height() - al) / 2, im.get_width(), al)); im.resize(306, 180, Image.INTERPOLATE_LANCZOS); im.save_webp("res://interface/obras/%s.webp" % k, true, 0.86)
 	print("miniaturas: ", P.size())
 
 func fotos() -> void: # lista em /tmp/lista.json: [nome, chave, ano, nível, largura, fundo, semente]

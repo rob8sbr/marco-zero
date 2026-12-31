@@ -33,7 +33,8 @@ func recebe(m: Dictionary) -> void:
 	var W := Mapa.W
 	for q in ["road", "muro", "luz", "dq"]:
 		if not m.has(q): continue
-		var n := Marshalls.base64_to_raw(m[q]); var v: PackedByteArray = get(q); set(q, n); if q == "road" or v == n: continue
+		var n := Marshalls.base64_to_raw(m[q]); var v: PackedByteArray = get(q); set(q, n); if q == "road": Mapa.rua = n
+		if q == "road" or v == n: continue
 		for i in n.size(): if n[i] != (v[i] if i < v.size() else 0): _suja_muro(i) # muro, luz e dique também existem longe das ruas
 	centro = int(m.cen); praca = int(m.pz)
 	if m.has("sab"): var n := Marshalls.base64_to_raw(m.sab); _suja_mata(sab, n); sab = n
@@ -43,7 +44,7 @@ func recebe(m: Dictionary) -> void:
 	for id in m.get("fora", []): _tira(int(id))
 	for b in m.get("B", []): _tira(int(b.id)); _poe(b)
 	if m.has("B") or m.has("fora"): mostra_selos()
-	if m.has("B") or m.has("fora") or m.has("vias"): uso_sujo = true
+	ano = int(m.ano); if m.has("B") or m.has("fora") or m.has("vias"): uso_sujo = true
 	if m.has("sab"): for a in ald_n: a[1].visible = sab[a[0]] > 0
 	_anda(m.get("an", []))
 
@@ -52,16 +53,21 @@ func _praca(nv: int) -> void: # refeita quando a praça sobe de nível
 	if not praca or arv.is_empty() or (praca_n and praca_nv == nv): return
 	if praca_n: praca_n.queue_free()
 	praca_nv = nv; praca_n = Praca.faz(nv, Mapa.meio(centro), arv); add_child(praca_n); uso_sujo = true
-var uso_sujo := false; var uso_t := 0; var mapa: Mapa
+var ano := 1750; var uso_sujo := false; var uso_t := 0; var mapa: Mapa
 func _uso() -> void: # chão batido em volta das casas; calçamento onde a cidade é densa
 	uso_sujo = false; uso_t = Time.get_ticks_msec(); var W := Mapa.W; var d := PackedByteArray(); d.resize(W * Mapa.H * 2)
 	for j in ocupa:
 		var b: Dictionary = pred[ocupa[j]]; if b.k == "roca" or VERDES.has(b.k): continue
 		var l := int(b.get("l", 1)); d[j * 2] = clampi(70 + l * 22 + (30 if b.k != "casa" else 0), 0, 190); d[j * 2 + 1] = 0 if int(b.y) < 1860 else clampi((l - 2) * 60 + (120 if b.k == "venda" else 0), 0, 255)
-	for i in via_nos: var t: int = via_nos[i].t; d[i * 2] = maxi(d[i * 2], [0, 15, 25, 45, 80, 80][t]); d[i * 2 + 1] = maxi(d[i * 2 + 1], [0, 0, 0, 0, 70, 130][t])
+		if ano >= 1890 and _rua_calcada(j): d[j * 2 + 1] = 255 # cidade moderna: calçada até a parede, sem beirada de grama
+	for i in via_nos: var t: int = via_nos[i].t; d[i * 2] = maxi(d[i * 2], [0, 15, 25, 45, 80, 80][t]); d[i * 2 + 1] = maxi(d[i * 2 + 1], [0, 0, 0, 0, 255 if ano >= 1890 else 70, 255 if ano >= 1890 else 130][t])
 	if praca: # o largo: terra batida no começo, quase tudo calçado depois
 		for y in range(-2, 3): for x in range(-2, 3): var j := centro + y * W + x; if j >= 0 and j < W * Mapa.H: d[j * 2] = maxi(d[j * 2], (225 if maxi(absi(x), absi(y)) < 2 else 95) if praca_nv < 2 else 60)
+		if praca_nv > 2: for y in range(-3, 4): for x in range(-3, 4): var j := centro + y * W + x; if j >= 0 and j < W * Mapa.H and _rua_calcada(j): d[j * 2 + 1] = 255 # em volta do anel, calçada
 	mapa.uso(d)
+func _rua_calcada(i: int) -> bool:
+	for y in range(-1, 2): for x in range(-1, 2): var j := i + y * Mapa.W + x; if via_nos.has(j) and via_nos[j].t > 3: return true
+	return false
 func _suja_mata(a: PackedByteArray, b: PackedByteArray) -> void:
 	for i in b.size(): if a.size() != b.size() or a[i] != b[i]: mata_suja[Vector2i(Mapa.X(i) / 16, Mapa.Y(i) / 16)] = true; _solta_capim(i)
 
@@ -345,11 +351,12 @@ static func ruas(m: Malha, l: Array) -> void:
 		for v in q.l: # v: posição, tipo, rumo daqui, rumo de lá, encontro lá
 			var t2: int = mini(t, v[1]); var w2: float = LARG[t2]; var P := curva(q.p, v[0], v[2], v[3]); var y2: float = ALT[t2]
 			if t2 >= 4: tira(m, "cais" if t2 == 4 else "concreto", P, w2 + 3.2, y2 - 0.045, Color.WHITE, v[2], v[3])
+			if t2 < 3 and (Mapa.a_vau(q.p.x, q.p.y) or Mapa.a_vau(v[0].x, v[0].y)): continue # travessia a pé: pisa-se nas pedras
 			if t2 < 4: tira(m, "estrada", P, w2, y2, Color(1, 0, 0) if t2 == 3 else Color(0, 1, 0), v[2], v[3], float((int(q.p.x) * 7 + int(q.p.y) * 13) % 97), 0.0 if q.enc else 1.0, 0.0 if v[4] else 1.0)
 			else: tira(m, PISO[t2], P, w2, y2, Color.WHITE, v[2], v[3])
 			if t2 == 5: var d: Vector2 = (v[0] - q.p); faixa(m, "cal", q.p + d * 0.3, q.p + d * 0.62, 0.13, 0.13, Color(0.9, 0.7, 0.2))
 			var me: Vector2 = (q.p + v[0]) / 2
-			if Mapa.tipo(me.x, me.y) < 2 or Mapa.tipo(q.p.x, q.p.y) < 2: _ponte(m, q.p, v[0], w2 + 1.0, t2)
+			if (Mapa.tipo(me.x, me.y) < 2 and not Mapa.a_vau(me.x, me.y)) or (Mapa.tipo(q.p.x, q.p.y) < 2 and not Mapa.a_vau(q.p.x, q.p.y)): _ponte(m, q.p, v[0], w2 + 1.0, t2)
 		if q.enc and not q.so:
 			if t < 4: disco(m, q.p, w / 2, y + 0.002, 0.0 if t == 3 else 1.0)
 			else: roda(m, PISO[t], q.p, w / 2, y + 0.002, Color.WHITE)
