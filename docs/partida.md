@@ -1,4 +1,4 @@
-# A partida jogável (versão 0.14)
+# A partida jogável (versão 0.14.1)
 
 O jogo tem duas partes que conversam por linhas de texto (JSON):
 
@@ -61,7 +61,7 @@ Prédios públicos, palacetes e prédios antigos em `jogo/publicos.gd`; obras, p
 
 ## Campo, visitas e navios (0.13)
 - `regras/campo.js`: `CRIA` (curral, `b.cri`), `COMIDA` (quanto cada cultura alimenta), soja. Culturas em `CULTIVO`.
-- Visitas: `barra()` para todos na entrada (`e.pede`, `e.aberta`); `S.visL` dispensa as comuns. Rótulo e emblema de quem anda: `rotulo()`.
+- Visitas: `barra()` só para quem encontra muro ou paliçada (`e.pede`); em vila aberta a conversa é na praça. `S.visL` dispensa as janelas das comuns. Rótulo e emblema de quem anda: `rotulo()`.
 - Emblemas: `ferramentas/brasoes/faz.py` desenha; `Navios.emblema()` pinta na vela.
 - Pernas: material `pata` (UV.x = altura do quadril). Cardumes: `Vida._cardumes()`; barcos: `Bichos._pesqueiro()`.
 - Zona na tela: `Mapa.dono()` diz de que quadra é cada pedaço de 3 m, conforme o lado da rua. Esquinas: `Cidade._esquinas()`. Quinas: `Malha.quina()`.

@@ -91,6 +91,8 @@ João gostou dos gráficos e apontou problemas de interface e de terreno. Feito:
 - **Cardumes** sem nome na tela; só um ponto branco no mapa pequeno.
 - Corrigido: enchente, seca, geada, praga e vendaval das regras nunca aconteciam (duas funções com o mesmo nome). Corrigido o alinhamento dos prédios grandes, torto na 0.13.
 
+- **Licença para entrar** só existe com muro ou paliçada fechados em volta da praça (0.14.1). Vila aberta recebe a visita direto na praça.
+
 ### Depois
 Viadutos; faixa de grama entre calçada e rua nas arborizadas.
 

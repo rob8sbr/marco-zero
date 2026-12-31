@@ -1723,6 +1723,7 @@ function trimestre() {
   destino(list('casa'));
 }
 function migrar() { // partidas salvas em versões anteriores
+  for (const e of S.emi || []) if (e.pede && e.aberta) { e.pede = e.aberta = e.arm = e.sus = 0; e.ok = 1; } // até a 0.14, vila sem muro também pedia licença
   const z = () => new Array(N).fill(0);
   if (!S.pn) { S.ini = S.ini || START; S.pn = nivelAno(year()); if (S.fund && year() < 1760) S.pn = Object.keys(S.feito || {}).includes('camara') ? 2 : 1; } // partidas de antes da praça por níveis
   S.ini = S.ini || START; if (S.rit === undefined) S.rit = 0; S.fx = S.fx || {}; S.mod = S.mod || {}; if (!S.anais) S.anais = MARCOS.filter(m => S.marcos && S.marcos[m.id]).map(m => [S.marcos[m.id], m.t]).sort((a, b) => a[0] - b[0]);
@@ -1909,16 +1910,16 @@ function manda(a, t, ex = {}) { const p = route(a.i, S.center, 0, 8) || route(a.
 // Cidade cercada: quem chega para na entrada e pede licença. Alguns escondem armas
 function ladoDe(i) { const dx = X(i) - X(S.center), dy = Y(i) - Y(S.center), v = Math.abs(dy) > Math.abs(dx) * .45 ? dy < 0 ? 'norte' : 'sul' : '', h = Math.abs(dx) > Math.abs(dy) * .45 ? dx < 0 ? 'oeste' : 'leste' : ''; return v && h ? (v === 'norte' ? 'nor' : 'su') + (h === 'oeste' ? 'doeste' : 'deste') : v || h; }
 function barra(e, g1) {
-  // b.hs: no Marco Zero quem chega para na entrada da vila e pede licença, com ou sem cerca. S.visL dispensa as visitas comuns
-  if (!e.ok && !e.pede && !(S.visL && quieta(e)) && !(ENC && dentro(S.center))) { const k = Math.min(e.p.length - 2, Math.round(g1)), R = 9 + Math.min(12, Math.sqrt(S.pop) / 5), al = aldId(e.al); if (al && k > 0 && dist(e.p[k], S.center) <= R) { e.g = k; e.i = e.p[k]; e.pede = 1; e.aberta = 1; e.arm = rn2() < perigo(e, al) * .6 ? 1 : 0; e.sus = rn2() < (e.arm ? .5 : .04) ? 1 : 0; fezAld(!quieta(e)); S.evt.push('port:' + e.id); return true; } }
+  // b.hs: só pede licença quem encontra muro ou paliçada em volta da praça; vila aberta recebe direto na praça. S.visL deixa as visitas comuns passarem pelo portão sem perguntar
   if (!ENC || !dentro(S.center)) return false; for (let k = Math.floor(e.g) + 1; k <= Math.round(g1); k++) { const c = e.p[k], a = e.p[k - 1]; if (c === undefined || !(S.muro[c] || (dentro(c) && !dentro(a)))) continue; const al = aldId(e.al); if (!al) { e.fim = 1; return true; }
     if (muroFecha(c)) { const r = route(a, S.center, 0, 8) || route(a, S.center); if (r && r.length > 2) { e.p = [...e.p.slice(0, k), ...r.slice(1)]; e.g = k - 1; e.i = a; return true; } e.fech = 1; } // o muro mudou: procura o portão
+    if (S.visL && quieta(e) && !e.fech) { e.ok = 1; return false; }
     e.g = k - 1; e.i = a; e.pede = 1; e.arm = rn2() < perigo(e, al) ? 1 : 0; e.sus = rn2() < (e.arm ? .35 + Math.min(.4, tropa() * .1) : .05) ? 1 : 0; fezAld(!quieta(e)); if (!quieta(e) || !S.visL) S.evt.push('port:' + e.id); return true; } return false;
 }
 const perigo = (e, a) => ['ref', 'ali', 'soc'].includes(e.t) || a.ali ? 0 : Math.min(.7, (a.rel <= -35 ? .5 : a.rel < -10 ? .28 : a.rel < 15 ? .09 : .01) * (a.per === 'guerreira' ? 1.5 : a.per === 'comerciante' ? .6 : 1) * (e.t === 'ult' ? 1.3 : 1));
 function porta(id, k) { // ent: entra; des: entra sem armas; fora: conversa do lado de fora; nao: manda embora
   const e = S.emi.find(q => q.id === id), a = e && aldId(e.al); if (!a || !e.pede) { S.msg = 'Os visitantes já partiram.'; return ''; } if (e.fech && (k === 'ent' || k === 'des')) return 'O cerco não tem portão. Converse do lado de fora.'; const vai = (d, m, t = '') => { rel(a, d); S.msg = m; e.pede = 0; e.volta = 1; log(`${a.con ? a.n : 'Visitantes'}: ${m}`, t, e.i); return ''; };
-  if (k === 'sem') { S.visL = 1; k = 'ent'; } if (k === 'ent') { e.pede = 0; e.ok = 1; rel(a, 2); S.msg = e.aberta ? 'Os visitantes seguem para a praça.' : 'O portão se abre, e os visitantes seguem para a praça.'; return ''; }
+  if (k === 'sem') { S.visL = 1; k = 'ent'; } if (k === 'ent') { e.pede = 0; e.ok = 1; rel(a, 2); S.msg = 'O portão se abre, e os visitantes seguem para a praça.'; return ''; }
   if (k === 'des') { if (e.arm) return vai(-3, 'Eles se recusam a mostrar o que trazem e vão embora. Parecia uma emboscada.', 'bom'); e.pede = 0; e.ok = 1; rel(a, -2); S.msg = 'Eles deixam arcos e facas com os guardas e entram.'; return ''; }
   if (k === 'fora') { e.pede = 0; e.fala = 1; e.fora = 1; e.arm = 0; rel(a, -1); encontra(a); S.msg = 'A conversa acontece do lado de fora.'; return ''; }
   if (e.t === 'ult') { e.pede = 0; e.fala = 1; return responde(id, 'nao'); } return vai(e.t === 'ref' ? -9 : -7, 'A cidade não abre o portão, e os visitantes vão embora ofendidos.', 'mau');
@@ -1931,6 +1932,7 @@ const VELEMI = 1.1;
 function emissarios() { for (const e of S.emi) { const L = e.p.length - 1; e.g0 = e.g; if ((e.fala || e.pede) && quieta(e)) { e.w = (e.w || 0) + 1; if (e.w > ESPERA) { e.fala = e.pede = 0; e.volta = 1; } continue; } if (e.fala) continue; if (e.pede) { if (!S.evt.includes('port:' + e.id)) S.evt.push('port:' + e.id); continue; } if (e.volta) { e.g = Math.max(0, e.g - 1.2 * passoAg()); if (e.g <= 0) e.fim = 1; } else { const g1 = Math.min(L, e.g + VELEMI * passoAg()); if (!e.ok && barra(e, g1)) continue; e.g = g1; if (e.g >= L - 1) { const a = aldId(e.al); if (!a) { e.fim = 1; continue; } fezAld(!quieta(e)); if (e.arm && e.ok) { emboscada(e, a); continue; } e.fala = 1; e.w = 0; encontra(a); if (quieta(e) && S.visL) log(`${EMI[e.t]}: ${a.n} espera na praça para conversar.`, '', S.center); else S.evt.push('emi:' + e.id); } } e.i = e.p[Math.round(e.g)]; } if (S.emi.some(e => e.fim)) S.emi = S.emi.filter(e => !e.fim); }
 function responde(id, k) {
   const e = S.emi.find(q => q.id === id), a = e && aldId(e.al); if (!a) { if (e) e.fim = 1; S.msg = 'Os visitantes já partiram.'; return ''; } const fim = (d, m, t = 'bom') => { rel(a, d); S.msg = m; log(`${a.n}: ${m}`, t, S.center); e.fala = 0; e.volta = 1; return ''; };
+  if (k === 'sem') { S.visL = 1; S.msg = 'Combinado: as visitas comuns esperam na praça, com nome no mapa. Toque nelas para conversar.'; return ''; }
   if (e.t === 'con') { const r = contato(k === 'nao' ? 'seg' : k, a.id, 0); if (r) return r; e.fala = 0; e.volta = 1; return ''; }
   if (e.t === 'tro') {
     if (k === 'ace') { const r = paga(e.of.quer); if (r) return r; recebe(e.of.da); return fim(5, `Troca feita: chegam ${e.of.da[1]} ${nomeOf(e.of.da[0])}.`); }
