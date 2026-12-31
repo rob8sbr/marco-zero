@@ -36,3 +36,4 @@
 - As regras viram um arquivo só: função com nome repetido apaga a outra em silêncio. Rode `node testes/nomes.js` a cada função nova.
 - Avenidas em `regras/avenidas.js` e `jogo/avenida.gd`; tempo que faz em `jogo/tempo.gd` (teste `testes/tempo.gd`); névoa do desconhecido em `jogo/nevoa.gd`. Cardume não leva nome na tela, só ponto branco no mapa pequeno, por decisão do João.
 - Visitante só pede licença quando há muro ou paliçada fechados em volta da praça (`barra()`); vila aberta nunca mostra esse pedido, por decisão do João.
+- Tudo o que as regras criam precisa de desenho: ao trazer algo do jogo original, confira se `andam()` ou `estado()` manda e se alguém em `jogo/` desenha. Grupos em terra: `jogo/bandos.gd`; cemitério e lixo: `jogo/campo_santo.gd`.

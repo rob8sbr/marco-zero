@@ -179,9 +179,37 @@ static func _fluvial(x: Dictionary) -> void:
 			x.m.barra("ferro", Vector3(W * 0.36, 0.3 + k * 1.3, -2.0 - k * 2.6), Vector3(W * 0.36, 1.6 + k * 1.3, -4.6 - k * 2.6), 1.0, Color("#7d8587"), 0.2)
 			x.m.barra("ferro", Vector3(W * 0.36, 0, -4.6 - k * 2.6), Vector3(W * 0.36, 1.5 + k * 1.3, -4.6 - k * 2.6), 0.2, Color("#7d8587"))
 		monte(x, Vector3(W * 0.36, 0, -2.0), 2.6, 1.8, "areia")
-	for k in 2:
-		x.m.caixa("tabua", Vector3((k * 2 - 1) * W * 0.26, 0.12, -P * 0.93), Vector3(2.2, 0.2, P * 0.16), T)
-	Publicos.carga(x, Vector3(-W * 0.2, 0.3, -P * 0.72), 8)
+	Publicos.carga(x, Vector3(-W * 0.2, 0.3, -P * 0.72), 8); _palafita(x)
+static func _palafita(x: Dictionary) -> void: # plataforma de madeira sobre estacas, ao longo do prédio, com as passarelas que a ligam à terra
+	var q: Dictionary = x.d.get("deque", {}); if q.is_empty(): return
+	var m: Malha = x.m; var t0 := m.T; var n: Vector2 = q.n; var C: float = q.w + 5.0; var F := 5.4; var d: float = q.d; var y: float = q.y; var fu: float = q.fundo; var r := RandomNumberGenerator.new(); r.seed = int(C * 977 + d * 31); var tb := Color(1.22, 1.06, 0.88); var tora := Color(0.62, 0.5, 0.38)
+	m.T = t0 * Transform3D(Basis(Vector3.UP, atan2(n.x, n.y)), Vector3(q.c.x, 0, q.c.y)) # +z sai para o rio
+	var z0 := d - 0.6; var z1 := z0 + F
+	if x.lg: m.caixa("tabua", Vector3(0, y - 0.16, (z0 + z1) / 2), Vector3(C, 0.18, F), tb)
+	else:
+		for k in int(C / 0.29): m.caixa("tabua", Vector3(-C / 2 + 0.29 * (k + 0.5), y - 0.07, (z0 + z1) / 2 + r.randf_range(-0.05, 0.05)), Vector3(0.25, 0.08, F), tb * r.randf_range(0.76, 1.08))
+		for z in [z0 + 0.3, (z0 + z1) / 2, z1 - 0.3]: m.caixa("tabua", Vector3(0, y - 0.29, z), Vector3(C, 0.22, 0.16), TM)
+	var np := maxi(4, roundi(C / 3.0)); for k in np + 1: # palafitas em três fileiras, travadas em X
+		var px := -C / 2 + 0.25 + (C - 0.5) * k / np
+		for f in 3:
+			var pz: float = [z0 + 0.3, (z0 + z1) / 2, z1 - 0.3][f]; m.barra("tora", Vector3(px + r.randf_range(-0.06, 0.06), fu, pz), Vector3(px, y + (0.85 if f == 2 and k % 2 == 0 else -0.08), pz), 0.27, tora)
+		if not x.lg and k < np: var pb := px + (C - 0.5) / np; m.barra("tora", Vector3(px, y - 1.7, z1 - 0.3), Vector3(pb, y - 0.4, z1 - 0.3), 0.12, tora); m.barra("tora", Vector3(px, y - 0.4, z1 - 0.22), Vector3(pb, y - 1.7, z1 - 0.22), 0.12, tora)
+	for s in [-0.28, 0.28]: # passarelas até o terreiro
+		var a := Vector3(q.w * s, 0.06, -1.2); var b := Vector3(q.w * s, y - 0.03, z0 + 0.3); var L2 := a.distance_to(b)
+		if x.lg: m.barra("tabua", a, b, 2.3, tb, 0.14); continue
+		for k in int(L2 / 0.29): var p := a.lerp(b, (k + 0.5) * 0.29 / L2); m.caixa("tabua", p - Vector3(0, 0.05, 0), Vector3(2.3, 0.08, 0.25), tb * r.randf_range(0.78, 1.06))
+		for e in [-0.9, 0.9]: m.barra("tabua", a + Vector3(e, -0.2, 0), b + Vector3(e, -0.2, 0), 0.16, TM)
+		for k in range(1, int(L2 / 2.6) + 1): for e in [-1.0, 1.0]: var p := a.lerp(b, k * 2.6 / L2); m.barra("tora", Vector3(p.x + e, fu, p.z), Vector3(p.x + e, p.y - 0.05, p.z), 0.2, tora)
+	if x.cx: m.T = t0; return
+	if not x.lg:
+		m.barra("tabua", Vector3(C * 0.12, y - 1.9, z1 + 0.08), Vector3(C * 0.12, y + 0.5, z1 + 0.08), 0.08, TM); m.barra("tabua", Vector3(C * 0.12 + 0.6, y - 1.9, z1 + 0.08), Vector3(C * 0.12 + 0.6, y + 0.5, z1 + 0.08), 0.08, TM); for k in 6: m.barra("tabua", Vector3(C * 0.12, y - 1.7 + k * 0.34, z1 + 0.1), Vector3(C * 0.12 + 0.6, y - 1.7 + k * 0.34, z1 + 0.1), 0.06, TM) # escada para os barcos
+		for s in [-0.42, 0.44]: m.barra("tabua", Vector3(C * s, y, z0 + 0.5), Vector3(C * s, y + 2.7, z0 + 0.5), 0.12, TM); m.barra("tabua", Vector3(C * s, y + 2.6, z0 + 0.5), Vector3(C * s, y + 2.6, z0 + 1.2), 0.07, TM); m.torno("vidro_antigo", Vector3(C * s, y + 2.15, z0 + 1.15), [Vector2(0.10, 0), Vector2(0.13, 0.28), Vector2(0, 0.36)], 6, Color(0.9, 0.9, 0.3))
+		for k in 3: m.torno("ferro" if x.nv else "tora", Vector3(-C * 0.36 + k * C * 0.3, y, z1 - 0.7), [Vector2(0.17, 0), Vector2(0.13, 0.34), Vector2(0.21, 0.46), Vector2(0, 0.52)], 8, FERRO if x.nv else tora)
+	Publicos.carga(x, Vector3(-C * 0.30, y, z0 + 1.6), 7); Publicos.carga(x, Vector3(C * 0.34, y, z0 + 1.5), 5)
+	var ag: float = fu + 3.8 # nível do rio
+	if x.nv == 0: Ruas.canoa(m, Vector3(-C * 0.16, ag + 0.12, z1 + 1.1), 0.05, 7.6, Color("#7a4a2c")); Ruas.canoa(m, Vector3(C * 0.34, ag + 0.12, z1 + 0.95), -0.06, 5.6, Color("#3f6f8a"))
+	else: Ruas.canoa(m, Vector3(C * 0.34, ag + 0.12, z1 + 1.0), -0.04, 6.4, Color("#3f6f8a"))
+	m.T = t0
 static func rede(x: Dictionary, a: Vector3, b: Vector3) -> void: # rede de pesca secando
 	if x.cx: return
 	for q in [a, b]: x.m.barra("tabua", q - Vector3(0, 2.0, 0), q + Vector3(0, 0.1, 0), 0.12, TM)

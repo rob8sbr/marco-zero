@@ -1,6 +1,6 @@
 extends Node3D
 ## Marco Zero: a partida. Junta as regras (programa ao lado), o mundo e o painel.
-const VERSAO := "0.14.1"
+const VERSAO := "0.15"
 var regras := Regras.new(); var mapa := Mapa.new(); var cid := Cidade.new(); var amb: Ambiente; var cam: CameraLivre; var ui := Painel.new()
 var tempo_faz := Tempo.new(); var nevoa := Nevoa.new(); var graf := Graficos.new(); var fundo := Fundo.new(); var pedras := Pedras.new(); var coloca := Colocar.new(); var suja_prev := false; var lente_v := ""; var t_lente := 0; var pinado := -1; var som := Som.new(); var obrando := ""; var bichos := Bichos.new(); var vel := 0; var vel_antes := 1; var tempo := 0.0; var espera_passo := false; var sem := 2500.0; var fundada := false; var nome := ""; var ferr := "ver"; var tem_linha := false; var zsub := ""; var ancora := -1; var ini_arr := -1; var ponto := -1; var risca_n := 0; var risca_ult := []; var risca_espera := false; var pini := Vector2.ZERO; var arrasta := false; var esc_i := -1; var em_jogo := false; var passa := false; var salva_como := ""; var depois := Callable(); var ultimo_auto := 0; var estilos := {}; var menu: Control; var carga_t := ""; var escolha := {}; var medindo := false; var over := ""; var rel: Label; var regua: HSlider; var teste := false; var ultimo := {}; var suja_capa := false; var pan := Vector2.ZERO; var pan_on := false; var dir_salvos := "user://salvos"; var vida := Vida.new(); var vivo := true; var base_sombra := 130.0
 
@@ -388,6 +388,8 @@ func roteiro(a: Array) -> void:
 			"cam":
 				var i := int(c[1]) if int(c[1]) >= 0 else int(ultimo.cen)
 				vai(i, float(c[2])); cam.giro = float(c[3]); cam.inclina = float(c[4]); cam._a = cam.alvo; cam._d = cam.dist; cam._i = cam.inclina; cam._g = cam.giro
+			"segue": # câmera no grupo cujo nome começa assim: segue:fera9:20:0.6:0.5
+				for k in cid.bandos.G: if str(k).begins_with(c[1]): var pb: Vector2 = cid.bandos.G[k].p; vai(Mapa.quadra(Vector3(pb.x, 0, pb.y)), float(c[2])); cam.giro = float(c[3]); cam.inclina = float(c[4]); cam._a = cam.alvo; cam._d = cam.dist; cam._i = cam.inclina; cam._g = cam.giro; break
 			"aba": ui.abre_aba(c[1]); await get_tree().create_timer(0.6).timeout
 			"joga": # deixa o tempo correr de verdade e anota os trancos
 				velocidade(int(c[1])); var ate := Time.get_ticks_msec() + int(c[2]) * 1000; var ant := Time.get_ticks_usec(); var T := []; pior_rec = 0.0; cid.lento = true; var a0 := int(ultimo.tick); get_viewport().disable_3d = true

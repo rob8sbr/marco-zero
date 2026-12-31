@@ -1,4 +1,4 @@
-# A partida jogável (versão 0.14.1)
+# A partida jogável (versão 0.15)
 
 O jogo tem duas partes que conversam por linhas de texto (JSON):
 
@@ -73,3 +73,10 @@ Prédios públicos, palacetes e prédios antigos em `jogo/publicos.gd`; obras, p
 - Névoa: `jogo/nevoa.gd` e `shaders/nevoa.gdshader`, folhas empilhadas; o número de folhas segue o nível de "prédios" dos gráficos. O chão usa o mesmo `campo`, para as bordas baterem.
 - Cardumes: sem nome no mundo; `vida.ponto_card` marca no mapa pequeno.
 - Conferir: `testes/nomes.js` (função repetida entre arquivos das regras, que se anulam em silêncio), `testes/avenida.js`, `testes/tempo.gd`.
+
+## Quem anda, cemitério e porto de rio (0.15)
+- `jogo/bandos.gd`: todo grupo em terra (tropa, milícia, invasores, guerreiros, queixadas, onça, visitantes, expedições, protestos, ocupação). Trajes por época em `_traje()`. Navios seguem em `cidade.gd`.
+- `andam()` em `servidor2.js`: tropa não guarda trajeto, só a quadra (`x.i`); marcha conta passos em `x.f`.
+- `regras/santo.js`: `S.cov` guarda o ano de cada cova; `jogo/campo_santo.gd` desenha cemitério e depósito de lixo.
+- Porto fluvial: `_deque()` em `cidade.gd` acha o lado do rio; `Obras._palafita()` desenha a plataforma.
+- Conferir: `testes/santo.js`.

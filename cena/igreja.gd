@@ -30,15 +30,17 @@ static func constroi(m: Malha, d: Dictionary) -> void:
 	# degraus da entrada
 	for k in 3: m.caixa("cantaria", Vector3(cx, 0.0, 0.9 - k * 0.0), Vector3(W + 0.6 - k * 0.1 if k == 0 else 5.4 - k * 0.7, 0.15 * (k + 1), 3.0 - k * 0.75), Color("#cfc6b6"), "fdec")
 	# nave, com janelas altas e telhado
-	var nw: float = d.larg + tw * (1.1 if d.torres == 2 else 0.4); var fx: float = 0.0; var p: float = d.fundo; var hn := H - 1.2; var t0 := m.T
-	for l in [[Vector3(nw / 2 + fx, 0, -tw * 0.6 - p / 2), PI / 2, p], [Vector3(-nw / 2 + fx, 0, -tw * 0.6 - p / 2), -PI / 2, p], [Vector3(fx, 0, -tw * 0.6 - p), PI, nw]]:
+	var nw: float = d.larg + tw * (1.1 if d.torres == 2 else 0.0); var fx: float = 0.0; var z0 := -0.45; var p: float = d.fundo + tw * 0.6 + z0; # o corpo encosta na fachada: sem torre de um lado, não sobra vão
+	m.caixa("reboco", Vector3(0, 0, -0.25), Vector3(L * 2, H, 0.5), c, "detc"); m.caixa("pedra", Vector3(0, 0, -0.25), Vector3(L * 2 + 0.16, 0.7, 0.5), Color.WHITE, "de")
+	var hn := H - 1.2; var t0 := m.T
+	for l in [[Vector3(nw / 2 + fx, 0, z0 - p / 2), PI / 2, p], [Vector3(-nw / 2 + fx, 0, z0 - p / 2), -PI / 2, p], [Vector3(fx, 0, z0 - p), PI, nw]]:
 		m.T = t0 * Transform3D(Basis(Vector3.UP, l[1]), l[0]); var lv := []; var n := 5 if l[2] > 15 else 0
 		for i in n: lv.append({x = -l[2] / 2 + l[2] * (i + 0.5) / n, y = hn * 0.52, w = 1.2, h = 2.3, arco = 0.6, tipo = "janela", p = 1})
 		if n: lv.append({x = l[2] * 0.2 * (1 if l[1] > 0 else -1) - 0.0, y = 0.15, w = 1.3, h = 2.7, arco = 0.0, tipo = "porta", p = 0})
 		m.parede("reboco", -l[2] / 2, 0, l[2] / 2, hn, lv, c); for q in lv: Casario.vao(m, q, e, r)
 		m.perfil(T, [Vector2(0, hn - 0.4), Vector2(0.1, hn - 0.3), Vector2(0.3, hn - 0.1), Vector2(0.3, hn), Vector2(0, hn + 0.02)], -l[2] / 2, l[2] / 2, cm); m.caixa("pedra", Vector3(0, 0, 0), Vector3(l[2], 0.7, 0.16), Color.WHITE, "fdec")
 		for i in n + 1: if n: m.caixa(T, Vector3(-l[2] / 2 + l[2] * i / n, 0, 0.05), Vector3(0.5, hn - 0.4, 0.24), cm, "fde")
-	m.T = t0; var hc := nw / 2 * 0.62; var z0 := -tw * 0.6; var zf := z0 - p; var b := 0.35
+	m.T = t0; var hc := nw / 2 * 0.62; var zf := z0 - p; var b := 0.35
 	for s in [-1, 1]:
 		var o := Vector3(s * (nw / 2 + b), hn - b * 0.62 + 0.08, z0 if s > 0 else zf - 0.3); agua(m, o, Vector3.FORWARD if s > 0 else Vector3.BACK, Vector3(-s * (nw / 2 + b), hc + b * 0.62, 0), p + 0.3, d)
 	for q in [[zf, Vector3.FORWARD], [z0 + 0.02, Vector3.BACK]]: m.tri("reboco", Vector3(-nw / 2, hn, q[0]), Vector3(nw / 2, hn, q[0]), Vector3(0, hn + hc, q[0]), q[1], c)

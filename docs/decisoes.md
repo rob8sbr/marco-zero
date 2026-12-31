@@ -93,6 +93,12 @@ João gostou dos gráficos e apontou problemas de interface e de terreno. Feito:
 
 - **Licença para entrar** só existe com muro ou paliçada fechados em volta da praça (0.14.1). Vila aberta recebe a visita direto na praça.
 
+### 31/12/2026, versão 0.15
+- **Tropas, milícia, invasores e protestos** aparecem e andam; queixadas têm desenho próprio.
+- **Cemitério** murado, com covas que surgem aos poucos; o depósito de lixo também é desenhado.
+- **Porto fluvial** com plataforma de madeira sobre palafitas ao longo do prédio.
+- **Igrejas** com o corpo encostado na fachada, sem vão no lado sem torre.
+
 ### Depois
 Viadutos; faixa de grama entre calçada e rua nas arborizadas.
 

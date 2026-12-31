@@ -48,6 +48,10 @@ static func faz(t: String) -> Malha:
 		"capivara": corpo(m, {h = 0.40, c = 0.98, g = 0.225, barriga = 0.25, pesc = Vector2(0.14, 0.10), foc = Vector2(0.23, -0.03), gc = 0.115, gp = 0.17, pr = 0.032, cauda = [0.01, 0.03], orelha = 0.06})
 		"anta": corpo(m, {h = 0.72, c = 1.5, g = 0.32, barriga = 0.2, pesc = Vector2(0.24, 0.12), foc = Vector2(0.38, -0.20), gc = 0.14, gp = 0.24, pr = 0.05, cauda = [0.015, 0.08], orelha = 0.1})
 		"veado": corpo(m, {h = 0.80, c = 1.08, g = 0.175, pesc = Vector2(0.20, 0.36), foc = Vector2(0.23, -0.08), gc = 0.075, gp = 0.08, pr = 0.026, chifre = [0.02, 0.24, 0.10], cauda = [0.03, 0.10, 0.6], orelha = 0.17})
+		"queixada": # porco-do-mato: escuro, crina eriçada no lombo, queixo branco, tromba curta
+			corpo(m, {h = 0.42, c = 0.92, g = 0.20, barriga = 0.12, pesc = Vector2(0.15, 0.02), foc = Vector2(0.27, -0.10), gc = 0.135, gp = 0.19, pr = 0.030, cauda = [0.012, 0.0], orelha = 0.09, cor = Color("#3a302a")})
+			for k in 13: var x := -0.42 + k * 0.075; for s in [-1, 1]: _f(m, Vector3(x, 0.59, s * 0.012), Vector3(x + 0.07, 0.59, s * 0.012), Vector3(x - 0.01, 0.70 + (k % 3) * 0.015, s * 0.03), Vector3(x - 0.05, 0.69, s * 0.02), Color("#1c1612"))
+			var qx := Vector3(0.386, 0.50, 0) + Vector3(0.15, 0.02, 0); for s in [-1, 1]: _t(m, [qx + Vector3(0.02, -0.10, s * 0.045), qx + Vector3(0.14, -0.13, s * 0.05), qx + Vector3(0.22, -0.125, s * 0.03)], [0.05, 0.055, 0.02], Color("#e4dccb"), 6); _t(m, [qx + Vector3(0.20, -0.12, s * 0.055), qx + Vector3(0.215, -0.055, s * 0.07)], [0.012, 0.002], Color("#f3eee0"), 4)
 		"onca":
 			corpo(m, {h = 0.62, c = 1.25, g = 0.20, pesc = Vector2(0.18, 0.10), foc = Vector2(0.19, -0.05), gc = 0.13, gp = 0.15, pr = 0.055, cauda = [0.035, 0.42, 1.0], orelha = 0.07, cor = Color("#cf9340")}); var r := RandomNumberGenerator.new(); r.seed = 2
 			for k in 60: var a := r.randf_range(-1.1, 1.9); var x := r.randf_range(-0.55, 0.45); var s := 1.0 if k % 2 else -1.0; var o := Vector3(x, 0.62 + sin(a) * 0.207, s * cos(a) * 0.207); var u := Vector3(0, cos(a), -s * sin(a)) * 0.034; _f(m, o - u + Vector3(0.03, 0, 0), o - u - Vector3(0.03, 0, 0), o + u - Vector3(0.03, 0, 0), o + u + Vector3(0.03, 0, 0), Color("#2a1a0e"))
@@ -72,9 +76,9 @@ func _mm(t: String) -> MultiMesh:
 	return mm[t]
 
 # ---------------------------------------------------------------- onde cada um vive
-func _livre(p: Vector3) -> bool: var i := Mapa.quadra(p); return i >= 0 and not cid.ocupa.has(i) and i < cid.sab.size() and cid.sab[i] > 0 and Mapa.tipo(p.x, p.z) >= 2 and cid.via_livre(p) and not (cid.praca and p.distance_to(Mapa.meio(cid.centro)) < 21.0)
+func _livre(p: Vector3) -> bool: var i := Mapa.quadra(p); return i >= 0 and not cid.ocupa.has(i) and i < cid.sab.size() and cid.sab[i] > 0 and Mapa.tipo(p.x, p.z) >= 2 and cid.via_livre(p) and not cid.santo.has(i) and not cid.monturo.has(i) and not (cid.praca and p.distance_to(Mapa.meio(cid.centro)) < 21.0)
 func _serve(t: String, i: int) -> bool:
-	if i < 0 or i >= cid.sab.size() or not cid.sab[i] or cid.ocupa.has(i) or cid.via_nos.has(i): return false
+	if i < 0 or i >= cid.sab.size() or not cid.sab[i] or cid.ocupa.has(i) or cid.via_nos.has(i) or cid.santo.has(i) or cid.monturo.has(i): return false
 	var W := Mapa.W; var ma := i < cid.mata.size() and cid.mata[i] > 0; var c := 0; var a := 0; var q := 0; var urb := 0
 	for y in range(-2, 3): for x in range(-2, 3):
 		var j := i + y * W + x; if j < 0 or j >= cid.sab.size(): continue

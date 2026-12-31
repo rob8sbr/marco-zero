@@ -12,6 +12,7 @@ func _ready() -> void: add_child(selos)
 func limpa() -> void:
 	espera()
 	for c in get_children(): if c != selos: c.queue_free()
+	bandos.limpa(); santo = {}; monturo = {}; santo_n = []
 	pred = {}; blocos = {}; via_nos = {}; via_m = {}; mata_m = {}; gente = {}; capim = {}; ocupa = {}; mata_suja = {}; via_suja = {}; verdes = {}; ald_n = []; praca_n = null; praca_nv = 0; roca_m = {}; roca_s = {}; clareira = {}; mata = PackedByteArray(); sab = PackedByteArray(); mostra_selos(); lampadas = []
 	if arv.is_empty(): prepara()
 func espera() -> void:
@@ -76,7 +77,7 @@ func recebe(m: Dictionary) -> void:
 	if m.has("B") or m.has("fora"): mostra_selos()
 	ano = int(m.ano); if m.has("B") or m.has("fora") or m.has("vias"): uso_sujo = true
 	if m.has("sab"): for a in ald_n: a[1].visible = sab[a[0]] > 0
-	_anda(m.get("an", []))
+	_santo(m); _anda(m.get("an", []))
 
 var praca_n: Node3D; var praca_nv := 0; var praca_f := 0
 func _praca(nv: int) -> void: # refeita quando a praça sobe de nível
@@ -120,6 +121,18 @@ func _trapiche(t: Transform3D, tam: Vector2) -> Array: # do lote até a água ma
 				break
 	if u == Vector2.ZERO: return []
 	var a0 := Vector2(c.x, c.z) + u * maxf(melhor - 6.0, 2.0); var b0 := Vector2(c.x, c.z) + u * (melhor + 9.0); var inv := t.affine_inverse(); return [inv * Vector3(a0.x, 0.95, a0.y), inv * Vector3(b0.x, 0.95, b0.y)]
+func _deque(t: Transform3D, tam: Vector2) -> Dictionary: # plataforma do porto fluvial: ao longo do lado do lote que dá para o rio. Tudo no espaço do prédio
+	var melhor := {}; var nota := -INF
+	for l in 4:
+		var n: Vector2 = [Vector2(0, -1), Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1)][l]; var w: float = tam.x if l in [0, 3] else tam.y; var meia: float = tam.y / 2 if l in [0, 3] else tam.x / 2; var c := Vector2(0, -tam.y / 2) + n * meia; var s := Vector2(-n.y, n.x); var D := []
+		for a in 9:
+			for k in 40:
+				var q := c + s * w * (a / 8.0 - 0.5) + n * (k * 0.5 - 3.0); var p := t * Vector3(q.x, 0, q.y)
+				if Mapa.tipo(p.x, p.z) < 2 and Mapa.altura(p.x, p.z) < -0.35: D.append(k * 0.5 - 3.0); break
+		if D.size() < 3: continue
+		D.sort(); var d: float = D[D.size() / 2]; var v := D.size() * 3.0 - d - l * 0.5
+		if v > nota: nota = v; melhor = {c = c, n = n, w = w, d = clampf(d, 0.8, 14.0), y = clampf(t.origin.y, 1.0, 1.7) - t.origin.y, fundo = -t.origin.y - 3.8}
+	return melhor
 func _suja_muro(i: int) -> void:
 	for y in [-1, 1]: for x in [-1, 1]: via_suja[Vector2i((Mapa.X(i) + x) / 16, (Mapa.Y(i) + y) / 16)] = true
 	_solta_capim(i)
@@ -220,6 +233,7 @@ func _lista(k: Vector2i) -> Array:
 		if b.k == "roca": continue
 		if b.k in ["jardim", "pracinha", "parque", "bosque", "horto", "parquelin", "lampiao", "rede", "encan"]: continue # áreas verdes: ver _verdes
 		if b.k == "pesca" and not b.has("trap"): b.trap = true; var rc := receita(b); rc.d.trap = _trapiche(lugar(b).t, lugar(b).tam)
+		if b.k == "fluvial" and not b.has("trap"): b.trap = true; var rf := receita(b); rf.d.deque = _deque(lugar(b).t, lugar(b).tam)
 		o.append({k = b.k, t = lugar(b).t, r = receita(b), ob = b.ob > 0, id = id, mod = int(b.y) > 1938, piso = int(b.y) >= 1900 and int(b.get("l", 1)) > 2})
 	return o
 
@@ -559,7 +573,7 @@ func _mata(k: Vector2i) -> void:
 			var T := Transform3D(Basis(Vector3.UP, i * 1.7).scaled(Vector3.ONE * ([0.62, 0.40, 0.46, 0.60][linha % 4] + 0.08 * absf(sin(i * 3.1)))), Vector3(ao.x, Mapa.sobre(ao.x, ao.y) + 0.1, ao.y)); for f in 2:
 				if not D.has([v, f]): D[[v, f]] = []
 				D[[v, f]].append(T)
-		if clareira.has(i) or not mata[i] or not sab[i] or Mapa.ter[i] < 2: continue
+		if clareira.has(i) or santo.has(i) or monturo.has(i) or not mata[i] or not sab[i] or Mapa.ter[i] < 2: continue
 		for q in 3:
 			var h1 := fmod(sin(i * 12.9898 + q * 78.233) * 43758.5453, 1.0); var h2 := fmod(sin(i * 39.346 + q * 11.135) * 24634.6345, 1.0); var px := (a + 0.5 + h1 * 0.46) * L; var pz := (b + 0.5 + h2 * 0.46) * L; var e: int = [0, 1, 1, 0, 1, 0, 2, 1, 0, 3][absi(int(h1 * 1000.0)) % 10] if absf(h2) > 0.12 else 1; var v := e * 2 + (i + q) % 2; var s := 0.85 + absf(h1) * 0.55
 			var T := Transform3D(Basis(Vector3.UP, h2 * TAU).scaled(Vector3(s, s * 1.08, s)), Vector3(px, Mapa.altura(px, pz) - 0.15, pz)); for f in ([0, 1] if q == 0 else [0]): var c := [v, f]; if not D.has(c): D[c] = []
@@ -583,7 +597,7 @@ func _capim() -> void:
 	for y in range(y0 - e, y0 + e + 1): for x in range(x0 - e, x0 + e + 1):
 		if x < 0 or y < 0 or x >= Mapa.W or y >= Mapa.H: continue
 		var i := y * Mapa.W + x; if capim.has(i) or Vector2((x + 0.5) * L - p.x, (y + 0.5) * L - p.z).length() > R + 10.0: continue
-		capim[i] = []; if Mapa.ter[i] != 2 and Mapa.ter[i] != 3 or ocupa.has(i) or via_nos.has(i) and via_nos[i].t > 2 or not sab[i]: continue
+		capim[i] = []; if Mapa.ter[i] != 2 and Mapa.ter[i] != 3 or ocupa.has(i) or santo.has(i) or monturo.has(i) or via_nos.has(i) and via_nos[i].t > 2 or not sab[i]: continue
 		var r := RandomNumberGenerator.new(); r.seed = i; var A := PackedFloat32Array(); var A2 := PackedFloat32Array(); var rua: Dictionary = _perto(Vector2(x + 0.5, y + 0.5) * L, 15.0)
 		for q in 1500:
 			var px := (x + r.randf()) * L; var pz := (y + r.randf()) * L; var h := Mapa.altura(px, pz); if h < 0.75 + r.randf() * 0.4: continue
@@ -604,24 +618,34 @@ func mostra_selos() -> void:
 	for s in selos.get_children(): s.queue_free()
 	for id in pred: var b: Dictionary = pred[id]; if b.has("hs"): var s := Sprite3D.new(); s.texture = load("res://texturas/selo.png"); s.billboard = BaseMaterial3D.BILLBOARD_ENABLED; s.fixed_size = true; s.pixel_size = 0.00016; s.shaded = false; s.position = lugar(b).t.origin + Vector3(0, receita(b).h + 2.5, 0); selos.add_child(s)
 
-const NOMES := {"fera": {"onca": "Onça", "queixada": "Queixadas", "ataque": "Guerreiros", "forca": "Invasores"}, "tropa": {"": "Tropa"}, "expedicao": {"": "Expedição"}, "visita": {"": "Visitantes"}, "nau": {"": "Navio"}, "marcha": {"": "Tropa em marcha"}}
+var bandos := Bandos.new() # quem anda em terra; aqui ficam só os navios
 func _anda(l: Array) -> void:
-	var vi := {}
+	if bandos.get_parent() == null: bandos.cid = self; add_child(bandos)
+	bandos.ano = ano; bandos.atualiza(l); var vi := {}
 	for a in l:
-		vi[a[0]] = true; var x := float(a[4]) * L; var z := float(a[5]) * L; var agua := Mapa.tipo(x, z) < 2; var p := Vector3(x, maxf(Mapa.altura(x, z), 0.0), z)
-		if not gente.has(a[0]): var n := Node3D.new(); var mi := MeshInstance3D.new(); mi.mesh = _figura(a[1], int(a[3]), str(a[7]) if a.size() > 7 else ""); n.add_child(mi); var t := Label3D.new(); var d: Dictionary = NOMES.get(a[1], {}); t.text = d.get(a[2], d.get("", a[1])); t.billboard = BaseMaterial3D.BILLBOARD_ENABLED; t.fixed_size = true; t.pixel_size = 0.0007; t.font_size = 26; t.outline_size = 10; t.position.y = 14.0 if a[1] == "nau" else 4.0; t.no_depth_test = true; n.add_child(t); n.position = p; add_child(n); gente[a[0]] = {n = n, p = p}
+		if a[1] != "nau": continue
+		vi[a[0]] = true; var x := float(a[4]) * L; var z := float(a[5]) * L; var p := Vector3(x, maxf(Mapa.altura(x, z), 0.0), z)
+		if not gente.has(a[0]): var n := Node3D.new(); var mi := MeshInstance3D.new(); mi.mesh = _navio(str(a[7]) if a.size() > 7 else ""); n.add_child(mi); var t := Label3D.new(); t.text = "Navio"; t.billboard = BaseMaterial3D.BILLBOARD_ENABLED; t.fixed_size = true; t.pixel_size = 0.0007; t.font_size = 26; t.outline_size = 10; t.position.y = 14.0; t.no_depth_test = true; n.add_child(t); n.position = p; add_child(n); gente[a[0]] = {n = n, p = p}
 		if a.size() > 6 and a[6] != "": for q in gente[a[0]].n.get_children(): if q is Label3D: q.text = a[6]
 		var g: Dictionary = gente[a[0]]; if g.p != p: g.n.rotation.y = atan2(-(p - g.p).z, (p - g.p).x); g.p = p
 	for k in gente.keys(): if not vi.has(k): gente[k].n.queue_free(); gente.erase(k)
 func move(dt: float) -> void: for k in gente: gente[k].n.position = gente[k].n.position.lerp(gente[k].p, 1.0 - exp(-dt * 1.6))
-func _figura(t: String, n: int, br := "") -> ArrayMesh:
-	var k := [t, mini(n, 12), br]; if figuras.has(k): return figuras[k]
-	var m := Malha.new()
-	if t == "nau": m = Navios.faz(("vapor" if ano > 1880 else "escuna" if ano > 1800 else "nau") if br not in ["corsario", "reino", ""] else ("caravela" if br == "corsario" else "nau"), br)
-	elif t == "fera": m = Bichos.faz("onca")
-	else:
-		for i in mini(n, 12): var o := Vector3((i % 4) * -1.1, 0, (i / 4) * 0.9 - 0.9); var c := Color(["#7a4a34", "#3f5a78", "#8a7a4a", "#5a6a4a"][i % 4]); m.torno("cal", o, [Vector2(0.16, 0), Vector2(0.24, 0.9), Vector2(0.22, 1.35), Vector2(0.08, 1.45)], 7, c); m.torno("cal", o + Vector3(0, 1.45, 0), [Vector2(0.0, 0), Vector2(0.12, 0.08), Vector2(0.12, 0.2), Vector2(0, 0.28)], 7, Color("#b98a68"))
-	figuras[k] = m.pronta(Materiais.de); return figuras[k]
+func _navio(br: String) -> ArrayMesh:
+	var k := "%s|%s" % [br, "vapor" if ano > 1880 else "escuna" if ano > 1800 else "nau"]
+	if not figuras.has(k): figuras[k] = Navios.faz(("vapor" if ano > 1880 else "escuna" if ano > 1800 else "nau") if br not in ["corsario", "reino", ""] else ("caravela" if br == "corsario" else "nau"), br).pronta(Materiais.de)
+	return figuras[k]
+
+# ---------------------------------------------------------------- cemitério e depósito de lixo (desenho em campo_santo.gd)
+var santo := {}; var monturo := {}; var santo_n := []; var santo_a := 0
+func _santo(m: Dictionary) -> void:
+	if not (m.has("cem") or m.has("lix") or (m.has("vias") and not santo.is_empty()) or (ano != santo_a and not santo.is_empty())): return
+	var antes := santo.keys() + monturo.keys()
+	if m.has("cem"): santo = {}; for e in m.cem: santo[int(e[0])] = e[1]
+	if m.has("lix"): monturo = {}; for e in m.lix: monturo[int(e[0])] = [float(e[1]), int(e[2])]
+	santo_a = ano; for i in antes + santo.keys() + monturo.keys(): mata_suja[Vector2i(Mapa.X(i) / 16, Mapa.Y(i) / 16)] = true; _solta_capim(i)
+	for n in santo_n: n.queue_free()
+	santo_n = []; var chao := Malha.new(); var cv := Malha.new(); CampoSanto.constroi(chao, cv, santo, via_nos, ano); CampoSanto.lixo(chao, monturo)
+	for q in [[chao, 1100.0], [cv, 420.0]]: if not q[0].sup.is_empty(): var n := MeshInstance3D.new(); n.mesh = q[0].pronta(Materiais.de); n.visibility_range_end = 0.0; add_child(n); santo_n.append(n)
 
 # ---------------------------------------------------------------- aldeias, áreas verdes, escolha com o cursor
 var ald_n := []

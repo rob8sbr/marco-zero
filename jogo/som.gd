@@ -143,7 +143,7 @@ func _acasos(dt: float) -> void:
 		var S := []; for id in jogo.cid.pred: var b: Dictionary = jogo.cid.pred[id]; if b.k in ["igreja", "capela", "catedral", "convento"] and not b.get("ob", 0) > 0: var p := Mapa.meio(int(b.i)); if p.distance_to(foco) < 420.0: S.append([p.distance_to(foco), p, b.k])
 		if not S.is_empty(): S.sort_custom(func(a, b): return a[0] < b[0]); solta("sino", S[0][1] + Vector3(0, 14, 0), -3.0, {"capela": 1.35, "catedral": 0.82}.get(S[0][2], 1.0))
 	if ano >= 1870 and _vez("navio", dt, 80.0): for b in jogo.bichos.barcos: if b.gr and b.p.distance_to(foco) < 600.0: solta("navio", b.p + Vector3(0, 8, 0), 3.0, 1.0 if ano < 1955 else 0.85); break
-	if clima == 2 and _vez("canhao", dt, 9.0): for a in jogo.ultimo.get("an", []): var p := Vector3(float(a[4]) * Mapa.L, 3.0, float(a[5]) * Mapa.L); if a[1] in ["forca", "ataque"] and p.distance_to(foco) < 500.0: solta("canhao", p, 3.0); break
+	if clima == 2 and _vez("canhao", dt, 9.0): for a in jogo.ultimo.get("an", []): var p := Vector3(float(a[4]) * Mapa.L, 3.0, float(a[5]) * Mapa.L); if a[2] == "forca" and p.distance_to(foco) < 500.0: solta("canhao", p, 3.0); break
 func _volta(o: Vector3, R: float, alto: float) -> Vector3: var a := r.randf() * TAU; var q := o + Vector3(cos(a), 0, sin(a)) * R * sqrt(r.randf_range(0.05, 1.0)); q.y = maxf(Mapa.altura(q.x, q.z), 0.0) + alto; return q
 func _rua(foco: Vector3, ano: int) -> void: # o veículo mais perto do centro da vista
 	var m := {}; var md := 85.0
