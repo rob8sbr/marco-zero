@@ -68,11 +68,18 @@ João gostou dos gráficos e apontou problemas de interface e de terreno. Feito:
 - **Ermida** é uma capelinha de madeira até a praça ajardinada.
 - **Sem beirada de grama** entre praça, rua e construções modernas. O anel da praça é calçado junto com ela (`anel()`).
 
-### Pedidos do João para as próximas versões
-1. **Manutenção** (a seguinte): a partir de 50 anos, prédio público pede manutenção; particular só pede se for tombado, porque o cuidado é do dono. Mais de 100 anos sem manutenção, ou desabamento, vira ruína. Particular pode virar ruína ou dar lugar a um novo. Público pode receber manutenção ou ser modernizado: rende mais e perde o caráter histórico.
-2. **Avenidas** nas cidades modernas, que depois podem ter corredor de bonde ou de ônibus.
-3. No futuro: viadutos ("não é um problema para agora") e faixa de grama entre calçada e rua, principalmente nas arborizadas.
-4. **Praça na grade do mapa**, para as ruas saírem retas: trabalho parado, falta João confirmar.
+## 31/12/2026, versão 0.12: cuidar da cidade
+- **Manutenção**: público pede aos 50 anos sem reparo; particular, só tombado. Entre 75 e 100 pode desabar; passou de 100, vira ruína. Ruína pode ser reerguida (volta histórica), preservada ou limpa. Público pode ser modernizado: alcance 20% maior e perde o caráter histórico.
+- **Renovação aos poucos**: mudar o marco temporal não atualiza nada de uma vez. Cada morador renova conforme o valor do terreno (água, rua, igreja, prédios públicos) e a renda.
+- **Praça quadrada na grade**, com esquinas de 90 graus só arredondadas. Rua reta é o padrão; curva é opção, ou resultado de urbanizar um caminho.
+- **Portões** escolhidos no segmento do muro, com torres como melhoria; **fosso** por fora do muro inteiro.
+- **Achados** do mapa com desenho próprio e bandeirola; **cais de madeira** no cais de pescadores.
+
+### Pedidos do João para a 0.13
+Patas de cavalos montados e bois; curral desde o início (galinhas, porcos ou cabras, escolhidos ao clicar) e vacas só com pastagem, cultura da sede da fazenda; milho e, nos anos modernos, soja; visitantes por entrada identificada, com pedido de licença e conversa; emblemas nas velas (caveira nos corsários, cruz de malta no reino, brasões históricos nas outras nações); cardumes de pesca grandes, com barcos indo até eles, e os decorativos só de perto; zona pintada até a beirada da rua.
+
+### Depois
+Avenidas com corredor de bonde ou ônibus; viadutos; faixa de grama entre calçada e rua nas arborizadas.
 
 ## O que falta em relação ao plano
 - Do jogo original: animação de abertura e galeria de construções.

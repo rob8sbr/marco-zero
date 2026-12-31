@@ -193,10 +193,25 @@ static func rede(x: Dictionary, a: Vector3, b: Vector3) -> void: # rede de pesca
 	for j in range(1, 6):
 		x.m.barra("tabua", a - Vector3(0, j * 0.28, 0), b - Vector3(0, j * 0.28, 0), 0.018, Color("#cfc09a"))
 static func _pesca(x: Dictionary) -> void:
+	_trap(x)
 	var W: float = x.W; var P: float = x.P; piso(x, "areia", Vector3.ZERO, W, P)
 	if x.nv == 0: rodape(x, Vector3(-W * 0.16, 0.2, -P * 0.34), W * 0.6, P * 0.42); bl(x, Vector3(-W * 0.16, 0.4, -P * 0.42), W * 0.52, P * 0.32, 2.6, ["jpj", "j", ".", "j"], {par = "tabua_pintada", c = Color(Casas.cor(x.r, ["#5b9ab0", "#d9b45a", "#c9765a", "#7fa37a"])), antiga = false}); tel(x, Vector3(-W * 0.16, 3.0, -P * 0.42), W * 0.52, P * 0.32, "duas"); rede(x, Vector3(W * 0.2, 2.0, -1.2), Vector3(W * 0.46, 2.0, -1.2)); x.m.caixa("tabua", Vector3(W * 0.26, 0.1, -P * 0.74), Vector3(1.8, 0.2, P * 0.6), T); Ruas.canoa(x.m, Vector3(W * 0.40, 0.2, -P * 0.42), 1.3, 4.6, Color("#3f7a94"))
 	else: Publicos.base(x, Vector3(0, 0, -0.8), W - 1.6, P * 0.56, 0.5); bl(x, Vector3(0, 0, -0.8), W - 1.6, P * 0.56, 4.0, ["AAAA", "j", "gjg", "j"], {par = "tijolo_velho", c = Color.WHITE, fundo = 1.8}); tel(x, Vector3(0, 4.0, -0.8), W - 1.6, P * 0.56, "duas"); x.m.caixa("tabua", Vector3(0, 0.0, -P * 0.82), Vector3(W * 0.9, 0.3, P * 0.32), T); rede(x, Vector3(-W * 0.4, 2.3, -P * 0.8), Vector3(-W * 0.12, 2.3, -P * 0.8)); Publicos.letreiro(x, Vector3(0, 3.5, -0.66), 3.6, 0.45, Color("#23506a"))
 	if not x.lg: for k in 5: var q := Vector3(W * (0.06 + 0.07 * k) - 1.0, 0.3 if x.nv else 0.05, -P * 0.62 if x.nv else -P * 0.2); x.m.torno("tabua", q, [Vector2(0.26, 0), Vector2(0.34, 0.3), Vector2(0.3, 0.3), Vector2(0.26, 0.16), Vector2(0, 0.16)], 8, Color(1.7, 1.45, 1.1)); x.m.caixa("cal", q + Vector3(0, 0.17, 0), Vector3(0.36, 0.08, 0.3), Color("#a9bcc0"))
+static func _trap(x: Dictionary) -> void: # trapiche de tábuas sobre estacas, com canoas amarradas
+	var q: Array = x.d.get("trap", []); if q.is_empty(): return
+	var m: Malha = x.m; var a: Vector3 = q[0]; var b: Vector3 = q[1]; var v := b - a; var n := v.length(); var t0 := m.T; m.T = t0 * Transform3D(Basis(Vector3.UP, atan2(-v.x, -v.z)), a); var c := Color(1.25, 1.08, 0.9); var r: RandomNumberGenerator = RandomNumberGenerator.new(); r.seed = int(n * 1000)
+	if x.lg: m.caixa("tabua", Vector3(0, -0.12, -n / 2), Vector3(2.4, 0.16, n), c); m.caixa("tabua", Vector3(0, -0.12, -n + 1.2), Vector3(6.4, 0.16, 2.4), c)
+	else:
+		for k in int(n / 0.27): m.caixa("tabua", Vector3(r.randf_range(-0.05, 0.05), -0.05, -0.27 * (k + 0.5)), Vector3(2.4, 0.07, 0.235), c * r.randf_range(0.78, 1.08))
+		for k in 9: m.caixa("tabua", Vector3(0, -0.04, -n - 1.2 + 0.27 * k), Vector3(6.4, 0.07, 0.235), c * r.randf_range(0.78, 1.08)) # cabeça em T
+		for s in [-0.95, 0.95]: m.caixa("tabua", Vector3(s, -0.24, -n / 2), Vector3(0.14, 0.2, n), TM)
+	for k in int(n / 2.4) + 1: for s in [-1.1, 1.1]: var alto := 0.75 if k % 2 == 0 else 0.1; m.barra("tora", Vector3(s, -3.4, -k * 2.4 - 0.2), Vector3(s, alto, -k * 2.4 - 0.2), 0.24, Color(0.62, 0.5, 0.38))
+	for s in [-3.0, 3.0]: for z in [-n - 1.0, -n + 0.9]: m.barra("tora", Vector3(s, -3.6, z), Vector3(s, 0.9, z), 0.26, Color(0.62, 0.5, 0.38))
+	if not x.lg:
+		Ruas.canoa(m, Vector3(2.35, -0.95, -n + 4.2), PI / 2 + 0.06, 5.4, Color("#3f6f8a")); Ruas.canoa(m, Vector3(-2.3, -0.95, -n + 5.0), PI / 2 - 0.08, 5.0, Color("#8a5a3a")); m.barra("tabua", Vector3(-2.6, 0.0, -n + 0.2), Vector3(-2.6, 2.1, -n + 0.2), 0.1, TM); m.barra("tabua", Vector3(0.6, 0.0, -n + 0.2), Vector3(0.6, 2.1, -n + 0.2), 0.1, TM); rede(x, Vector3(-2.6, 2.0, -n + 0.2), Vector3(0.6, 2.0, -n + 0.2))
+		for k in 3: m.torno("tabua", Vector3(2.2 - k * 0.7, 0.0, -n - 0.7 + 0.2 * (k % 2)), [Vector2(0.26, 0), Vector2(0.34, 0.3), Vector2(0.3, 0.3), Vector2(0.26, 0.16), Vector2(0, 0.16)], 8, Color(1.7, 1.45, 1.1))
+	m.T = t0
 static func _estaleiro(x: Dictionary) -> void: # casco no picadeiro, cavername à mostra
 	piso(x, "terra", Vector3.ZERO, x.W, x.P); var m: Malha = x.m; var L: float = minf(x.W * 0.72, 17.0); var o := Vector3(x.W * 0.08, 2.0, -x.P * 0.66); var d := {L = L, B = L * 0.32, fundo = 1.4, meio = 1.3, popa = 2.4, proa = 2.6, chata = 0.6, amurada = 0.6, cheio = 2.4, lanca = 1.6, cai = 0.8, cor = Color(1.9, 1.5, 1.1), sob = Color(1.7, 1.35, 1.0)}; var t0 := m.T; m.T = t0 * Transform3D(Basis(), o); Navios.casco(m, d)
 	if not x.cx: for k in 9: var X := -L * 0.40 + k * L * 0.1; for s in [-1, 1]: m.barra("tabua", Vector3(X, 0.6, s * L * 0.14), Vector3(X, 3.2 + 0.4 * absf(k - 4) * 0.4, s * L * 0.155), 0.18, T); m.barra("tabua", Vector3(X, -2.0, s * L * 0.22), Vector3(X, 1.0, s * L * 0.155), 0.2, TM)

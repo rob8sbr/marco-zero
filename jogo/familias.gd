@@ -9,6 +9,12 @@ static func dados() -> Dictionary:
 
 ## Devolve {classe, d, w, p, h}: quem ergue, a receita e o tamanho ocupado
 static func de(b: Dictionary, tam: Vector2) -> Dictionary:
+	if b.k == "ruina": return Ruina.de(b, tam)
+	var q := _de(b, tam); var d: Dictionary = q.d
+	if b.has("cs") and d.has("conserva"): d.conserva = [1.0, 0.42, 0.18][clampi(int(b.cs), 0, 2)] # sem manutenção: reboco caindo, tinta gasta
+	elif b.has("cn") and d.has("conserva"): d.conserva = 1.0
+	return q
+static func _de(b: Dictionary, tam: Vector2) -> Dictionary:
 	if b.has("md"): return Capelinha.de(b, tam) # ermida de madeira dos primeiros tempos
 	if b.has("et"): return Ranchos.de(b, tam) # ainda não é casa: barraca, cabana ou casebre
 	var s := int(b.id) * 97 + int(b.i); var r := RandomNumberGenerator.new(); r.seed = s
@@ -20,6 +26,7 @@ static func de(b: Dictionary, tam: Vector2) -> Dictionary:
 	if ano < 1862 and cob in ["zinco", "zinco_velho", "concreto", "metal", "ardosia"]: cob = "telha" if r.randf() < 0.75 else "palha"
 	if ano < 1862 and par in ["zinco", "zinco_velho", "bloco", "tijolo"]: par = "taipa" if r.randf() < 0.5 else "reboco_rustico"
 	if k == "ind": k = ["", "ouro", "pedra_mina", "argila", "ferro", "carvao", "petroleo", "madeira_mina"][clampi(int(b.get("q", 2)), 1, 7)]
+	if b.has("cn") and ano >= 1948 and tam.x > 9.0 and k not in ["estacao", "bondes", "matadouro", "usina", "coleta"]: return _renovado(k, s, r, W, P) # público modernizado: prédio de linhas retas
 	if k in ["fabrica", "oficina"] or (dados().pub.has(k) and f not in ["templo", "area_verde", "rede_de_rua"]) or k in ["convento", "colegio", "bici"]: return _publico(b, k, par, cob, s, r, W, P)
 	if b.has("mod") and f in ["palacete", "predio_antigo"]:
 		var q := _publico(b, "palacete" if f == "palacete" else "antigao", par, cob, s, r, W, P); q.d.pav = pav; q.d.par = par; q.h = 11.0 if f == "palacete" else 4.8 + (pav - 1) * 3.5 + 2.0; return q
@@ -41,6 +48,10 @@ static func de(b: Dictionary, tam: Vector2) -> Dictionary:
 			if par in Predio.CORES: fx.cor = Color(um.call(Predio.CORES[par]))
 			var d := Predio.receita(s, fx); return {classe = Predio, d = d, w = d.w, p = d.d, h = 4.6 + d.pav * d.pe + 4.0}
 	return _comum(b, info, par, cob, r, s, W, P, pav, f)
+
+static func _renovado(k: String, s: int, r: RandomNumberGenerator, W: float, P: float) -> Dictionary:
+	var L2 := minf(W * 0.94, 34.0); var n := maxi(3, int(L2 / 3.7)); var c := []; var vidro := r.randf() < 0.45; for i in n: c.append("pele" if vidro else ("janela" if i % 3 != 1 else "cego"))
+	var rev: String = "granito" if vidro else ["concreto", "travertino", "revestimento"][r.randi() % 3]; var d := Predio.receita(s, {pav = {"hospital": 4, "prefeitura": 4, "universidade": 3, "faculdade": 3, "forum": 3}.get(k, 2) as int, mod = L2 / n, cols = c, rev = rev, rev2 = "concreto", d = minf(P * 0.8, 17.0), forma = "caixa", terreo = "saguao", desalinho = false, curva = false, prof = 0.6}); return {classe = Predio, d = d, w = d.w, p = d.d, h = 4.6 + d.pav * d.pe + 3.0}
 
 ## Prédio com desenho próprio: ver publicos.gd e obras.gd
 static func _publico(b: Dictionary, k: String, par: String, cob: String, s: int, r: RandomNumberGenerator, W: float, P: float) -> Dictionary:
@@ -77,7 +88,7 @@ static func _comum(b: Dictionary, _info: Dictionary, par: String, cob: String, r
 
 ## Caixa simples para ver de muito longe: poucas faces, janelas desenhadas pelo material
 static func simples(m: Malha, r: Dictionary, moderno: bool) -> void:
-	if r.classe == Capelinha: Capelinha.constroi(m, r.d.merged({longe = true}, true)); return
+	if r.classe == Capelinha or r.classe == Ruina: r.classe.constroi(m, r.d.merged({longe = true}, true)); return
 	var d: Dictionary = r.d; var w: float = d.get("w", r.w); var p: float = d.d if d.has("d") else r.p; var H: float; var c := Color("#e6ddcb"); var tel := "telha"; var hc := 0.0
 	if r.classe == Casario: H = Casario.altura(d); c = d.cor if d.parede.begins_with("reboco") else Color({"azulejo": "#dfe3e6", "tijolo_velho": "#a05c42", "pedra": "#a39478"}.get(d.parede, "#d9cdb8")); hc = p / 2 * Casario.AGUA * (0.6 if d.topo == "platibanda" else 1.0)
 	elif r.classe == Predio: H = 4.6 + d.pav * d.pe; c = Color({"tijolo": "#b8694c", "concreto": "#b9b6ae", "revestimento": "#c0b6a4", "travertino": "#e0d0b0", "granito": "#b5afa8", "cantaria": "#cdbfa8"}.get(d.rev, "#ffffff")) if d.rev not in ["parede", "pastilha"] else d.cor

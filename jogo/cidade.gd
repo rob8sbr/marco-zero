@@ -26,6 +26,7 @@ func prepara() -> void: # árvores e moitas, feitas uma vez
 	for i in range(0, J.size(), 2): arv.append([R[i].pronta(Materiais.de), R[i + 1].pronta(Materiais.de)])
 	moitas = [Plantas.moita(10, 0.22, 0.0046, 0.18, 3, 0.0, 1), Plantas.moita(16, 0.8, 0.0064, 0.2, 3, 0.25, 2)]; mat_capim = ShaderMaterial.new(); mat_capim.shader = load("res://shaders/capim.gdshader")
 
+var portoes := {}; var fossos := {} # vindos das regras: [quadra, 1 ou 2] e [quadra, direção de fora]
 static func bl(i: int) -> Vector2i: return Vector2i(Mapa.X(i) / B, Mapa.Y(i) / B)
 
 # ---------------------------------------------------------------- novidades vindas das regras
@@ -36,7 +37,14 @@ func recebe(m: Dictionary) -> void:
 		var n := Marshalls.base64_to_raw(m[q]); var v: PackedByteArray = get(q); set(q, n); if q == "road": Mapa.rua = n
 		if q == "road" or v == n: continue
 		for i in n.size(): if n[i] != (v[i] if i < v.size() else 0): _suja_muro(i) # muro, luz e dique também existem longe das ruas
-	centro = int(m.cen); praca = int(m.pz)
+	for q in [["gat", portoes], ["fos", fossos]]:
+		if not m.has(q[0]): continue
+		var D: Dictionary = q[1]; var an := D.duplicate(); D.clear(); for e in m[q[0]]: D[int(e[0])] = e
+		for i in an: if not D.has(i) or str(D[i]) != str(an[i]): _suja_muro(i)
+		for i in D: if not an.has(i): _suja_muro(i)
+		uso_sujo = true
+	centro = int(m.cen); praca = int(m.pz); quinas = []
+	if praca: var c := (Vector2(Mapa.X(centro), Mapa.Y(centro)) + Vector2(0.5, 0.5)) * L; for q in [Vector2(-2, -2), Vector2(2, -2), Vector2(2, 2), Vector2(-2, 2)]: quinas.append(c + q * L)
 	if m.has("sab"): var n := Marshalls.base64_to_raw(m.sab); _suja_mata(sab, n); sab = n
 	_praca(int(m.get("pn", 1)))
 	if m.has("mata"): var n := Marshalls.base64_to_raw(m.mata); _suja_mata(mata, n); mata = n
@@ -61,6 +69,7 @@ func _uso() -> void: # chão batido em volta das casas; calçamento onde a cidad
 		var l := int(b.get("l", 1)); d[j * 2] = clampi(70 + l * 22 + (30 if b.k != "casa" else 0), 0, 190); d[j * 2 + 1] = 0 if int(b.y) < 1860 else clampi((l - 2) * 60 + (120 if b.k == "venda" else 0), 0, 255)
 		if ano >= 1890 and _rua_calcada(j): d[j * 2 + 1] = 255 # cidade moderna: calçada até a parede, sem beirada de grama
 	for i in via_nos: var t: int = via_nos[i].t; d[i * 2] = maxi(d[i * 2], [0, 15, 25, 45, 80, 80][t]); d[i * 2 + 1] = maxi(d[i * 2 + 1], [0, 0, 0, 0, 255 if ano >= 1890 else 70, 255 if ano >= 1890 else 130][t])
+	for i in fossos: d[i * 2] = maxi(d[i * 2], 150)
 	if praca: # o largo: terra batida no começo, quase tudo calçado depois
 		for y in range(-2, 3): for x in range(-2, 3): var j := centro + y * W + x; if j >= 0 and j < W * Mapa.H: d[j * 2] = maxi(d[j * 2], (225 if maxi(absi(x), absi(y)) < 2 else 95) if praca_nv < 2 else 60)
 		if praca_nv > 2: for y in range(-3, 4): for x in range(-3, 4): var j := centro + y * W + x; if j >= 0 and j < W * Mapa.H and _rua_calcada(j): d[j * 2 + 1] = 255 # em volta do anel, calçada
@@ -78,6 +87,17 @@ func _vias(l: Array) -> void:
 	for i in via_nos: if not novo.has(i): _suja_via(i)
 	via_nos = novo; via_viz = {}
 	for i in novo: for j in novo[i].a: var k := int(j); if novo.has(k): via_viz.get_or_add(i, []).append(k); via_viz.get_or_add(k, []).append(i)
+func _trapiche(t: Transform3D, tam: Vector2) -> Array: # do lote até a água mais próxima: começo e fim, no espaço do prédio
+	var c := t * Vector3(0, 0, -tam.y / 2); var melhor := 60.0; var u := Vector2.ZERO
+	for a in 32:
+		var v := Vector2.from_angle(TAU * a / 32)
+		for k in range(3, 24):
+			var q := Vector2(c.x, c.z) + v * k * 1.5
+			if Mapa.tipo(q.x, q.y) < 2 and Mapa.altura(q.x, q.y) < -0.35:
+				if k * 1.5 < melhor: melhor = k * 1.5; u = v
+				break
+	if u == Vector2.ZERO: return []
+	var a0 := Vector2(c.x, c.z) + u * maxf(melhor - 6.0, 2.0); var b0 := Vector2(c.x, c.z) + u * (melhor + 9.0); var inv := t.affine_inverse(); return [inv * Vector3(a0.x, 0.95, a0.y), inv * Vector3(b0.x, 0.95, b0.y)]
 func _suja_muro(i: int) -> void:
 	for y in [-1, 1]: for x in [-1, 1]: via_suja[Vector2i((Mapa.X(i) + x) / 16, (Mapa.Y(i) + y) / 16)] = true
 	_solta_capim(i)
@@ -177,6 +197,7 @@ func _lista(k: Vector2i) -> Array:
 		var b: Dictionary = pred[id]
 		if b.k == "roca": continue
 		if b.k in ["jardim", "pracinha", "parque", "bosque", "horto", "parquelin", "lampiao", "rede", "encan"]: continue # áreas verdes: ver _verdes
+		if b.k == "pesca" and not b.has("trap"): b.trap = true; var rc := receita(b); rc.d.trap = _trapiche(lugar(b).t, lugar(b).tam)
 		o.append({k = b.k, t = lugar(b).t, r = receita(b), ob = b.ob > 0, id = id, mod = int(b.y) > 1938, piso = int(b.y) >= 1900 and int(b.get("l", 1)) > 2})
 	return o
 
@@ -260,7 +281,9 @@ func _trechos(k: Vector2i) -> Array:
 	for q in o: # onde a via oficial atravessa, o muro abre um portão
 		if q.has("mu") and q.mu and via_nos.has(q.i) and via_nos[q.i].t > 2: q.por = _porta(q.i)
 		if q.has("mu") and q.mu:
-			for v in q.v: v.append(_porta(q.i + v[1] * W + v[0]))
+			q.gt = int(portoes[q.i][1]) if portoes.has(q.i) else 0
+			if fossos.has(q.i): q.fo = Vector2(fossos[q.i][1], fossos[q.i][2])
+			for v in q.v: var j: int = q.i + v[1] * W + v[0]; v.append(_porta(j)); v.append(Vector2(fossos[j][1], fossos[j][2]) if fossos.has(j) else Vector2.ZERO)
 			for e in [[-1, 0], [0, -1], [1, 0], [0, 1], [-1, -1], [1, -1]]:
 				var j: int = q.i + e[1] * W + e[0]
 				if j >= 0 and j < muro.size() and muro[j]: q.ld = Vector2(e[0], e[1]).normalized(); break
@@ -284,7 +307,8 @@ func _graus(i: int) -> Array: # ligações que aparecem no chão: trilha colada 
 	var l: Array = via_viz.get(i, []); if via_nos[i].t > 2 or not _oficial_perto(i): return l
 	return l.filter(func(j): return via_nos[j].t > 2 or not _oficial_perto(j))
 func _rumo(i: int, j: int) -> Vector2: # direção da via em i, no sentido de j
-	var g := _graus(i); var d: Vector2 = via_nos[j].p - via_nos[i].p; if g.size() != 2 or not j in g: return d
+	var g := _graus(i); if via_nos[i].t > 2 and via_nos[j].t > 2: g = g.filter(func(z): return via_nos[z].t > 2) # trilha que chega não desmancha a esquina
+	var d: Vector2 = via_nos[j].p - via_nos[i].p; if g.size() != 2 or not j in g: return d
 	return (via_nos[j].p - via_nos[g[0] if g[1] == j else g[1]].p) / 2
 func _encontro(i: int) -> bool: # cruzamento ou ponta: trilha que chega à rua não conta
 	var g := _graus(i); return (g.filter(func(j): return via_nos[j].t > 2) if via_nos[i].t > 2 else g).size() != 2
@@ -317,8 +341,31 @@ static func roda(m: Malha, mat: String, p: Vector2, r: float, y: float, c: Color
 	for i in 13: var v := p if i == 12 else p + Vector2(cos(TAU * i / 12), sin(TAU * i / 12)) * r; sp.v.append(Vector3(v.x, Mapa.sobre(v.x, v.y) + y, v.y)); sp.n.append(Vector3.UP); sp.c.append(cc if i < 12 or mat != "borda" else Color.WHITE); sp.t.append_array([1.0, 0.0, 0.0, 1.0]); sp.uv.append(v)
 	for i in 12: sp.i.append_array([k + 12, k + i, k + (i + 1) % 12])
 
+static func _filete(m: Malha, p: Vector2, t: int, y: float) -> void: # quina de dentro da rua da praça, arredondada quando outra rua sai dali
+	var c := Vector2.ZERO; for z in quinas: c += z / 4.0
+	var u := Vector2(signf(c.x - p.x), signf(c.y - p.y)); var o: Vector2 = p + u * (LARG[t] / 2 - 0.1); var R := 7.0; var C: Vector2 = o + u * R; var ant: Vector2 = o + Vector2(0, u.y * R); var cor := Color.WHITE if t > 3 else Color(1, 0, 0)
+	for k in range(1, 11):
+		var a := PI / 2 * k / 10.0; var q: Vector2 = C - Vector2(u.x * cos(a - PI / 2 + PI / 2) * 1.0, 0) * R - Vector2(0, u.y * sin(a)) * R
+		var P := [o, ant, q]; if (ant - o).cross(q - o) > 0: P = [o, q, ant]
+		m.tri(PISO[t] if t > 3 else "terra", Vector3(P[0].x, Mapa.sobre(P[0].x, P[0].y) + y + 0.012, P[0].y), Vector3(P[1].x, Mapa.sobre(P[1].x, P[1].y) + y + 0.012, P[1].y), Vector3(P[2].x, Mapa.sobre(P[2].x, P[2].y) + y + 0.012, P[2].y), Vector3.UP, cor if t > 3 else Color(0.95, 0.88, 0.8)); ant = q
+static var quinas: Array = [] # as quatro esquinas da rua da praça, com raio maior
+static func _raio(p: Vector2, d: float) -> float:
+	for q in quinas: if p.distance_squared_to(q) < 1.0: return minf(10.8, d * 0.9)
+	return minf(6.0, d * 0.48)
 static func curva(a: Vector2, b: Vector2, ta: Vector2, tb: Vector2) -> PackedVector2Array: # trecho entre dois pontos que respeita o rumo dos vizinhos
-	var d := (b - a).length(); if ta.normalized().dot((b - a) / maxf(d, 0.01)) > 0.9995 and tb.normalized().dot((b - a) / maxf(d, 0.01)) > 0.9995: return PackedVector2Array([a, a.lerp(b, 0.25), a.lerp(b, 0.5), a.lerp(b, 0.75), b])
+	var d := (b - a).length(); var u := (b - a) / maxf(d, 0.01); var qa := ta.length() > 1.0 and ta.normalized().dot(u) < 0.80; var qb := tb.length() > 1.0 and tb.normalized().dot(u) < 0.80
+	if (qa or qb) and d > 1.0: # esquina: a rua vai reta até a ponta, e só ela é arredondada. Cada trecho desenha a sua metade
+		var Ra := _raio(a, d) if qa else 0.0; var Rb := _raio(b, d) if qb else 0.0; if Ra + Rb > d: Ra *= 0.5; Rb *= 0.5
+		var R := Ra; var o2 := PackedVector2Array()
+		if qa: var e := (b - ta * 2.0 - a).normalized() * R; for k in 6: var t := 0.5 + k / 10.0; o2.append((a + e) * (1 - t) * (1 - t) + a * 2.0 * t * (1 - t) + (a + u * R) * t * t)
+		else: o2.append(a); o2.append(a + u * 2.0)
+		R = Rb
+		if qb and Ra + Rb < d * 0.6: o2.append((a + b) / 2)
+		if qb: var e := (a + tb * 2.0 - b).normalized() * R; for k in 6: var t := k / 10.0; o2.append((b - u * R) * (1 - t) * (1 - t) + b * 2.0 * t * (1 - t) + (b + e) * t * t)
+		else: if Ra < d * 0.45: o2.append((a + b) / 2)
+		if not qb: o2.append(b - u * 0.8); o2.append(b)
+		return o2
+	if ta.normalized().dot((b - a) / maxf(d, 0.01)) > 0.9995 and tb.normalized().dot((b - a) / maxf(d, 0.01)) > 0.9995: return PackedVector2Array([a, a.lerp(b, 0.25), a.lerp(b, 0.5), a.lerp(b, 0.75), b])
 	var o := PackedVector2Array()
 	for k in 7: var t := k / 6.0; var t2 := t * t; var t3 := t2 * t; o.append(a * (2 * t3 - 3 * t2 + 1) + ta * (t3 - 2 * t2 + t) + b * (3 * t2 - 2 * t3) + tb * (t3 - t2))
 	return o
@@ -357,6 +404,7 @@ static func ruas(m: Malha, l: Array) -> void:
 			if t2 == 5: var d: Vector2 = (v[0] - q.p); faixa(m, "cal", q.p + d * 0.3, q.p + d * 0.62, 0.13, 0.13, Color(0.9, 0.7, 0.2))
 			var me: Vector2 = (q.p + v[0]) / 2
 			if (Mapa.tipo(me.x, me.y) < 2 and not Mapa.a_vau(me.x, me.y)) or (Mapa.tipo(q.p.x, q.p.y) < 2 and not Mapa.a_vau(q.p.x, q.p.y)): _ponte(m, q.p, v[0], w2 + 1.0, t2)
+		if q.enc and quinas.any(func(z): return q.p.distance_squared_to(z) < 1.0): _filete(m, q.p, t, y)
 		if q.enc and not q.so:
 			if t < 4: disco(m, q.p, w / 2, y + 0.002, 0.0 if t == 3 else 1.0)
 			else: roda(m, PISO[t], q.p, w / 2, y + 0.002, Color.WHITE)
@@ -384,9 +432,24 @@ static func _muro(m: Malha, q: Dictionary) -> void:
 		if v[2] > 0.0: b -= d * (v[2] / 2 + 0.7)
 		if pal: _toras(m, a, b)
 		else: _pano(m, "pedra", Vector3(a.x, Mapa.altura(a.x, a.y), a.y), Vector3(b.x, Mapa.altura(b.x, b.y), b.y), 5.0, 1.4); _ameias(m, a, b)
+	if q.has("fo"): _fosso(m, q, vao)
 	if vao > 0.0: _portao(m, q, vao, pal)
 	elif pal: m.barra("tora", Vector3(p.x, y - 0.6, p.y), Vector3(p.x, y + 4.0, p.y), 0.46, Color(0.72, 0.56, 0.40))
 	else: m.caixa("pedra", Vector3(p.x, y - 1.5, p.y), Vector3(2.1, 7.0, 2.1), Color.WHITE, "fdetc")
+static func _fosso(m: Malha, q: Dictionary, vao: float) -> void: # vala com água do lado de fora, com barranco dos dois lados
+	var p: Vector2 = q.p
+	for v in q.v:
+		if v[3] == Vector2.ZERO: continue
+		var b: Vector2 = p + Vector2(v[0], v[1]) * L; var d := (b - p).normalized(); var s := Vector2(-d.y, d.x); if s.dot(q.fo + v[3]) < 0: s = -s
+		var n := 5; var k := p.distance_to(b) / n
+		for e in n:
+			var c := p + d * (k * (e + 0.5)) + s * 4.1; faixa(m, "terra", c - d * (k / 2 + 0.4), c + d * (k / 2 + 0.4), 5.0, 0.07, Color(0.78, 0.7, 0.6)); faixa(m, "fosso", c - d * (k / 2 + 0.4), c + d * (k / 2 + 0.4), 3.2, 0.10, Color.WHITE)
+			for l in [-1.0, 1.0]: var A: Vector2 = c + s * 2.0 * l - d * (k / 2 + 0.1); var B: Vector2 = c + s * 2.0 * l + d * (k / 2 + 0.1); m.barra("terra", Vector3(A.x, Mapa.altura(A.x, A.y) + 0.10, A.y), Vector3(B.x, Mapa.altura(B.x, B.y) + 0.10, B.y), 0.8, Color(0.74, 0.66, 0.55), 0.55)
+	if vao > 0.0: # ponte de tábuas em frente ao portão
+		var f: Vector2 = q.fo; var d := Vector2.ZERO; for v in q.v: d = Vector2(v[0], v[1]).normalized()
+		if d == Vector2.ZERO: d = q.get("ld", Vector2.RIGHT)
+		var s := Vector2(-d.y, d.x); if s.dot(f) < 0: s = -s
+		for k in 14: var c: Vector2 = p + s * (1.2 + k * 0.42); var y := Mapa.altura(c.x, c.y) + 0.42; var A: Vector2 = c - d * (vao + 0.2); var B: Vector2 = c + d * (vao + 0.2); m.barra("tabua", Vector3(A.x, y, A.y), Vector3(B.x, y, B.y), 0.38, Color(0.92, 0.8, 0.66).darkened(fmod(k * 0.37, 0.2)), 0.12)
 static func _toras(m: Malha, a: Vector2, b: Vector2) -> void: # paliçada: toras fincadas lado a lado, com ponta, amarradas por duas travessas
 	var n := maxi(1, int(a.distance_to(b) / 0.44)); var d := (b - a).normalized(); var s := Vector2(-d.y, d.x)
 	for i in n + 1:
@@ -411,6 +474,22 @@ static func _portao(m: Malha, q: Dictionary, vao: float, pal: bool) -> void: # p
 		if pal: m.barra("tora", Vector3(v.x, y - 0.6, v.y), Vector3(v.x, y + h, v.y), 0.52, Color(0.66, 0.50, 0.35))
 		else: m.caixa("pedra", Vector3(v.x, y - 1.5, v.y), Vector3(2.3, h + 1.5, 2.3), Color.WHITE, "fdetc")
 		var f := v + s * (vao * 0.9); m.quad("tora", Vector3(v.x, y + 0.1, v.y), Vector3(f.x, y + 0.1, f.y), Vector3(f.x, y + 2.9, f.y), Vector3(v.x, y + 2.9, v.y), Color(0.55, 0.40, 0.27)); m.quad("tora", Vector3(f.x, y + 0.1, f.y), Vector3(v.x, y + 0.1, v.y), Vector3(v.x, y + 2.9, v.y), Vector3(f.x, y + 2.9, f.y), Color(0.55, 0.40, 0.27))
+	if int(q.get("gt", 0)) > 1: # duas torres
+		for e in [-1.0, 1.0]:
+			var v: Vector2 = p + d * (vao + (1.5 if pal else 2.2)) * e; var y := Mapa.altura(v.x, v.y); var o := Vector3(v.x, y, v.y)
+			if pal:
+				m.T = Transform3D(Basis(Vector3.UP, atan2(-d.y, d.x)), o); var c := Color(0.74, 0.57, 0.40)
+				for a in [-1.35, 1.35]: for b in [-1.35, 1.35]: m.barra("tora", Vector3(a, -0.8, b), Vector3(a, 8.4, b), 0.36, c)
+				for h2 in [1.6, 3.4]: for a in [-1.35, 1.35]: m.barra("tora", Vector3(-1.35, h2, a), Vector3(1.35, h2 + 1.5, a), 0.14, c); m.barra("tora", Vector3(a, h2, -1.35), Vector3(a, h2 + 1.5, 1.35), 0.14, c)
+				m.caixa("tabua", Vector3(0, 5.4, 0), Vector3(3.5, 0.18, 3.5), Color(0.9, 0.76, 0.6))
+				for a in 4: m.T = Transform3D(Basis(Vector3.UP, atan2(-d.y, d.x) + a * PI / 2), o); for x in 8: m.barra("tora", Vector3(-1.6 + x * 0.457, 5.5, 1.68), Vector3(-1.6 + x * 0.457, 6.55, 1.68), 0.30, c * Color(0.95, 0.95, 0.95))
+				for a in 4: m.T = Transform3D(Basis(Vector3.UP, atan2(-d.y, d.x) + a * PI / 2), o); m.tri("palha", Vector3(-2.2, 8.1, 2.2), Vector3(2.2, 8.1, 2.2), Vector3(0, 10.0, 0), Vector3(0, 0.75, 0.65), Color(0.85, 0.76, 0.58))
+				m.T = Transform3D.IDENTITY
+			else:
+				m.torno("pedra", o + Vector3(0, -1.5, 0), [Vector2(2.6, 0), Vector2(2.35, 2.0), Vector2(2.2, 9.0), Vector2(2.6, 9.3), Vector2(2.6, 10.0), Vector2(0, 10.0)], 18, Color.WHITE)
+				for a in 9: m.T = Transform3D(Basis(Vector3.UP, TAU * a / 9), o); m.caixa("pedra", Vector3(0, 8.4, 2.35), Vector3(0.95, 0.9, 0.5), Color.WHITE)
+				m.T = Transform3D.IDENTITY; for a in 3: m.T = Transform3D(Basis(Vector3.UP, TAU * a / 3 + 0.4), o); m.caixa("tabua", Vector3(0, 4.4, 2.18), Vector3(0.22, 1.1, 0.2), Color(0.05, 0.05, 0.05))
+				m.T = Transform3D.IDENTITY; m.barra("ferro", o + Vector3(0, 8.4, 0), o + Vector3(0, 12.0, 0), 0.08, Color(0.3, 0.3, 0.3)); m.caixa("vela", o + Vector3(0.75, 10.9, 0), Vector3(1.4, 0.9, 0.04), Color("#b8322a"))
 	var y0 := maxf(Mapa.altura(p.x - d.x * vao, p.y - d.y * vao), Mapa.altura(p.x + d.x * vao, p.y + d.y * vao)); var A := p - d * (vao + 0.4); var B := p + d * (vao + 0.4)
 	m.barra("tora", Vector3(A.x, y0 + 3.9, A.y), Vector3(B.x, y0 + 3.9, B.y), 0.42, Color(0.62, 0.47, 0.33))
 static func _pano(m: Malha, mat: String, a: Vector3, b: Vector3, h: float, e: float) -> void:
@@ -426,7 +505,7 @@ var clareira := {}
 func clareiras(l: Array) -> void: # sem árvores em volta de um marco
 	clareira = {}
 	for e in l:
-		if e[1] == "arv" or e[1] == "ninhal": continue
+		if e[1] == "arv": continue
 		for y in range(-1, 2): for x in range(-1, 2): var i := int(e[0]) + y * Mapa.W + x; clareira[i] = true; mata_suja[Vector2i(Mapa.X(i) / 16, Mapa.Y(i) / 16)] = true
 func _mata(k: Vector2i) -> void:
 	for n in mata_m.get(k, []): n.queue_free()

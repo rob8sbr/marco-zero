@@ -57,17 +57,20 @@ static func _chao(m: Malha, mat: String, c: Vector3, R: float, dy: float) -> voi
 	var s := m._s(mat); var k0 := s.v.size(); var A := 32; var F := [0.0, 0.35, 0.62, 0.85, 1.0]
 	for q in F: for i in A: var a := TAU * i / A; var r: float = R * q * (1.0 + 0.07 * sin(a * 3.0 + 1.0) + 0.05 * sin(a * 5.0)); var x := c.x + cos(a) * r; var z := c.z + sin(a) * r; s.v.append(Vector3(x, Mapa.sobre(x, z) + dy, z)); s.n.append(Vector3.UP); s.c.append(Color(1, 1, 1, [1.0, 1.0, 0.95, 0.6, 0.0][F.find(q)])); s.t.append_array([1.0, 0.0, 0.0, 1.0]); s.uv.append(Vector2(x, z))
 	for j in F.size() - 1: for i in A: var a := k0 + j * A + i; var b := k0 + j * A + (i + 1) % A; s.i.append_array([a, a + A, b + A, a, b + A, b])
-static func _piso(m: Malha, mat: String, c: Vector3, e: float, dy: float, cor: Color) -> void:
-	m.T = Transform3D.IDENTITY; var n := int(e * 2 / 2.4); var w := e * 2 / n; var o := Vector2(c.x, c.z)
-	for k in n: var z := Vector2(0, -e + w * (k + 0.5)); Cidade.faixa(m, mat, o + z - Vector2(e, 0), o + z + Vector2(e, 0), w, dy, cor)
+static func _piso(m: Malha, mat: String, c: Vector3, e: float, dy: float, cor: Color) -> void: # quadrado de cantos redondos
+	m.T = Transform3D.IDENTITY; var o := Vector2(c.x, c.z); var R := _canto(e); var n := int(e * 2 / 2.4); var w := e * 2 / n; var faixas := []
+	for k in n: # perto dos cantos, faixas mais finas para a curva sair lisa
+		var z0 := -e + w * k; var p := 5 if absf(z0 + w / 2) > e - R - w / 2 else 1
+		for q in p: faixas.append([z0 + w * (q + 0.5) / p, w / p])
+	for f in faixas: var t := maxf(0.0, absf(f[0]) - (e - R)); var x := e - R + sqrt(maxf(0.0, R * R - t * t)); var z := Vector2(0, f[0]); Cidade.faixa(m, mat, o + z - Vector2(x, 0), o + z + Vector2(x, 0), f[1] + 0.01, dy, cor)
+static func _canto(e: float) -> float: return clampf(e - 11.0, 4.0, 8.0) # calçada maior, canto mais aberto
 static func _meio_fio(m: Malha, c: Vector3, e: float) -> void:
-	m.T = Transform3D.IDENTITY
+	m.T = Transform3D.IDENTITY; var R := _canto(e); var P := []
 	for g in 4:
-		var b := Basis(Vector3.UP, g * PI / 2); var ant := Vector3.INF
-		for k in 13:
-			var o := c + b * Vector3(-e + 2 * e * k / 12.0, 0, e); o.y = Mapa.sobre(o.x, o.z) + 0.02
-			if k: m.barra("cantaria", ant, o, 0.34, PEDRA, 0.32)
-			ant = o
+		var b := Basis(Vector3.UP, g * PI / 2)
+		for k in 11: P.append(c + b * Vector3(-(e - R) + 2 * (e - R) * k / 10.0, 0, e))
+		for k in range(1, 8): var a := PI / 2 * k / 8.0; P.append(c + b * Vector3(e - R + sin(a) * R, 0, e - R + cos(a) * R))
+	for k in P.size() + 1: var q: Vector3 = P[k % P.size()]; q.y = Mapa.sobre(q.x, q.z) + 0.02; P[k % P.size()] = q; if k: m.barra("cantaria", P[k - 1], q, 0.34, PEDRA, 0.32)
 static func _ondas(m: Malha, c: Vector3, e: float) -> void: # calçada de pedra clara com faixas escuras em onda
 	_piso(m, "cais", c, e, 0.12, Color(1.25, 1.24, 1.2)); var s := m._s("cais"); var N := 44
 	for f in 7:

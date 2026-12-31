@@ -1,4 +1,4 @@
-# A partida jogável (versão 0.11)
+# A partida jogável (versão 0.12)
 
 O jogo tem duas partes que conversam por linhas de texto (JSON):
 
@@ -51,3 +51,10 @@ Prédios públicos, palacetes e prédios antigos em `jogo/publicos.gd`; obras, p
 - Comunidades rurais: `comunidade()` em `servidor2.js`, guardadas em `S.rurais` (`S.com` já é do comércio).
 - Pedras, espuma e coisas boiando: `jogo/pedras.gd` e `quedas` em `jogo/mare.gd`. Capela de madeira: `jogo/capelinha.gd` (`md` na ficha).
 - Conferir: `node testes/margem.js /tmp/regras.js` (roças, casas e passagens em seis tipos de mapa).
+
+## Manutenção, muros e praça (0.12)
+- `regras/cuidado.js`: idade sem reparo (`b.nv`), ruína (`k: 'ruina'`, `rk` = o que havia), modernização (`b.cn`), valor do terreno (`valorLote`). Lente "Conservação dos prédios".
+- `regras/muros.js`: `S.gat` (1 portão, 2 com torres), `S.fos` e `S.fosq` (fosso). Portão é sempre via oficial em cima do muro.
+- Traçado: reto (padrão, 90 graus), diagonal ou em curva (`arco()`). A praça e o anel ficam na grade; só a esquina é arredondada (`curva()`, `_filete()`).
+- Ruína: `jogo/ruina.gd`. Achados: `jogo/achados.gd`. Trapiche dos pescadores: `_trapiche()` e `Obras._trap()`.
+- Conferir: `testes/cuidado.js`, `testes/muros.js`, `testes/renova.js`, `testes/largo.js`.

@@ -262,7 +262,7 @@ const prestigio = () => (tem('catedral') ? 3 : 0) + (tem('palacio') ? 3 : 0) + (
 const nomeB = b => (modB(b) || PUB[b.k]).n;
 const rad = k => PUB[k].r * [.8, 1, 1.18][S.gas.serv] * (PUB[k].cat === 'sau' && ativos('faculdade').length ? 1.25 : 1);
 const some = ate => Math.max(0, Math.min(1, 1 - (year() - ate) / 15)); // o serviço antigo se apaga ao longo de 15 anos
-const alc = b => b.h ? 0 : rad(b.k) * (PUB[b.k].ate ? some(ateB(b)) : 1) * (MOD[b.k] ? b.m ? modB(b).r || 1 : MOD[b.k].vel && year() >= MOD[b.k].de ? .65 : 1 : 1);
+const alc = b => b.h ? 0 : zelo(b) /* b.hs: desgaste */ * rad(b.k) * (PUB[b.k].ate ? some(ateB(b)) : 1) * (MOD[b.k] ? b.m ? modB(b).r || 1 : MOD[b.k].vel && year() >= MOD[b.k].de ? .65 : 1 : 1);
 let ENC = null; // terreno dentro das muralhas (mar, rio e serra também fecham)
 // Muro só se atravessa por portão, e portão é onde uma via oficial passa por ele
 const muroFecha = i => S.muro[i] && !(S.road[i] > 2), temPortao = () => S.muro.some((m, i) => m && S.road[i] > 2);
@@ -270,7 +270,7 @@ let LAB = null, LABS = null; function rotula() { // regiões que se alcançam a 
   LABS = S; if (!S.muro.some(Boolean)) return LAB = false; LAB = new Int32Array(N); let n = 0; const pode = i => S.ter[i] !== T.MAR && !muroFecha(i);
   for (let a = 0; a < N; a++) { if (LAB[a] || !pode(a)) continue; const q = [a]; LAB[a] = ++n; for (let k = 0; k < q.length; k++) { const x = X(q[k]), y = Y(q[k]); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy || !inside(x + dx, y + dy)) continue; const i = I(x + dx, y + dy); if (LAB[i] || !pode(i) || (dx && dy && muroFecha(I(x + dx, y)) && muroFecha(I(x, y + dy)))) continue; LAB[i] = n; q.push(i); } } } return LAB;
 }
-function avisaPortao() { if (ENC && dentro(S.center) && !temPortao()) { if (!S.semP) log('O cerco se fechou sem portão. Passe uma via oficial por ele para as pessoas entrarem e saírem.', 'mau', S.center); S.semP = 1; } else S.semP = 0; }
+function avisaPortao() { if (ENC && dentro(S.center) && !temPortao()) { if (!S.semP) log('O cerco se fechou sem portão. Toque num trecho do muro e escolha abrir portão, ou passe uma rua por ele.', 'mau', S.center); S.semP = 1; } else S.semP = 0; }
 function cercado() {
   LAB = null; ENC = null; if (!S.muro.some(Boolean)) return; const out = new Uint8Array(N), q = [], ok = i => (S.ter[i] === 2 || S.ter[i] === 3) && !S.muro[i];
   for (let i = 0; i < N; i++) { const x = X(i), y = Y(i); if ((!x || !y || x === W - 1 || y === H - 1) && ok(i)) { out[i] = 1; q.push(i); } }
@@ -545,7 +545,7 @@ function ferasP(ra, k0) {
     const agua = !S.muro[j] && !S.muro[f.i] && dentro(j) && !dentro(f.i); // tenta entrar pela água ou serra que fecha o cerco
     if ((S.muro[j] || agua) && j !== f.i) {
       if (!at) { if (rnd() < (S.road[j] || agua ? .75 : .95)) { recua(f, `${agua ? 'O cerco' : S.muro[j] === 2 ? 'A paliçada' : 'A muralha'} barra o caminho: ${quem(f).toLowerCase()} volta.`); continue; } }
-      else { const pa = S.muro[j] === 2 || (agua && !S.muro.includes(1)), nm = pa ? 'paliçada' : 'muralha', cl = f.cl = pa ? 4 : 6; f.cer = (f.cer || 0) + 1; if (f.cer === 1) log(`${quem(f)} cercam a ${nm}.`, 'mau', f.i); if (f.cer < cl) continue; if (f.cer === cl && rnd() < (S.road[j] ? .5 : .75) - (pa ? .1 : 0)) { recua(f, `A ${nm} resiste ao cerco. ${quem(f)} vão embora.`); continue; } if (S.muro[j] === 2) { S.muro[j] = 0; log(`${quem(f)}: uma brecha se abre na paliçada.`, 'mau', j); } }
+      else { const pa = S.muro[j] === 2 || (agua && !S.muro.includes(1)), nm = pa ? 'paliçada' : 'muralha', fo = (S.fos || {})[j], cl = f.cl = (pa ? 4 : 6) + (fo ? 3 : 0); /* b.hs: fosso e torres */ f.cer = (f.cer || 0) + 1; if (f.cer === 1) log(`${quem(f)} cercam a ${nm}.`, 'mau', f.i); if (f.cer < cl) continue; if (f.cer === cl && rnd() < (S.road[j] ? (S.gat || {})[j] === 2 ? .85 : .5 : .75) - (pa ? .1 : 0) + (fo ? .12 : 0)) { recua(f, `A ${nm} resiste ao cerco. ${quem(f)} vão embora.`); continue; } if (S.muro[j] === 2) { S.muro[j] = 0; log(`${quem(f)}: uma brecha se abre na paliçada.`, 'mau', j); } }
     }
     f.g = Math.min(L - 1, f.g + velF(f, ra)); f.k = Math.floor(f.g); f.i = f.p[f.k]; if (f.k < L - 2) continue;
     f.volta = 1; const pega = h => dist(h.i, f.i) < 5 && (dentro(f.i) || !dentro(h.i)); /* de fora do cerco, só alcança quem está fora */ const casas = list('casa').filter(pega).sort((a, b) => dist(a.i, f.i) - dist(b.i, f.i)), rocas = list('roca').filter(pega); if (eForca(f)) { tomaCidade(f, casas, rocas); continue; }
@@ -837,7 +837,7 @@ function urbaniza() { // roças saem de dentro da cidade, as árvores soltas som
     else if (S.br[i]) { if (!v) S.br[i] = 0; }
     else if (!b) { if (v && livre(i) && !S.zone[i] && rn2() < .004 * v) S.br[i] = S.tick + 30; }
     else if (b.k === 'roca') { if (S.zone[i] !== Z.LAVOURA && nr < 6 && rn2() < .02 + .09 * z) { kill(b); nr++; } }
-    else if (b.f && !b.ru && !b.t && !b.hs && !b.ob && (b.k === 'casa' || b.k === 'venda' || b.k === 'oficina') && hash(b.i, 88) > .12 && S.tick - (b.rf ?? b.born) > 150 + hash(b.i, 89) * 170 && rn2() < .05) b.rf = S.tick; }
+    else if (b.f && !b.ru && !b.t && !b.hs && !b.ob && (b.k === 'casa' || b.k === 'venda' || b.k === 'oficina') && hash(b.i, 88) > .12 && S.tick - (b.rf ?? b.born) > (150 + hash(b.i, 89) * 170) * (1.3 - .8 * valorLote(b)) && rn2() < .015 + .09 * valorLote(b)) b.rf = S.tick; /* b.hs: renova antes quem tem renda e terreno valorizado */ }
   while (nr-- > 0) addField(); // quem plantava recomeça na beira da cidade
 }
 const PRIMEIRO = { 4: 'O primeiro prédio de cinco andares muda a paisagem do centro.', 5: 'Com o elevador, sobe o primeiro edifício de oito andares.', 6: 'A cidade ganha o seu primeiro arranha-céu.', 7: 'Uma torre de vinte e dois andares domina o horizonte.', 8: 'Uma torre de vidro de trinta e quatro andares vira o novo cartão-postal.' };
@@ -961,7 +961,7 @@ function pronto(b) {
 }
 function obras() {
   const vel = [.7, 1, 1.35][S.gas.func] * (dec('mutirao') ? 2 : 1) * (greve('moradores') ? .5 : 1) * (tem('secretaria') ? 1.2 : 1) * (S.pop <= 150 && S.falta.some(q => q[0] === 'mad' && q[1] > .15) ? .45 : 1 - .13 * semMat());
-  for (const b of Object.values(S.B)) { if (b.bar && --b.bar <= 0) { delete b.bar; delete b.bart; } if (b.ob && (b.ob -= vel) <= 0) pronto(b); if (b.mo && (b.mo -= vel) <= 0) { delete b.mo; b.nv = S.tick; b.m = (b.m || 0) + 1; log(`Evolução: agora é ${nomeB(b).toLowerCase()}.`, 'bom', b.i); needs(); } }
+  for (const b of Object.values(S.B)) { if (b.bar && --b.bar <= 0) { delete b.bar; delete b.bart; } if (b.ob && (b.ob -= vel) <= 0) pronto(b); if (b.mo && (b.mo -= vel) <= 0) { delete b.mo; b.m = (b.m || 0) + 1; perdeCarater(b); /* b.hs: evoluir apaga o caráter histórico */ log(`Evolução: agora é ${nomeB(b).toLowerCase()}.`, 'bom', b.i); needs(); } }
   for (const v of S.vias.flatMap(v => v.k === 3 || v.k === 'pal' ? [v, v, v] : [v, v])) { /* b.hs: no Marco Zero as obras de via andam mais depressa que no original */ if ((v.t -= vel) > 0) continue; const i = v.c.shift(); if (i === undefined) continue; const nx = v.c[0]; v.t = nx === undefined ? 1 : S.ter[nx] === T.RIO ? 5 : v.k === 3 || v.k === 'pal' || v.k === 'luz' ? 1 : 2;
     if (v.k === 'esg') { if (S.road[i] >= 3) { S.esg[i] = 1; ESG = AGU = null; if (!S.feito.rede) { S.feito.rede = year(); log('Os primeiros canos de esgoto são enterrados sob a rua. Falta garantir para onde eles vão.', 'bom', i); desbloqueios(); } } continue; }
     if (DQ[v.k]) { const b = S.B[S.b[i]]; if (b && v.k === 'dique') { if (b.k !== 'roca') continue; kill(b); } S.dq[i] = DQ[v.k].v; if (v.k === 'dique') S.mata[i] = 0; CHEIA = null; continue; }
@@ -1148,19 +1148,19 @@ function buildMuro(cells, k = 'muro') { if (DQ[k]) return buildDq(cells, k);
 function muroTrecho(i) { const q = [i], s = new Set(q); for (let k = 0; k < q.length && q.length < 10; k++) around(q[k], 1, j => { if (!s.has(j) && S.muro[j] === S.muro[i] && q.length < 10) { s.add(j); q.push(j); } }); return q; }
 const tombaQuote = b => b ? { m: Math.round(PUB[b.k].c * .35 * price()) } : { m: Math.round(S.muro.reduce((a, v) => a + (v === 1), 0) * 2.5 * price()) };
 function derrubaMuro(i) { const c = muroTrecho(i), pa = S.muro[i] === 2, e = pay({ m: Math.ceil(c.length * (pa ? .5 : 2) * price()) }); if (e) return e; c.forEach(j => { S.muro[j] = 0; }); if (pa) S.est.mad = Math.min(armazem('mad'), (S.est.mad || 0) + c.length * .2); else if (year() >= MURO.ate) bump(S.tomb ? -5 : -1); needs(); return ''; }
-function tombar(b) { const e = pay(tombaQuote(b)); if (e) return e; if (b) b.t = 1; else S.tomb = 1; bump(3); log(`${b ? nomeB(b) : 'A velha muralha'}: patrimônio restaurado e protegido.`, 'bom', b ? b.i : S.muro.indexOf(1)); marcos(); return ''; }
+function tombar(b) { const e = pay(tombaQuote(b)); if (e) return e; if (b) { b.t = 1; b.nv = S.tick; } else S.tomb = 1; bump(3); log(`${b ? nomeB(b) : 'A velha muralha'}: patrimônio restaurado e protegido.`, 'bom', b ? b.i : S.muro.indexOf(1)); marcos(); return ''; }
 const convQuote = k => ({ m: Math.round(cost(k) * .6), mt: matConv(k) });
 function converter(b, k) { const p = PUB[k]; const fl = falta(k); if (fl) return `Bloqueado. Falta: ${fl}.`; if (cheio(k)) return 'O limite desta construção já foi atingido.'; const e = gasta(convQuote(k), matConv(k)); if (e) return e; const old = nomeB(b), i = b.i, c0 = b.c, g0 = b.g; kill(b); const n = put(k, i, { ex: old, t: 1, c: c0, ...(g0 ? { g: g0 } : {}) }); if (MOD[k] && MOD[k].vel && !faltaEvo(k)) n.m = 1; log(`${old} ganha vida nova como ${nomeB(n).toLowerCase()}.`, 'bom', i); needs(); marcos(); return ''; }
 const modQuote = b => ({ m: Math.round(evoDe(b).c * price()), mt: matEvo(b) });
 const reformaQuote = b => ({ m: Math.round(cost(b.k) * .3) });
 function reformar(b) { const e = pay(reformaQuote(b)); if (e) return e; b.nv = S.tick; log(`${nomeB(b)}: reforma concluída.`, 'bom', b.i); economy(); return ''; }
 function modernizar(b) { const ev = evoDe(b); if (!ev) return 'Já está no nível mais alto.'; const fl = faltaEvo(b.k, b.m); if (fl) return `Bloqueado. Falta: ${fl}.`; if (b.mo) return 'A evolução já está em obras.'; const e = gasta(modQuote(b), matEvo(b)); if (e) return e; b.mo = b.mot = ev.m * 4; return ''; }
-const memoria = () => Object.values(S.B).reduce((a, b) => a + (PUB[b.k] ? b.h ? b.t ? 1.6 : .4 : b.ex ? .8 : 0 : 0), S.tomb ? 2.5 : 0);
+const memoria = () => Object.values(S.B).reduce((a, b) => a + (PUB[b.k] ? b.h ? b.t ? 1.6 : .4 : b.ex ? .8 : b.hs ? .3 : 0 : b.pt ? .8 : 0), S.tomb ? 2.5 : 0);
 function historia() { // o tempo passa: o que era defesa vira memória, ou ruína
   if (S.tick % 4) return; const y = year();
   for (const b of Object.values(S.B)) { const p = PUB[b.k]; if (!p) continue;
     if (p.ate && !b.h && some(ateB(b)) === 0) { b.h = 1; b.ht = S.tick; log(`${nomeB(b)}: já não serve à época e vira prédio histórico.`, 'marco', b.i); }
-    if (b.h && !b.t && !b.hs && S.tick - b.ht > ruina(b)) { kill(b); bump(-2); log(`${p.n}: sem restauro, o prédio histórico desaba.`, 'mau', b.i); } }
+  } /* b.hs: a queda por abandono agora é de cuidado.js */
   for (const k in MOD) if (MOD[k].vel && MOD[k].de === y && ativos(k).some(b => !b.m)) log(`${PUB[k].n}: o serviço ficou antigo. Modernize para manter o alcance.`, 'marco', list(k)[0].i);
   if (y === IGREJA) log('Os enterros saem das igrejas. A cidade precisa de cemitério.', 'marco', S.center); if (y === ENSINO && S.pop > 400) log('Uma lei manda abrir escolas nas vilas e cidades. O povo passa a cobrar educação.', 'marco', S.center); if (y === CULTURA && S.pop > 1500) log('A cidade quer teatro, biblioteca e diversão. Cultura e lazer entram na conta do governo.', 'marco', S.center); if (y === LIMPEZA) log('A cidade passa a recolher o lixo. Zoneie um depósito longe das casas.', 'marco', S.center); if (y === ATERRO) log('Os depósitos de lixo viram aterros sanitários, com menos dano aos vizinhos.', 'marco', S.center);
   if (y === MURO.ate && S.muro.includes(1)) log('A muralha perde a função militar. Preserve, derrube ou deixe o povo abrir brechas.', 'marco', S.muro.indexOf(1));
@@ -1287,6 +1287,7 @@ function pedidos() {
     const so = l.every(k => k === 'ali'), m = Math.max(...l.map(trava)), curto = todos('armazem').length < 1 + S.pop / 1500 && l.some(k => armazem(k) < (k === 'ali' ? 1.2 : 2.6) * S.com[k].p), saida = [temMar() ? 'porto' : 'fluvial', 'fluvial', 'estacao'].find(k => !falta(k) && !todos(k).length), cabeD = todos('armazem').length < 1 + S.pop / 1500 && saidas().length && docas() < .6 && (S.uso || 0) > .9 && !falta('armazem'), ks = curto ? (so ? ['celeiro', 'silo', 'armazem'] : ['armazem']).filter(k => !falta(k) && !cheio(k)) : saida ? [saida] : cabeD ? ['armazem'] : [], ob = ks.flatMap(todos).filter(b => b.ob).length;
     L.push({ q: 'estoque', v: 1 - m, n: 0, fr: curto ? `Não cabe mais ${nm} nos depósitos, e quem produz para.` : `Sobra ${nm}: a cidade produz mais do que usa${portos() || S.rail.length ? ' e do que os navios e trens levam' : ' e não tem como vender para fora'}. ${saida ? '' : cabeD ? 'Um armazém a até 14 quadras do porto ou da estação faz a carga sair mais cheia.' : 'Mais depósitos não resolvem.'}`, ob, peso: (so ? .35 : .85) * m * (curto || saida ? 1 : cabeD ? .8 : .3), k: ks[0] }); } }
   const inf = S.pop * S.infShare; if (S.infShare > .3 && inf > 25) L.push({ q: 'lote', v: 1 - S.infShare, n: Math.round(inf), t: 'morando sem licença, à espera de lote ou reconhecimento', peso: S.infShare * .9, z: Z.MORADIA });
+  { const l = velhos(), g = l.filter(b => desgaste(b) > 1).length; if (l.length) L.push({ q: 'cuidado', v: g ? .3 : .6, n: 0, fr: `${l.length} ${l.length > 1 ? 'prédios passaram' : 'prédio passou'} de 50 anos sem manutenção.${g ? ` ${g} ${g > 1 ? 'podem' : 'pode'} desabar.` : ''}`, peso: g ? .8 : .45, cu: 1 }); } // b.hs
   if (S.tax.casa === 2) L.push({ q: 'imposto', v: .4, n: 0, fr: 'O imposto de moradia está no nível alto.', peso: .55, orc: 1 });
   return L.filter(p => p.n > 0 || p.fr).sort((a, b) => b.peso - a.peso);
 }

@@ -112,7 +112,8 @@ func _move(a: Dictionary, dt: float, fila: Dictionary) -> void:
 	if a.u >= 1.0: # escolhe a próxima rua
 		var ops := []; for j in adj.get(a.b, []): if j != a.a and (not a.carro or roda_em(j)): ops.append(j)
 		var n: int = a.a if ops.is_empty() else ops[r.randi() % ops.size()]; a.a = a.b; a.b = n; a.u = 0.0; pa = cid.via_nos[a.a].p; pb = cid.via_nos[a.b].p
-	var d := (pb - pa).normalized(); var s := Vector2(-d.y, d.x); var w: float = Cidade.LARG[mini(cid.via_nos[a.a].t, cid.via_nos[a.b].t)]; var fora: float = w * 0.25 if a.carro else (w / 2 + a.fo if w > 5.0 else w * 0.3 * a.fo); var p: Vector2 = pa.lerp(pb, a.u) + s * fora * a.lado; var y := Mapa.sobre(p.x, p.y) + (0.13 if a.carro else 0.1); var alvo := Vector3(p.x, y, p.y)
+	var d := (pb - pa).normalized(); var s := Vector2(-d.y, d.x); var w: float = Cidade.LARG[mini(cid.via_nos[a.a].t, cid.via_nos[a.b].t)]; var fora: float = w * 0.25 if a.carro else (w / 2 + a.fo if w > 5.0 else w * 0.3 * a.fo); var p: Vector2 = pa.lerp(pb, a.u) + s * fora * a.lado; for q in Cidade.quinas: var dq: float = p.distance_to(q); if dq < 9.0: p += (Vector2(Mapa.meio(cid.centro).x, Mapa.meio(cid.centro).z) - q).normalized() * 3.6 * (1.0 - dq / 9.0) # esquina redonda da praça
+	var y := Mapa.sobre(p.x, p.y) + (0.13 if a.carro else 0.1); var alvo := Vector3(p.x, y, p.y)
 	if a.pos == Vector3.INF: a.pos = alvo; a.g = atan2(-d.y, d.x); return
 	var an: Vector3 = a.pos; a.pos = an.lerp(alvo, 1.0 - exp(-dt * (3.2 if a.carro else 2.2))); var m: Vector3 = a.pos - an
 	if Vector2(m.x, m.z).length() > 0.0015: a.g = lerp_angle(a.g, atan2(-m.z, m.x), 1.0 - exp(-dt * 6.0))
@@ -174,7 +175,7 @@ func _agua(dt: float) -> void:
 	for c in card: c.n.rotation.y -= dt * 0.35
 
 # ---------------------------------------------------------------- jazidas e marcos
-func pedra(m: Malha, mat: String, o: Vector3, t: Vector3, s: int, c := Color.WHITE) -> void: # pedra irregular
+static func pedra(m: Malha, mat: String, o: Vector3, t: Vector3, s: int, c := Color.WHITE) -> void: # pedra irregular
 	var q := RandomNumberGenerator.new(); q.seed = s; var t0 := m.T; m.T = t0 * Transform3D(Basis(Vector3.UP, q.randf() * TAU).rotated(Vector3.RIGHT, q.randf_range(-0.2, 0.2)).scaled(Vector3(1, 1, t.z / t.x)), o); var P := [Vector2(0.75, -0.4)]; for k in 4: P.append(Vector2([1.0, 0.92, 0.62, 0.3][k] * q.randf_range(0.82, 1.12), [0.1, 0.45, 0.8, 0.98][k] * q.randf_range(0.9, 1.05)))
 	P.append(Vector2(0, 1.0)); m.torno(mat, Vector3.ZERO, P.map(func(v): return Vector2(v.x * t.x, v.y * t.y)), 7, c); m.T = t0
 func _fixo(k: String) -> void:
@@ -213,15 +214,14 @@ func _marcos(l: Array) -> void:
 				for k in 6: pedra(m, "rocha", o + Vector3(cos(k * 1.1 - 0.3) * 3.5, -0.3, 1.2 + sin(k * 1.1 - 0.3) * 2.9), Vector3.ONE * z.randf_range(0.5, 0.95), i + 80 + k)
 				for k in 9: var x := -0.95 + k * 0.215; var des := z.randf_range(0.0, 0.16); var c := Color("#f4f8f8").lerp(Color("#a9c4cc"), z.randf() * 0.7); var P := [Vector2(-3.9, 6.0 - des), Vector2(-2.2 + des, 5.6 - des * 2.0), Vector2(-1.25 + des, 3.4), Vector2(-0.75 + des, 0.12)]; for q in 3: m.quad("cal", o + Vector3(x - 0.16, P[q + 1].y, P[q + 1].x), o + Vector3(x + 0.16, P[q + 1].y, P[q + 1].x), o + Vector3(x + 0.13, P[q].y, P[q].x), o + Vector3(x - 0.13, P[q].y, P[q].x), c)
 				m.torno("vidro_alto", o + Vector3(0, 0.1, 1.2), [Vector2(3.3, 0), Vector2(0, 0.02)], 20, Color(0.2, 0.1, 0.1)); for k in 9: m.torno("cal", o + Vector3(z.randf_range(-1.2, 1.2), 0.06, -0.6 + z.randf_range(-0.1, 0.5)), [Vector2(0.32, 0), Vector2(0.2, 0.16), Vector2(0, 0.2)], 7, Color("#f2f7f7"))
-			"gruta": for k in 7: var a := PI * k / 6.0; pedra(m, "rocha", o + Vector3(cos(a) * 3.6, sin(a) * 3.3 - 0.5, 0), Vector3(1.7, 1.9, 2.6), i + k)
-			"pedra": pedra(m, "rocha", o, Vector3(3.6, 6.5, 2.4), i, Color(1.0, 0.86, 0.74)); for k in 12: var y := 1.2 + (k / 4) * 0.9; var x := -1.4 + (k % 4) * 0.9; m.barra("cal", o + Vector3(x, y, 2.5 - y * 0.12), o + Vector3(x + 0.25, y + 0.45, 2.45 - y * 0.12), 0.07, Color("#8a2f1f")); m.barra("cal", o + Vector3(x + 0.25, y, 2.5 - y * 0.12), o + Vector3(x, y + 0.3, 2.45 - y * 0.12), 0.06, Color("#8a2f1f"))
+			"gruta": Achados.gruta(m, o, i); alt = 11.0
+			"pedra": Achados.pedra_pintada(m, o, i); alt = 10.0
 			"arv": _arvore(no, 0, o, 2.7); alt = 34.0
 			"frut": for k in 9: _arvore(no, 2 + k % 2, o + Vector3((k % 3 - 1) * 5.0, 0, (k / 3 - 1) * 5.0), 0.5)
 			"ninhal":
-				for k in 4: _arvore(no, k % 4, o + Vector3((k % 2) * 7.0 - 3.5, 0, (k / 2) * 7.0 - 3.5), 0.75)
-				for k in 26: var p := o + Vector3(r.randf_range(-6, 6), r.randf_range(6.0, 9.5), r.randf_range(-6, 6)); m.torno("cal", p, [Vector2(0, 0), Vector2(0.16, 0.14), Vector2(0.1, 0.34), Vector2(0, 0.4)], 5, Color("#f6f7f4")); m.barra("cal", p + Vector3(0.1, 0.3, 0), p + Vector3(0.22, 0.62, 0), 0.05, Color("#f6f7f4"))
-		if e[1] == "gruta": m.caixa("cal", o + Vector3(0, -0.5, 0.2), Vector3(4.6, 3.4, 1.0), Color(0.02, 0.02, 0.02), "f")
+				Achados.ninhal(m, o, i); alt = 13.0
+		if not e[3]: Achados.estandarte(m, o + Vector3(5.2, 0, 5.2))
 		if not m.sup.is_empty(): no.mesh = m.pronta(Materiais.de)
 		if e[3]: var pl := Malha.new(); pl.caixa("madeira", o + Vector3(0, 0.7, 6.0), Vector3(1.6, 0.8, 0.1)); Casas.pilar(pl, o + Vector3(0, -0.3, 5.95), 1.4, 0.12); var x := MeshInstance3D.new(); x.mesh = pl.pronta(Materiais.de); no.add_child(x)
-		var t := Label3D.new(); t.text = e[2]; t.billboard = BaseMaterial3D.BILLBOARD_ENABLED; t.fixed_size = true; t.pixel_size = 0.0007; t.font_size = 24; t.outline_size = 9; t.no_depth_test = true; t.position = o + Vector3(0, alt, 0); t.visibility_range_end = 700.0; no.add_child(t)
+		var t := Label3D.new(); t.text = e[2] + ("" if e[3] else "\ntoque para ver"); t.billboard = BaseMaterial3D.BILLBOARD_ENABLED; t.fixed_size = true; t.pixel_size = 0.0007; t.font_size = 24; t.outline_size = 9; t.no_depth_test = true; t.position = o + Vector3(0, alt, 0); t.visibility_range_end = 700.0; no.add_child(t)
 func _arvore(no: Node3D, v: int, o: Vector3, s: float) -> void: for g in [[0, 0.0, 190.0], [1, 190.0, 0.0]]: var t := MeshInstance3D.new(); t.mesh = cid.arv[v][g[0]]; t.visibility_range_begin = g[1]; t.visibility_range_end = g[2]; t.position = Vector3(o.x, Mapa.altura(o.x, o.z) - 0.1, o.z); t.scale = Vector3.ONE * s; no.add_child(t)

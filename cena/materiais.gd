@@ -38,6 +38,7 @@ static func de(k: String) -> Material:
 	if k == "planta" or k == "bicho": m.shader = load("res://shaders/%s.gdshader" % k); return m
 	if k == "borda" or k == "estrada": m.shader = load("res://shaders/%s.gdshader" % k); m.set_shader_parameter("terra_cor", tex("terra_cor.jpg")); m.set_shader_parameter("terra_normal", tex("terra_normal.jpg")); return m
 	if k == "espelho": var g := StandardMaterial3D.new(); g.albedo_color = Color("#16323a"); g.roughness = 0.04; g.metallic_specular = 0.8; feitos[k] = g; return g
+	if k == "fosso": var g := StandardMaterial3D.new(); g.albedo_color = Color("#2c4038"); g.roughness = 0.08; g.metallic_specular = 0.7; feitos[k] = g; return g
 	if k == "gente": m.shader = load("res://shaders/gente.gdshader"); return m
 	if k == "fachada": m.shader = load("res://shaders/fachada.gdshader"); return m
 	if k == "guarda":

@@ -31,3 +31,5 @@
 - Água: baía e lago são tranquilos, onda só em costa aberta, rio corre para o mar (`jogo/mare.gd`). Quem mudar isso roda `testes/mare.gd`.
 - Rio só se atravessa por ponte ou baixio (`vaus()`, `aPe()`); quem mexer nisso roda `testes/margem.js`. Roça solta na outra margem não; comunidade rural (`S.rurais`) sim.
 - Fotos da bandeja são `.webp` e saem da cena `miniaturas`, com a construção inteira no quadro.
+- Prédio particular nunca muda de uma vez quando a praça sobe de nível: passa por `valorLote()` e sorteio (`moradias()`, `cuidado()`). Confira com `testes/renova.js`.
+- Rua nova é reta, em ângulo de 90 graus; não suavize esquina além de `_raio()`.
