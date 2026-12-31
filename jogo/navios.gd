@@ -30,6 +30,14 @@ static func _borda(d: Dictionary, t: float) -> float: # castelos em degraus nos 
 	if d.get("degrau", false): return d.meio + (d.popa - d.meio) * (0.62 * _liso(-0.40, -0.44, t) + 0.38 * _liso(-0.70, -0.74, t)) + (d.proa - d.meio) * _liso(0.50, 0.55, t) + 0.5 * t * t
 	return d.meio + (d.popa - d.meio) * pow(maxf(-t, 0), 2.4) + (d.proa - d.meio) * pow(maxf(t, 0), 2.4)
 
+static func emblema(m: Malha, A: Vector3, B: Vector3, C: Vector3, D: Vector3, bojo: Vector3, nome: String) -> void: # brasão pintado no meio do pano, dos dois lados
+	var larg := (A.distance_to(B) + C.distance_to(D)) / 2; var alt := A.distance_to(D); var q := minf(larg, alt) * 0.84; var du := q / larg / 2; var dv := q / alt / 2; var s := m._s("brasao_" + nome)
+	var P := func(u: float, v: float) -> Vector3: return A.lerp(B, u).lerp(D.lerp(C, u), v) + bojo * (sin(PI * u) * 0.75 + 0.25) * sin(PI * (0.10 + v * 0.86))
+	for lado in [1.0, -1.0]:
+		var k := s.v.size(); var nn: Vector3 = bojo.normalized() * lado
+		for j in 7: for i in 7:
+			var u := 0.5 + (i / 6.0 - 0.5) * 2.0 * du; var v := 0.5 + (j / 6.0 - 0.5) * 2.0 * dv; var p: Vector3 = P.call(u, v) + nn * 0.07; s.v.append(m.T * p); s.n.append((m.T.basis * nn).normalized()); s.c.append(Color.WHITE); s.t.append_array([0.0, 0.0, 1.0, 1.0]); s.uv.append(Vector2(i / 6.0 if lado > 0 else 1.0 - i / 6.0, 1.0 - j / 6.0))
+		for j in 6: for i in 6: var a := k + j * 7 + i; s.i.append_array([a, a + 1, a + 8, a, a + 8, a + 7])
 static func vela(m: Malha, A: Vector3, B: Vector3, C: Vector3, D: Vector3, bojo: Vector3, cor := Color("#efe6d0"), nu := 7, nv := 5) -> void: # pano cheio de vento entre quatro cantos (baixo A B, alto C D)
 	var P := func(u: float, v: float) -> Vector3: return A.lerp(B, u).lerp(D.lerp(C, u), v) + bojo * (sin(PI * u) * 0.75 + 0.25) * sin(PI * (0.10 + v * 0.86))
 	for i in nu: for j in nv:
@@ -44,13 +52,14 @@ static func cabos(m: Malha, x: float, y0: float, z: float, topo: float, n := 5) 
 static func bandeira(m: Malha, p: Vector3, c: Color) -> void: vela(m, p, p + Vector3(-1.9, -0.1, 0.25), p + Vector3(-1.9, 0.9, 0.25), p + Vector3(0, 1.0, 0), Vector3(0, 0, 0.22), c, 5, 1)
 
 static func veleiro(m: Malha, d: Dictionary) -> void:
-	casco(m, d); var L: float = d.L; var e: float = L / 25.0; var pano: Color = d.get("pano", Color("#efe6d0")); var redondas: Array = d.redondas
+	casco(m, d); var L: float = d.L; var e: float = L / 25.0; var pano: Color = d.get("pano", Color("#cfc3a6") if BR == "corsario" else Color("#efe6d0")); var redondas: Array = d.redondas
 	for q in redondas: # mastro com velas quadradas: [x, altura, largura, quantas]
 		var x: float = q[0] * L; var h: float = q[1] * e; var w: float = q[2] * e; var y0: float = _borda(d, q[0] * 2) - 0.8; mastro(m, x, y0, h, 0.24 * e); var n: int = q[3]; var y := y0 + h * 0.2; var alt := h * 0.74 / n
 		for k in n:
-			var a := w * (1.0 - 0.2 * k); var b := w * (1.0 - 0.2 * (k + 1)); var ho := alt * (0.95 if k == 0 else 0.86); var x1 := x + 0.32 * e; m.barra("tabua", Vector3(x1, y + ho, -b / 2 - 0.5), Vector3(x1, y + ho, b / 2 + 0.5), 0.2 * e, Color(1.5, 1.2, 0.9)); vela(m, Vector3(x1 + 0.3 * e, y, a / 2), Vector3(x1 + 0.3 * e, y, -a / 2), Vector3(x1, y + ho, -b / 2), Vector3(x1, y + ho, b / 2), Vector3(1.5 * e, 0, 0), pano); y += alt
+			var a := w * (1.0 - 0.2 * k); var b := w * (1.0 - 0.2 * (k + 1)); var ho := alt * (0.95 if k == 0 else 0.86); var x1 := x + 0.32 * e; m.barra("tabua", Vector3(x1, y + ho, -b / 2 - 0.5), Vector3(x1, y + ho, b / 2 + 0.5), 0.2 * e, Color(1.5, 1.2, 0.9)); vela(m, Vector3(x1 + 0.3 * e, y, a / 2), Vector3(x1 + 0.3 * e, y, -a / 2), Vector3(x1, y + ho, -b / 2), Vector3(x1, y + ho, b / 2), Vector3(1.5 * e, 0, 0), pano); if BR != "" and k < 2: emblema(m, Vector3(x1 + 0.3 * e, y, a / 2), Vector3(x1 + 0.3 * e, y, -a / 2), Vector3(x1, y + ho, -b / 2), Vector3(x1, y + ho, b / 2), Vector3(1.5 * e, 0, 0), BR)
+			y += alt
 		cabos(m, x, _borda(d, q[0] * 2) - 0.2, d.B * 0.47, y0 + h * 0.62); if q == redondas[0]: m.torno("tabua", Vector3(x, y0 + h * 0.60, 0), [Vector2(0.5, 0), Vector2(0.8, 0.8), Vector2(0.75, 0.8), Vector2(0.45, 0.05)], 10, Color("#8a6844"))
-		bandeira(m, Vector3(x, y0 + h - 0.9, 0), d.get("flamula", Color("#a63a2a")))
+		bandeira(m, Vector3(x, y0 + h - 0.9, 0), {"reino": Color("#f3ecd9"), "corsario": Color("#17140f"), "norte": Color("#d9691f"), "sul": Color("#c8301c"), "ilhas": Color("#1f4590"), "planicie": Color("#24407c"), "oriente": Color("#c9921f")}.get(BR, d.get("flamula", Color("#a63a2a"))))
 	for q in d.get("latinas", []): # vela triangular: [x, altura, tamanho]
 		var x: float = q[0] * L; var h: float = q[1] * e; var s: float = q[2] * e; var y0: float = _borda(d, q[0] * 2) - 0.8; mastro(m, x, y0, h, 0.18 * e); var A := Vector3(x + s * 0.45, y0 + h * 0.18, 0.25); var C := Vector3(x - s * 0.5, y0 + h * 1.12, 0.25); m.barra("tabua", A, C, 0.16 * e, Color(1.5, 1.2, 0.9)); vela(m, A, Vector3(x - s * 0.62, y0 + h * 0.2, 0.25), C + Vector3(-0.05, -0.05, 0), C, Vector3(0, 0, 0.9 * e), pano); cabos(m, x, _borda(d, q[0] * 2) - 0.2, d.B * 0.38, y0 + h * 0.7, 4)
 	var pr := Vector3(L * 0.5 + 0.9, _borda(d, 1.0) - 0.4, 0); var gu := pr + Vector3(L * 0.17, L * 0.075, 0); m.barra("tabua", pr - Vector3(2.2, 1.0, 0), gu, 0.26 * e, Color(1.5, 1.2, 0.9)); var q0: Array = redondas[redondas.size() - 1]; m.barra("tabua", gu, Vector3(q0[0] * L, q0[1] * e * 0.85, 0), 0.05, Color("#4a3a2a")); m.barra("tabua", gu, Vector3(q0[0] * L, q0[1] * e * 0.55, 0), 0.05, Color("#4a3a2a"))
@@ -63,7 +72,9 @@ static func veleiro(m: Malha, d: Dictionary) -> void:
 		for s in [-1, 1]: for k in 5: var t := -0.32 + 0.2 * k; m.caixa("tabua", Vector3(t * L / 2, 1.0 * e, s * d.B * 0.475), Vector3(0.75, 0.62, 0.12), Color("#3a281c")); m.torno("ferro", Vector3(t * L / 2, 1.3 * e, s * d.B * 0.5), [Vector2(0.14, -0.1), Vector2(0.14, 0.1), Vector2(0, 0.1)], 7, Color("#1c1a18"))
 	m.caixa("tabua", Vector3(0, _borda(d, 0) - 0.85, 0), Vector3(2.4 * e, 0.45, 1.8 * e), Color("#6a4a30"), "fdetc"); m.barra("tabua", Vector3(xp - 0.2, -d.fundo * 0.6, 0), Vector3(xp - 0.1, hp * 0.6, 0), 0.7 * e, TAB.darkened(0.3), 0.14)
 
-static func faz(t: String) -> Malha:
+static var BR := "" # emblema das velas do navio que está sendo feito
+static func faz(t: String, brasao := "") -> Malha:
+	BR = brasao
 	var m := Malha.new()
 	match t:
 		"nau": veleiro(m, {L = 27.0, B = 8.4, fundo = 2.2, meio = 2.3, popa = 6.6, proa = 4.6, chata = 0.62, degrau = true, amurada = 1.0, cheio = 2.6, lanca = 2.4, cai = 1.2, cor = Color(1.55, 1.25, 0.95), faixa = Color(2.2, 1.7, 0.9), sob = Color(0.75, 0.62, 0.5), redondas = [[-0.02, 19.0, 10.5, 2], [0.29, 15.5, 8.4, 2]], latinas = [[-0.33, 12.0, 9.5]]})

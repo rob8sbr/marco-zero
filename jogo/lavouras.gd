@@ -1,8 +1,8 @@
 class_name Lavouras
 ## Uma quadra de lavoura, com terra em leiras e plantas de verdade. Três versões: perto, longe e muito longe.
 ## Cada desenho é feito uma vez e repetido no mapa; por isso pode ter muitas folhas.
-const TIPOS := ["milho", "mandioca", "feijao", "caf", "acu"]
-static func tipo(cul: String, id: int) -> String: return cul if cul in ["caf", "acu"] else ["milho", "mandioca", "feijao", "milho"][absi(id * 7919) % 4]
+const TIPOS := ["milho", "mandioca", "feijao", "caf", "acu", "soja", "pasto"]
+static func tipo(cul: String, id: int) -> String: return cul if cul in ["caf", "acu", "soja"] else ("milho" if cul == "mil" else ("pasto" if cul == "pas" else ["mandioca", "feijao", "mandioca", "milho"][absi(id * 7919) % 4]))
 
 static func pt(s: Malha.Sup, v: Vector3, n: Vector3, c: Color, h: float, f: float) -> void: s.v.append(v); s.n.append(n); s.c.append(c); s.uv.append(Vector2(f, h)); s.t.append_array([1.0, 0.0, 0.0, 1.0])
 static func folha(s: Malha.Sup, o: Vector3, d: Vector3, L: float, w: float, sobe: float, cai: float, seg: int, c: Color, f: float, luz0 := 0.55) -> void: # fita que sai do caule, sobe e pende
@@ -21,7 +21,8 @@ static func bola(s: Malha.Sup, o: Vector3, r: Vector3, c: Color, f: float, lat :
 	for j in lat: for i in lon: var a := k + j * (lon + 1) + i; s.i.append_array([a, a + 1, a + lon + 2, a, a + lon + 2, a + lon + 1])
 
 static func malha(t: String, sem: int, nv: int) -> Malha: # nv 2 perto, 1 longe, 0 muito longe
-	var m := Malha.new(); var r := RandomNumberGenerator.new(); r.seed = sem * 31 + 5; var passo: float = {"milho": 1.15, "mandioca": 1.3, "feijao": 0.95, "caf": 2.3, "acu": 1.35}[t]; var nl := int(11.2 / passo)
+	var m := Malha.new(); var r := RandomNumberGenerator.new(); r.seed = sem * 31 + 5; var passo: float = {"milho": 1.15, "mandioca": 1.3, "feijao": 0.95, "caf": 2.3, "acu": 1.35, "soja": 0.62, "pasto": 1.0}[t]; if t == "pasto": return _pasto(m, r, nv)
+	var nl := int(11.2 / passo)
 	# leiras
 	var cl := Color(0.92, 0.84, 0.75)
 	for i in nl:
@@ -29,12 +30,12 @@ static func malha(t: String, sem: int, nv: int) -> Malha: # nv 2 perto, 1 longe,
 		m.quad("terra", Vector3(a, 0.02, z), Vector3(x, h, z), Vector3(x, h, -z), Vector3(a, 0.02, -z), cl); m.quad("terra", Vector3(x, h, z), Vector3(b, 0.02, z), Vector3(b, 0.02, -z), Vector3(x, h, -z), cl * Color(0.93, 0.93, 0.93))
 		for d in [1, -1]: m.tri("terra", Vector3(a, 0.02, z * d), Vector3(b, 0.02, z * d), Vector3(x, h, z * d), Vector3(0, 0, d), cl)
 	var e := nl * passo / 2; m.caixa("terra", Vector3(0, -0.6, 0), Vector3(e * 2, 0.62, 11.4), cl, "fdet")
-	var s := m._s("planta"); var tm: float = {"milho": 0.78, "mandioca": 1.0, "feijao": 0.62, "caf": 1.9, "acu": 1.05}[t]
+	var s := m._s("planta"); var tm: float = {"milho": 0.78, "mandioca": 1.0, "feijao": 0.62, "caf": 1.9, "acu": 1.05, "soja": 0.42}[t]
 	if nv == 1: tm *= 1.55 if t != "caf" else 1.0
 	for i in nl:
 		var x := (i - (nl - 1) / 2.0) * passo
 		if nv == 0: # leira de folhas, só o volume
-			var hh: float = {"milho": 1.7, "mandioca": 0.95, "feijao": 0.42, "caf": 1.5, "acu": 2.4}[t]; var c0: Color = {"milho": Color("#6f8f3a"), "mandioca": Color("#4f7a35"), "feijao": Color("#5f8a3a"), "caf": Color("#2c4a22"), "acu": Color("#8fa552")}[t]; c0 = c0.srgb_to_linear() * Color(0.8, 0.8, 0.8); var ant := []
+			var hh: float = {"milho": 1.7, "mandioca": 0.95, "feijao": 0.42, "caf": 1.5, "acu": 2.4, "soja": 0.7}[t]; var c0: Color = {"milho": Color("#6f8f3a"), "mandioca": Color("#4f7a35"), "feijao": Color("#5f8a3a"), "caf": Color("#2c4a22"), "acu": Color("#8fa552"), "soja": Color("#7f9a3c")}[t]; c0 = c0.srgb_to_linear() * Color(0.8, 0.8, 0.8); var ant := []
 			for k in 8:
 				var z := -5.6 + 11.2 * k / 7; var h := hh * r.randf_range(0.8, 1.1); var w := passo * r.randf_range(0.30, 0.42); var P := [Vector3(x - w, 0.1, z), Vector3(x - w * 0.8, h * 0.75, z), Vector3(x, h, z), Vector3(x + w * 0.8, h * 0.75, z), Vector3(x + w, 0.1, z)]
 				if k: _leira(s, ant, P, c0, r.randf())
@@ -43,6 +44,13 @@ static func malha(t: String, sem: int, nv: int) -> Malha: # nv 2 perto, 1 longe,
 		var z := -5.5 + r.randf() * 0.4
 		while z < 5.5:
 			var o := Vector3(x + r.randf_range(-0.08, 0.08), 0.16, z + r.randf_range(-0.12, 0.12)); planta(s, t, o, r, nv); z += tm * r.randf_range(0.88, 1.12)
+	return m
+static func _pasto(m: Malha, r: RandomNumberGenerator, nv: int) -> Malha: # capim baixo e vacas pastando
+	var s := m._s("planta")
+	if nv: for k in (420 if nv == 2 else 90): var o := Vector3(r.randf_range(-5.8, 5.8), 0.02, r.randf_range(-5.8, 5.8)); var a := r.randf() * TAU; folha(s, o, Vector3(cos(a), 0, sin(a)), r.randf_range(0.22, 0.5), 0.05 if nv == 2 else 0.16, 1.3, 0.7, 2, Color("#8a9a3e").lerp(Color("#b0a552"), r.randf()).srgb_to_linear(), r.randf(), 0.7)
+	if nv: for k in r.randi_range(1, 3): # vacas deitadas ou de cabeça baixa; as que andam ficam em bichos.gd
+		var v := Bichos.faz("boi"); var c := Color(Bichos.CORES.boi[r.randi() % 5]).srgb_to_linear(); var q: Malha.Sup = v.sup["bicho"]; for i in q.c.size(): q.c[i] = Color(q.c[i].r * c.r, q.c[i].g * c.g, q.c[i].b * c.b, 0.5)
+		Publicos.junta(m, v, Transform3D(Basis(Vector3.UP, r.randf() * TAU), Vector3(r.randf_range(-4, 4), 0.0, r.randf_range(-4, 4))))
 	return m
 static func _leira(s: Malha.Sup, A: Array, Q: Array, c: Color, f: float) -> void:
 	for j in 4:
@@ -67,6 +75,9 @@ static func planta(s: Malha.Sup, t: String, o: Vector3, r: RandomNumberGenerator
 			for k in n:
 				var a := g + k * TAU / n; var p := o + Vector3(cos(a) * 0.28, h * r.randf_range(0.7, 1.0), sin(a) * 0.28); caule(s, o, p, 0.02 if perto else 0.03, Color("#8a5a3c").srgb_to_linear(), f)
 				for q in (7 if perto else 4): var b := a + q * TAU / (7 if perto else 4); folha(s, p, Vector3(cos(b), 0, sin(b)), r.randf_range(0.24, 0.34), 0.075 if perto else 0.16, 0.25, 0.55, 2, c, f, 0.7)
+		"soja":
+			var c := Color("#6f9438").lerp(Color("#a3a746"), r.randf()).srgb_to_linear(); var h := r.randf_range(0.5, 0.75); var n := 12 if perto else 5
+			for k in n: var a := g + k * 2.4; var y := h * (0.25 + 0.75 * float(k) / n); folha(s, o + Vector3(cos(a) * 0.05, y * 0.8, sin(a) * 0.05), Vector3(cos(a), 0, sin(a)), 0.24 if perto else 0.36, 0.15 if perto else 0.28, 0.5, 0.7, 2, c, f, 0.45 + 0.5 * float(k) / n)
 		"feijao":
 			var c := Color("#5b8f38").lerp(Color("#86a846"), r.randf()).srgb_to_linear(); var n := 13 if perto else 6
 			for k in n: var a := g + k * 2.4; var q := 0.05 + 0.24 * float(k) / n; folha(s, o + Vector3(cos(a) * q * 0.6, 0.08 + 0.3 * (1.0 - float(k) / n), sin(a) * q * 0.6), Vector3(cos(a), 0, sin(a)), 0.24 if perto else 0.32, 0.17 if perto else 0.26, 0.45, 0.6, 2, c, f, 0.6)

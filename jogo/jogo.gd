@@ -1,6 +1,6 @@
 extends Node3D
 ## Marco Zero: a partida. Junta as regras (programa ao lado), o mundo e o painel.
-const VERSAO := "0.12"
+const VERSAO := "0.13"
 var regras := Regras.new(); var mapa := Mapa.new(); var cid := Cidade.new(); var amb: Ambiente; var cam: CameraLivre; var ui := Painel.new()
 var graf := Graficos.new(); var fundo := Fundo.new(); var pedras := Pedras.new(); var coloca := Colocar.new(); var suja_prev := false; var lente_v := ""; var t_lente := 0; var pinado := -1; var som := Som.new(); var obrando := ""; var bichos := Bichos.new(); var vel := 0; var vel_antes := 1; var tempo := 0.0; var espera_passo := false; var sem := 2500.0; var fundada := false; var nome := ""; var ferr := "ver"; var tem_linha := false; var zsub := ""; var ancora := -1; var ini_arr := -1; var ponto := -1; var risca_n := 0; var risca_ult := []; var risca_espera := false; var pini := Vector2.ZERO; var arrasta := false; var esc_i := -1; var em_jogo := false; var passa := false; var salva_como := ""; var depois := Callable(); var ultimo_auto := 0; var estilos := {}; var menu: Control; var carga_t := ""; var escolha := {}; var medindo := false; var over := ""; var rel: Label; var regua: HSlider; var teste := false; var ultimo := {}; var suja_capa := false; var pan := Vector2.ZERO; var pan_on := false; var dir_salvos := "user://salvos"; var vida := Vida.new(); var vivo := true; var base_sombra := 130.0
 
@@ -50,7 +50,7 @@ func _estado(m: Dictionary) -> void:
 	espera_passo = false; ultimo = m; som.clima = int(m.get("cl", 0)); if som.alvo_m == "" or not em_jogo or som.nivel > int(m.get("pn", 1)): som.nivel = int(m.get("pn", 1))
 	if obrando != "": som.toca(obrando); obrando = ""
 	sem = m.sem; nome = m.nome; if m.has("zone"): mapa.zona = Marshalls.base64_to_raw(m.zone); suja_capa = true
-	var tr := Time.get_ticks_usec(); cid.recebe(m); vida.recebe(m); bichos.ano = int(m.ano); pior_rec = maxf(pior_rec, (Time.get_ticks_usec() - tr) / 1000.0)
+	var tr := Time.get_ticks_usec(); cid.recebe(m); vida.recebe(m); bichos.ano = int(m.ano); bichos.pesq = vida.bichos_pesca; pior_rec = maxf(pior_rec, (Time.get_ticks_usec() - tr) / 1000.0)
 	if m.has("sab") or m.has("B") or m.has("fora") or m.has("vias"): pedras.sujo = true
 	if m.has("sab"): mapa.sab = cid.sab; suja_capa = true
 	if m.has("vias") or m.has("B"): _marca(); coloca.sujo = true
@@ -62,6 +62,7 @@ func _estado(m: Dictionary) -> void:
 	for l in m.get("log", []): if not m.has("tudo") and fundada: ui.diz(l.txt if l.has("txt") else str(l), 5.0); if not m.has("jan"): som.toca({"bom": "bom", "marco": "bom", "mau": "ruim"}.get(l.get("k", ""), "aviso"), -5.0); break
 	if m.has("jan"):
 		if not ui.jan.visible: som.toca("grave" if som.clima == 2 else "janela")
+		if m.jan.has("i") and not ui.jan.visible: vai(int(m.jan.i)) # mostra quem está chegando
 		_pausa_por_janela(); ui.janela(m.jan)
 	elif ui.ult_jan != "própria" and ui.jan.visible:
 		ui.janela({}); if vel == 0 and vel_antes and fundada: velocidade(vel_antes)
@@ -421,6 +422,8 @@ func roteiro(a: Array) -> void:
 			"toque":
 				var p := get_viewport().get_visible_rect().size * Vector2(float(c[1]), float(c[2])); for ap in [true, false]: var ev := InputEventMouseButton.new(); ev.button_index = MOUSE_BUTTON_LEFT; ev.pressed = ap; ev.position = p; ev.global_position = p; get_viewport().push_input(ev)
 				await get_tree().create_timer(0.5).timeout
+			"barcos": # quem está pescando e a que distância do cardume mais próximo
+				print("    barcos: ", bichos.barcos.filter(func(b): return not b.gr).map(func(b): return [b.t, b.get("pesca", false), int(bichos.pesq.map(func(q): return b.p.distance_to(q)).min()) if bichos.pesq.size() else -1]))
 			"seq": # quadros seguidos, para medir movimento: seq:nome:quantos (use com --fixed-fps)
 				for k in int(c[2]): await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/s_%s_%02d.png" % [onde, c[1], k])
 			"foto":

@@ -72,6 +72,14 @@ func tri(mat: String, a: Vector3, b: Vector3, c: Vector3, n: Vector3, cor := Col
 	if (T.basis * (b - a)).cross(T.basis * (c - a)).dot(N) < 0: s.i.append_array([k, k + 1, k + 2])
 	else: s.i.append_array([k, k + 2, k + 1])
 
+## Canto grosso e arredondado na ponta esquerda de uma parede (a que olha para +z): nenhuma construção tem quina viva
+func quina(mat: String, x: float, y0: float, y1: float, cor := Color.WHITE, r := 0.15) -> void:
+	var s := _s(mat); var k := s.v.size(); var cc := _cor(mat, cor); var n := 7
+	for i in n + 1:
+		var a := deg_to_rad(lerpf(50.0, 220.0, float(i) / n)); var d := Vector3(cos(a), 0, sin(a)); var p := Vector3(x + r * 0.42, 0, -r * 0.42) + d * r; var N := (T.basis * d).normalized(); var tg := T.basis * Vector3(sin(a), 0, -cos(a))
+		for y in [y0, y1]: s.v.append(T * Vector3(p.x, y, p.z)); s.n.append(N); s.c.append(cc); s.t.append_array([tg.x, tg.y, tg.z, 1.0]); s.uv.append(Vector2(x - a * r, -y))
+	for i in n: var q := k + i * 2; s.i.append_array([q, q + 1, q + 3, q, q + 3, q + 2])
+
 ## Corpo de revolução: pts = (raio, altura)
 func torno(mat: String, o: Vector3, pts: Array, lados := 16, cor := Color.WHITE) -> void:
 	var s := _s(mat); var k0 := s.v.size(); var cc := _cor(mat, cor); var comp := 0.0

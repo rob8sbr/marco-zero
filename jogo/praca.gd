@@ -63,7 +63,7 @@ static func _piso(m: Malha, mat: String, c: Vector3, e: float, dy: float, cor: C
 		var z0 := -e + w * k; var p := 5 if absf(z0 + w / 2) > e - R - w / 2 else 1
 		for q in p: faixas.append([z0 + w * (q + 0.5) / p, w / p])
 	for f in faixas: var t := maxf(0.0, absf(f[0]) - (e - R)); var x := e - R + sqrt(maxf(0.0, R * R - t * t)); var z := Vector2(0, f[0]); Cidade.faixa(m, mat, o + z - Vector2(x, 0), o + z + Vector2(x, 0), f[1] + 0.01, dy, cor)
-static func _canto(e: float) -> float: return clampf(e - 11.0, 4.0, 8.0) # calçada maior, canto mais aberto
+static func _canto(e: float) -> float: return 3.0 if e > 20.0 else 1.5 # canto de esquina, não de rotunda
 static func _meio_fio(m: Malha, c: Vector3, e: float) -> void:
 	m.T = Transform3D.IDENTITY; var R := _canto(e); var P := []
 	for g in 4:

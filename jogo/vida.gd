@@ -97,7 +97,7 @@ func _process(dt: float) -> void:
 	for k in 5: if ng < mg: _nasce(false); ng += 1
 	if nc < mc: _nasce(true)
 	var N := {}; for t in mm: N[t] = 0
-	for a in ag: _move(a, dt, fila); var q := _mm(a.t); var i: int = N.get(a.t, 0); if i < 260: q.set_instance_transform(i, Transform3D(Basis(Vector3.UP, a.g), a.pos)); q.set_instance_color(i, a.c); q.set_instance_custom_data(i, Color(a.k.r, a.k.g, 0.0 if a.para > 0.0 else 1.0, a.k.a)); N[a.t] = i + 1
+	for a in ag: _move(a, dt, fila); var q := _mm(a.t); var i: int = N.get(a.t, 0); if i < 260: q.set_instance_transform(i, Transform3D(Basis(Vector3.UP, a.g), a.pos)); q.set_instance_color(i, a.c); q.set_instance_custom_data(i, Color(a.k.r, a.k.g, (0.0 if a.para > 0.0 else 1.0) if not a.carro else clampf(a.vv / 1.2, 0.0, 1.0), a.k.a)); N[a.t] = i + 1
 	for t in mm: mm[t].visible_instance_count = N.get(t, 0)
 func _move(a: Dictionary, dt: float, fila: Dictionary) -> void:
 	if a.para > 0.0:
@@ -112,7 +112,7 @@ func _move(a: Dictionary, dt: float, fila: Dictionary) -> void:
 	if a.u >= 1.0: # escolhe a próxima rua
 		var ops := []; for j in adj.get(a.b, []): if j != a.a and (not a.carro or roda_em(j)): ops.append(j)
 		var n: int = a.a if ops.is_empty() else ops[r.randi() % ops.size()]; a.a = a.b; a.b = n; a.u = 0.0; pa = cid.via_nos[a.a].p; pb = cid.via_nos[a.b].p
-	var d := (pb - pa).normalized(); var s := Vector2(-d.y, d.x); var w: float = Cidade.LARG[mini(cid.via_nos[a.a].t, cid.via_nos[a.b].t)]; var fora: float = w * 0.25 if a.carro else (w / 2 + a.fo if w > 5.0 else w * 0.3 * a.fo); var p: Vector2 = pa.lerp(pb, a.u) + s * fora * a.lado; for q in Cidade.quinas: var dq: float = p.distance_to(q); if dq < 9.0: p += (Vector2(Mapa.meio(cid.centro).x, Mapa.meio(cid.centro).z) - q).normalized() * 3.6 * (1.0 - dq / 9.0) # esquina redonda da praça
+	var d := (pb - pa).normalized(); var s := Vector2(-d.y, d.x); var w: float = Cidade.LARG[mini(cid.via_nos[a.a].t, cid.via_nos[a.b].t)]; var fora: float = w * 0.25 if a.carro else (w / 2 + a.fo if w > 5.0 else w * 0.3 * a.fo); var p: Vector2 = pa.lerp(pb, a.u) + s * fora * a.lado; for q in Cidade.quinas: var dq: float = p.distance_to(q); if dq < 9.0: p += (Vector2(Mapa.meio(cid.centro).x, Mapa.meio(cid.centro).z) - q).normalized() * 1.9 * (1.0 - dq / 9.0) # esquina redonda da praça
 	var y := Mapa.sobre(p.x, p.y) + (0.13 if a.carro else 0.1); var alvo := Vector3(p.x, y, p.y)
 	if a.pos == Vector3.INF: a.pos = alvo; a.g = atan2(-d.y, d.x); return
 	var an: Vector3 = a.pos; a.pos = an.lerp(alvo, 1.0 - exp(-dt * (3.2 if a.carro else 2.2))); var m: Vector3 = a.pos - an
@@ -167,12 +167,19 @@ func _baleias(l: Array) -> void:
 func _cardumes(l: Array) -> void:
 	for b in card: b.n.queue_free()
 	card = []; if l.is_empty(): return
-	var fm := Malha.new(); for k in 46: var a := TAU * k / 46.0 + r.randf() * 0.1; var ra := r.randf_range(2.0, 4.6); var p := Vector3(cos(a) * ra, r.randf_range(-1.1, -0.45), sin(a) * ra); var d := Vector3(-sin(a), 0, cos(a)); var s := d.cross(Vector3.UP); fm.quad("cal", p - d * 0.24, p + s * 0.06, p + d * 0.22, p - s * 0.06, Color("#4a5a60")); fm.quad("cal", p - s * 0.06, p + d * 0.22, p + s * 0.06, p - d * 0.24, Color("#4a5a60"))
-	figuras["cardume"] = fm.pronta(Materiais.de)
-	for q in l: var n := MeshInstance3D.new(); n.mesh = figuras["cardume"]; n.visibility_range_end = 160.0; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.position = Mapa.meio(int(q[0])) * Vector3(1, 0, 1); n.scale = Vector3.ONE * (0.7 + 0.3 * float(q[1])); add_child(n); card.append({n = n})
+	var fm := Malha.new() # roda de peixes grandes perto da tona, e a mancha escura do cardume
+	for k in 190:
+		var a := TAU * k / 190.0 * 3.0 + r.randf() * 0.2; var ra := r.randf_range(2.5, 9.5); var p := Vector3(cos(a) * ra, r.randf_range(-0.75, -0.16), sin(a) * ra); var d := Vector3(-sin(a), 0, cos(a)); var s := d.cross(Vector3.UP); var e := r.randf_range(0.85, 1.5); var c := Color("#9fb4ba") if k % 3 else Color("#d3dcd8")
+		for v in [1.0, -1.0]: fm.quad("cal", p - d * 0.62 * e, p + s * 0.17 * e * v, p + d * 0.55 * e, p - s * 0.17 * e * v, c); fm.quad("cal", p - d * 0.55 * e, p - (d * 0.86 - s * 0.22 * v) * e, p - d * 0.74 * e, p - (d * 0.86 + s * 0.22 * v) * e, c)
+	for k in 9: var a := TAU * k / 9.0; var p := Vector3(cos(a) * r.randf_range(4, 9), r.randf_range(7.0, 11.0), sin(a) * r.randf_range(4, 9)); var u := Vector3(-sin(a), 0, cos(a)); for lado in [1.0, -1.0]: var w := p + Vector3(cos(a) * lado, 0.32, sin(a) * lado) * 1.15; for n in [Vector3.UP, Vector3.DOWN]: fm.tri("cal", p + u * 0.3, p - u * 0.28, w - u * 0.2, n, Color("#f5f6f3")) # gaivotas denunciam o cardume
+	figuras["cardume"] = fm.pronta(Materiais.de); bichos_pesca = []
+	for q in l:
+		var n := MeshInstance3D.new(); var e := 0.75 + 0.28 * float(q[1]); n.mesh = figuras["cardume"]; n.visibility_range_end = 750.0; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.position = Mapa.meio(int(q[0])) * Vector3(1, 0, 1); n.scale = Vector3(e, 1.0, e); add_child(n); card.append({n = n}); bichos_pesca.append(n.position)
+		var t := Label3D.new(); t.text = "Cardume"; t.billboard = BaseMaterial3D.BILLBOARD_ENABLED; t.fixed_size = true; t.pixel_size = 0.0007; t.font_size = 22; t.outline_size = 9; t.modulate = Color("#dff2f6"); t.no_depth_test = true; t.position = n.position + Vector3(0, 4.0, 0); t.visibility_range_end = 420.0; add_child(t); card.append({n = t, fixo = true})
+var bichos_pesca := []
 func _agua(dt: float) -> void:
 	for b in bal: b.f += dt * 0.09; var o: Vector3 = b.o + Vector3(cos(b.f) * b.R, 0, sin(b.f) * b.R); o.y = -1.5 + sin(b.f * 9.0 + b.R) * 1.3; b.n.position = o; b.n.rotation = Vector3(0, -b.f - PI / 2, cos(b.f * 9.0 + b.R) * 0.12)
-	for c in card: c.n.rotation.y -= dt * 0.35
+	for c in card: if not c.has("fixo"): c.n.rotation.y -= dt * 0.22
 
 # ---------------------------------------------------------------- jazidas e marcos
 static func pedra(m: Malha, mat: String, o: Vector3, t: Vector3, s: int, c := Color.WHITE) -> void: # pedra irregular

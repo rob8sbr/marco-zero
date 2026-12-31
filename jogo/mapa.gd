@@ -56,7 +56,7 @@ func cria(m: Dictionary) -> void:
 	mat.shader = load("res://shaders/chao.gdshader")
 	for q in [["grama", "grama"], ["terra", "terra"], ["leito", "areia"], ["rocha", "rocha"]]: mat.set_shader_parameter(q[0] + "_cor", Materiais.tex(q[1] + "_cor.jpg")); mat.set_shader_parameter(q[0] + "_normal", Materiais.tex(q[1] + "_normal.jpg"))
 	mat.set_shader_parameter("piso_cor", Materiais.tex("concreto_cor.jpg")); uso_tex = null; mat.set_shader_parameter("uso", null)
-	sab.resize(W * H); sab.fill(1); zona.resize(W * H); zona.fill(0); cor_img = Image.create(W, H, false, Image.FORMAT_RGBA8); cor_tex = ImageTexture.create_from_image(cor_img); mat.set_shader_parameter("capa", cor_tex); mat.set_shader_parameter("capa_l", cor_tex); mat.set_shader_parameter("ruidos", Materiais.tex("ruidos.png")); mat.set_shader_parameter("tam", Vector2(W, H) * L)
+	sab.resize(W * H); sab.fill(1); zona.resize(W * H); zona.fill(0); cor_img = Image.create(W, H, false, Image.FORMAT_RGBA8); cor_tex = ImageTexture.create_from_image(cor_img); mat.set_shader_parameter("capa", cor_tex); mat.set_shader_parameter("capa_l", cor_tex); dono_novo = {}; var dv := PackedByteArray(); dv.resize(W * H * 32); dv.fill(128); _dono_poe(dv); mat.set_shader_parameter("ruidos", Materiais.tex("ruidos.png")); mat.set_shader_parameter("tam", Vector2(W, H) * L)
 	RenderingServer.global_shader_parameter_set("nivel_agua", 0.0)
 	var P := 16; var M := []; var ch := []
 	for y in range(0, H, P): for x in range(0, W, P): ch.append([x, y])
@@ -111,6 +111,49 @@ func _pedaco(x0: int, y0: int, p: int, passo: int) -> Array: # malha do chão; p
 
 const COR_Z := {1: Color(0.20, 0.47, 0.90), 2: Color(0.93, 0.62, 0.12), 3: Color(0.62, 0.74, 0.16), 4: Color(0.12, 0.50, 0.30), 6: Color(0.60, 0.35, 0.75), 7: Color(0.55, 0.55, 0.60), 8: Color(0.45, 0.32, 0.22)}
 var base := PackedByteArray()
+var dono_tex: ImageTexture; var dono_t := -1; var dono_novo := {}
+func dono(vias: Dictionary, road: PackedByteArray) -> void: # em outra linha de execução: cada pedaço de 3 m fica com a quadra do seu lado da rua
+	dono_novo = {v = vias.duplicate(), r = road.duplicate()}; _dono_anda()
+func _dono_anda() -> void:
+	if dono_t >= 0 or dono_novo.is_empty(): return
+	var q := dono_novo; dono_novo = {}; var w := W; var h := H; var te := ter; var saida := {}
+	dono_t = WorkerThreadPool.add_task(func(): saida.d = Mapa._dono(q.v, q.r, w, h, te))
+	while not WorkerThreadPool.is_task_completed(dono_t): await get_tree().process_frame
+	WorkerThreadPool.wait_for_task_completion(dono_t); dono_t = -1
+	if w == W and h == H: _dono_poe(saida.d)
+	_dono_anda()
+func _dono_poe(d: PackedByteArray) -> void:
+	var im := Image.create_from_data(W * 4, H * 4, false, Image.FORMAT_RG8, d)
+	if dono_tex and dono_tex.get_size() == Vector2(W * 4, H * 4): dono_tex.update(im)
+	else: dono_tex = ImageTexture.create_from_image(im)
+	mat.set_shader_parameter("dono", dono_tex)
+static func _dono(vias: Dictionary, road: PackedByteArray, w: int, h: int, te: PackedByteArray) -> PackedByteArray:
+	var d := PackedByteArray(); d.resize(w * h * 32); d.fill(128); var seg := {}; var perto := {}
+	for i in vias:
+		if vias[i].t < 3: continue
+		for j in vias[i].a:
+			if not vias.has(int(j)) or vias[int(j)].t < 3: continue
+			var a: Vector2 = vias[i].p / L; var b: Vector2 = vias[int(j)].p / L; var c := Vector2i(floori((a.x + b.x) / 2), floori((a.y + b.y) / 2)); if not seg.has(c): seg[c] = []
+			seg[c].append(a); seg[c].append(b)
+		for y in range(-1, 2): for x in range(-1, 2): perto[Vector2i(i % w + x, i / w + y)] = true
+	for c in perto:
+		if c.x < 1 or c.y < 1 or c.x >= w - 1 or c.y >= h - 1: continue
+		var S := PackedVector2Array(); for y in range(-2, 3): for x in range(-2, 3): var k := Vector2i(c.x + x, c.y + y); if seg.has(k): S.append_array(PackedVector2Array(seg[k]))
+		if S.is_empty(): continue
+		var V := []; for y in range(-1, 2): for x in range(-1, 2): var i: int = (c.y + y) * w + c.x + x; if (road[i] < 3) and te[i] > 1: V.append(Vector2(c.x + x + 0.5, c.y + y + 0.5))
+		for sy in 4: for sx in 4:
+			var p := Vector2(c.x + (sx + 0.5) / 4.0, c.y + (sy + 0.5) / 4.0); var melhor := 9.0; var q := Vector2(-1, -1)
+			for v in V:
+				var e: float = p.distance_squared_to(v); if e >= melhor or e > 1.7: continue
+				var livre := true
+				for k in range(0, S.size(), 2):
+					var a := S[k]; var b := S[k + 1]; var r := b - a; var s: Vector2 = v - p; var den := r.x * s.y - r.y * s.x; if absf(den) < 1e-6: continue
+					var u := ((p.x - a.x) * s.y - (p.y - a.y) * s.x) / den; if u < -0.02 or u > 1.02: continue
+					var t := ((p.x - a.x) * r.y - (p.y - a.y) * r.x) / den; if t >= 0.0 and t <= 1.0: livre = false; break
+				if livre: melhor = e; q = v
+			if q.x < 0.0: continue
+			var o: int = ((c.y * 4 + sy) * w * 4 + c.x * 4 + sx) * 2; d[o] = 128 + floori(q.x) - c.x; d[o + 1] = 128 + floori(q.y) - c.y
+	return d
 func pinta() -> void: # cores por quadra; alfa 1 = terra desconhecida
 	base = PackedByteArray(); base.resize(W * H * 4); var tv := valido.size() == W * H; var tl := lente_m.size() == W * H
 	for i in W * H:

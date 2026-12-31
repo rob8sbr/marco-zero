@@ -636,9 +636,17 @@ static func _curral(x: Dictionary) -> void: # três cercados, coberta, cocho e g
 	telheiro(x, Vector3(-X * 0.67, 0, -x.P * 0.55), X * 0.56, x.P * 0.36, 3.0, 3, {cob = "palha"})
 	x.m.caixa("tabua", Vector3(X * 0.67, 0, -3.0), Vector3(X * 0.44, 0.7, 0.9), T, "fdet")
 	x.m.caixa("espelho", Vector3(X * 0.67, 0.5, -3.0), Vector3(X * 0.42, 0.04, 0.76), Color.WHITE, "c")
-	for k in 3:
-		gado(x, Vector3((k - 1) * X * 0.67, 0, -x.P * 0.36), 5, X * 0.26)
-	quartinho(x, Vector3(0, 0, -x.P * 0.76), 6.0, 4.0, 0.0, 2.7)
+	var cria: String = x.d.get("cri", "gal"); var t: String = {"gal": "galinha", "por": "porco", "cab": "cabra"}.get(cria, "galinha")
+	for k in 3: gado(x, Vector3((k - 1) * X * 0.67, 0.05, -x.P * 0.36), {"gal": 9, "por": 4, "cab": 4}.get(cria, 6), X * 0.27, t)
+	if x.cx: return
+	if cria == "gal": # poleiro coberto com ninhos e milho no chão
+		x.m.caixa("tabua", Vector3(X * 0.05, 0.9, -x.P * 0.8), Vector3(4.2, 1.7, 2.2), T); tel(x, Vector3(X * 0.05, 2.6, -x.P * 0.8 + 1.1), 4.2, 2.2, "duas", {cob = "palha"}); for s in [-1.9, 1.9]: for z in [0.2, -1.9]: x.m.caixa("tora", Vector3(X * 0.05 + s, 0, -x.P * 0.8 + z + 0.8), Vector3(0.18, 1.0, 0.18), TM, "fdet")
+		x.m.barra("tabua", Vector3(X * 0.05, 0.95, -x.P * 0.8 + 1.1), Vector3(X * 0.05, 0.05, -x.P * 0.8 + 2.6), 0.5, T, 0.08)
+	elif cria == "por": # chiqueiro: lama e cocho
+		for q in 5: x.m.torno("borda" if false else "terra", Vector3((q - 2) * X * 0.36, 0.06, -x.P * (0.3 + 0.1 * (q % 2))), [Vector2(1.5, 0), Vector2(1.2, 0.05), Vector2(0, 0.06)], 12, Color(0.42, 0.34, 0.28))
+		quartinho(x, Vector3(0, 0, -x.P * 0.78), 4.4, 2.8, 0.0, 1.7)
+	else: # cabras: pedras para subir e abrigo
+		for q in 4: Vida.pedra(x.m, "rocha", Vector3(-X * 0.1 + q * 0.9, 0, -x.P * 0.78 + (q % 2) * 0.8), Vector3(1.0 + 0.3 * (q % 2), 1.1, 1.0), q * 17, Color(1, 0.96, 0.9))
 static func _engenho(x: Dictionary) -> void: # moenda com roda-d'água, casa das caldeiras e casa de purgar
 	var W: float = x.W
 	var P: float = x.P

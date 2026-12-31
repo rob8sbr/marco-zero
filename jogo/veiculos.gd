@@ -20,7 +20,9 @@ static func pessoa(m: Malha, moderna: bool, saia: bool, chapeu: bool) -> void:
 static func bicho(m: Malha, o: Vector3, tipo: String, c: Color) -> void: # cavalo ou boi
 	var t0 := m.T; m.T = t0 * Transform3D(Basis(), o); var boi := tipo == "boi"; var h := 1.0; var g := 0.33 if boi else 0.27; m.tubo("cal", [Vector3(-0.85, h, 0), Vector3(-0.55, h + 0.03, 0), Vector3(0.1, h, 0), Vector3(0.6, h + 0.04, 0), Vector3(0.82, h + 0.08, 0)], [0.12, g, g * 1.05, g, 0.16], 8, [c, c, c, c, c].map(func(q): return q.srgb_to_linear()))
 	var pe := [Vector3(0.72, h + 0.14, 0), Vector3(1.0, h + (0.18 if boi else 0.55), 0), Vector3(1.12, h + (0.16 if boi else 0.68), 0), Vector3(1.42, h + (0.0 if boi else 0.45), 0)]; m.tubo("cal", pe, [0.2, 0.15, 0.14, 0.075], 7, [c, c, c, c.darkened(0.3)].map(func(q): return q.srgb_to_linear()))
-	for x in [-0.6, 0.58]: for z in [-0.17, 0.17]: var k: float = 0.09 * signf(z) * signf(x); m.tubo("cal", [Vector3(x, h, z), Vector3(x + k, 0.5, z), Vector3(x + k * 0.6, 0.02, z)], [0.11, 0.06, 0.055], 5, [c, c, c.darkened(0.5)].map(func(q): return q.srgb_to_linear()))
+	for x in [-0.6, 0.58]: for z in [-0.17, 0.17]: # pernas em material próprio, que anda no shader: UV guarda a altura do quadril
+		var k: float = 0.05 * signf(x); var sp := m._s("pata"); var i0 := sp.v.size(); var quadril: Vector3 = m.T * Vector3(x, h, z); var lado := 1.0 if signf(x) == signf(z) else 0.0; m.tubo("pata", [Vector3(x, h, z), Vector3(x + k, 0.5, z), Vector3(x + k * 0.6, 0.02, z)], [0.11, 0.06, 0.055], 5, [c, c, c.darkened(0.5)].map(func(q): return q.srgb_to_linear()))
+		for i in range(i0, sp.v.size()): sp.c[i].a = lado; sp.uv[i] = Vector2(quadril.y, quadril.x)
 	m.tubo("cal", [Vector3(-0.85, h + 0.12, 0), Vector3(-1.0, h - 0.1, 0), Vector3(-1.02, h - 0.55, 0)], [0.03, 0.05 if not boi else 0.02, 0.05], 4, [c.darkened(0.6), c.darkened(0.6), c.darkened(0.6)])
 	for z in [-1, 1]: if boi: m.barra("cal", Vector3(1.08, h + 0.28, z * 0.1), Vector3(1.16, h + 0.46, z * 0.34), 0.05, Color("#e8dfc8"))
 	else: m.barra("cal", Vector3(1.02, h + 0.78, z * 0.06), Vector3(1.02, h + 0.92, z * 0.07), 0.05, c)

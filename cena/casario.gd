@@ -43,14 +43,14 @@ static func constroi(m: Malha, d: Dictionary) -> void:
 		if af > 0.45 * vw: v.h += 0.12
 		vaos.append(v)
 	# frente
-	m.parede(d.parede, -w / 2, 0, w / 2, H, vaos, cp)
+	m.parede(d.parede, -w / 2, 0, w / 2, H, vaos, cp); if not d.get("longe", false): m.quina("cal" if d.parede == "azulejo" else d.parede, -w / 2, 0, H, cp, 0.17)
 	for v in vaos: vao(m, v, d, r)
 	# lados e fundos
 	var t0 := m.T; var g := Color(d.cor.lightened(0.1), d.conserva) if d.parede != "azulejo" else Color("#efe8d8", d.conserva)
 	for l in [[Vector3(w / 2, 0, -d.d / 2), PI / 2, d.d, false], [Vector3(-w / 2, 0, -d.d / 2), -PI / 2, d.d, false], [Vector3(0, 0, -d.d), PI, w, true]]:
 		m.T = t0 * Transform3D(Basis(Vector3.UP, l[1]), l[0]); var lv := []
 		if l[3]: for p in d.pav: for i in maxi(1, d.n - 1): lv.append({x = -w / 2 + w * (i + 0.5) / maxi(1, d.n - 1), w = 1.0, y = (d.h1 + d.h2 * (p - 1) if p else 0.0) + 1.0, h = 1.5, tipo = "janela", p = p, arco = 0.0})
-		m.parede("reboco_rustico", -l[2] / 2, 0, l[2] / 2, H, lv, g)
+		m.parede("reboco_rustico", -l[2] / 2, 0, l[2] / 2, H, lv, g); if not d.get("longe", false): m.quina("reboco_rustico", -l[2] / 2, 0, H, g, 0.17)
 		for v in lv: vao(m, v, d.duplicate().merged({folhas = false}, true), r)
 	m.T = t0
 	embasamento(m, d, vaos); coroamento(m, d, H); 

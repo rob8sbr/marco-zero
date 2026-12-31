@@ -15,7 +15,7 @@ static func constroi(m: Malha, d: Dictionary) -> void:
 				var x := -L / 2 + 0.3 + ps * (i + 0.5); var y: float = a * d.hp
 				if a == 0 and l == 0 and (d.loja or i == porta): v.append({x = x, y = y + 0.08, w = minf(ps * 0.82, 3.2) if d.loja and i != porta else d.lporta, h = minf(d.hp - 0.5, 2.6 if d.loja or d.lporta > 1.6 else 2.25), arco = d.arco * 0.8, tipo = "porta", p = 0, vit = d.loja and i != porta})
 				elif r.randf() < d.jan * (1.0 if l == 0 else 0.6): v.append({x = x, y = y + d.hp * 0.32, w = d.ljan, h = minf(d.hp * 0.46, 1.7), arco = d.arco, tipo = "janela", p = a})
-		m.parede(d.par, -L / 2, 0, L / 2, H, v, c)
+		m.parede(d.par, -L / 2, 0, L / 2, H, v, c); if not lg: m.quina(d.par, -L / 2, 0, H, c)
 		for q in v:
 			if d.antiga and not q.get("vit", false): Casario.vao(m, q, e, r)
 			else: moderna(m, q, d, c, r)

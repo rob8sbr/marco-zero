@@ -47,7 +47,8 @@ static func bl(x: Dictionary, o: Vector3, w: float, p: float, h: float, f: Array
 			var k := fr[i]; if k == "." or k == " ": continue
 			var t: Array = {"p": [1.4, h * 0.70, 0.04], "P": [2.3, h * 0.78, 0.04], "g": [3.3, h * 0.80, 0.02], "j": [1.2, h * 0.50, h * 0.26], "J": [2.0, h * 0.50, h * 0.26], "x": [1.2, h * 0.46, h * 0.30], "m": [0.8, h * 0.2, h * 0.62], "A": [s * 0.76, h * 0.84, 0.02], "f": [s * 0.97, h * 0.38, h * 0.36], "V": [s * 0.98, h * 0.88, h * 0.05], "v": [s * 0.84, h * 0.72, 0.2], "c": [s * 0.9, h * 0.72, h * 0.12], "b": [1.4, h * 0.74, 0.06]}[k]
 			var lw := minf(t[0], s * (0.98 if k in "fV" else 0.82)); v.append({x = -L / 2 + 0.15 + s * (i + 0.5), y = t[2], w = lw, h = t[1], arco = (lw / 2 if k == "A" and op.get("volta", true) else (minf(arc, lw / 2) if ant and k in "pPgjJbx" else 0.0)), tipo = "porta" if k in "pPg" else "janela", p = 0 if o.y < 0.8 else 1, k = k})
-		m.parede(par, -L / 2, 0, L / 2, h, v, c); var tem_a := false
+		m.parede(par, -L / 2, 0, L / 2, h, v, c); if not x.lg: m.quina(par, -L / 2, 0, h, c, 0.18)
+		var tem_a := false
 		for q in v:
 			match q.k:
 				"A": tem_a = true; _arco(x, q, c, par)

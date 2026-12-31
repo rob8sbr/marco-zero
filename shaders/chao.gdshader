@@ -11,6 +11,8 @@ uniform sampler2D rocha_cor : source_color, filter_linear_mipmap_anisotropic, re
 uniform sampler2D rocha_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D capa : source_color, filter_nearest, repeat_disable;
 uniform sampler2D capa_l : source_color, filter_linear, repeat_disable;
+uniform sampler2D dono : filter_nearest, repeat_disable; // de que quadra é cada pedaço de 3 m: a cor da zona para na rua, mesmo quando ela sai da grade
+vec4 cor_de(ivec2 s) { ivec2 t = textureSize(dono, 0); s = clamp(s, ivec2(0), t - 1); ivec2 q = s / 4 + ivec2(round(texelFetch(dono, s, 0).rg * 255.0)) - 128; return texelFetch(capa, clamp(q, ivec2(0), t / 4 - 1), 0); }
 uniform sampler2D ruidos : filter_linear_mipmap, repeat_enable;
 uniform sampler2D uso : filter_linear, repeat_disable, hint_default_black;
 uniform sampler2D piso_cor : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -43,12 +45,12 @@ void fragment() {
 	}
 	float umido = max(molhado * 0.8, 1.0 - smoothstep(0.02, 0.35, alto));
 	c *= mix(1.0, 0.55, umido);
-	vec4 k = texture(capa, p / tam);
+	vec4 k = p.x >= 0.0 && p.y >= 0.0 ? cor_de(ivec2(floor(p / 3.0))) : vec4(0.0); if (texture(capa, p / tam).a > 0.9) k = texture(capa, p / tam);
 	float nevoa = 0.0;
 	if (p.x >= 0.0 && p.y >= 0.0 && p.x < tam.x && p.y < tam.y) {
 		// névoa com borda macia
 		vec2 e = 9.0 / tam; nevoa = (step(0.9, texture(capa, p / tam + e * vec2(f - 0.5, g - 0.5)).a) + step(0.9, texture(capa, p / tam + vec2(e.x, 0.0)).a) + step(0.9, texture(capa, p / tam - vec2(e.x, 0.0)).a) + step(0.9, texture(capa, p / tam + vec2(0.0, e.y)).a) + step(0.9, texture(capa, p / tam - vec2(0.0, e.y)).a)) * 0.2;
-vec4 kl = texture(capa_l, (p + vec2(f - 0.5, g - 0.5) * 1.6) / tam); // mancha contínua: cantos redondos e só um contorno por fora
+vec2 pz = (p + vec2(f - 0.5, g - 0.5) * 1.2) / 3.0 - 0.5; ivec2 iz = ivec2(floor(pz)); vec2 fz = fract(pz); vec4 kl = mix(mix(cor_de(iz), cor_de(iz + ivec2(1, 0)), fz.x), mix(cor_de(iz + ivec2(0, 1)), cor_de(iz + ivec2(1, 1)), fz.x), fz.y); // mancha contínua: cantos redondos e só um contorno por fora
 		if (kl.a > 0.02 && nevoa < 0.5) { float w = clamp(kl.a / 0.4, 0.0, 1.0); vec3 kc = k.a > 0.02 && k.a < 0.9 ? k.rgb : kl.rgb / max(w, 0.2); float dentro = smoothstep(0.42, 0.52, w), beira = dentro * (1.0 - smoothstep(0.55, 0.72, w)); c = mix(c, kc, dentro * 0.42 + beira * 0.38); }
 	}
 	float soma = 0.0, linha = 0.0, novo = 0.0, ln = 0.0;

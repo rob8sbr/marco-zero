@@ -75,8 +75,14 @@ João gostou dos gráficos e apontou problemas de interface e de terreno. Feito:
 - **Portões** escolhidos no segmento do muro, com torres como melhoria; **fosso** por fora do muro inteiro.
 - **Achados** do mapa com desenho próprio e bandeirola; **cais de madeira** no cais de pescadores.
 
-### Pedidos do João para a 0.13
-Patas de cavalos montados e bois; curral desde o início (galinhas, porcos ou cabras, escolhidos ao clicar) e vacas só com pastagem, cultura da sede da fazenda; milho e, nos anos modernos, soja; visitantes por entrada identificada, com pedido de licença e conversa; emblemas nas velas (caveira nos corsários, cruz de malta no reino, brasões históricos nas outras nações); cardumes de pesca grandes, com barcos indo até eles, e os decorativos só de perto; zona pintada até a beirada da rua.
+## 31/12/2026, versão 0.13: gente, bichos e navios
+- **Pernas em movimento** em cavalos montados, bois de carro, cavalos de carroça e mulas de carga.
+- **Curral desde o início**: galinhas, porcos ou cabras, escolhidos ao tocar nele. Vaca só com pasto, escolhido na sede da fazenda.
+- **Milho** como cultura própria e **soja** a partir de 1965.
+- **Visitantes** param na entrada da vila, com nome no mapa, e pedem licença; na praça, a conversa sempre abre. Dá para receber sempre as visitas comuns.
+- **Velas com emblema**: cruz de malta no reino, caveira nos corsários, símbolos históricos nas outras nações (monograma de companhia, cruz de Borgonha, cruz vermelha com coroa, escudo listrado, crisântemo).
+- **Cardumes de pesca** grandes, com nome e gaivotas; os barcos vão até eles e voltam. Peixe miúdo é enfeite e só aparece de perto.
+- **Zona até a beirada da rua**, mesmo em curva. **Esquinas** com raio de esquina de verdade em todos os cruzamentos; **quinas** dos prédios grossas e arredondadas.
 
 ### Depois
 Avenidas com corredor de bonde ou ônibus; viadutos; faixa de grama entre calçada e rua nas arborizadas.

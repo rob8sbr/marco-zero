@@ -51,7 +51,7 @@ static func corpo(m: Malha, d: Dictionary, h0: float, de: int, ate: int, w: floa
 		var L: float = w if l % 2 == 0 else p; m.T = t1 * Transform3D(Basis(Vector3.UP, l * PI / 2), [Vector3(0, 0, 0), Vector3(w / 2, 0, -p / 2), Vector3(0, 0, -p), Vector3(-w / 2, 0, -p / 2)][l])
 		var cols: Array = dcols
 		if l % 2: var n := maxi(3, roundi(p / d.mod)); cols = []; for i in n: cols.append("pele" if "pele" in d.cols and d.cols.count("pele") > 3 else ("janela" if i % 2 else "cego"))
-		var mw: float = L / cols.size()
+		var mw: float = L / cols.size(); if not d.get("longe", false): m.quina(d.rev, -L / 2, h0 + de * d.pe, h0 + ate * d.pe, d.cor if d.rev in ["parede", "pastilha"] else Color(1, 1, 1, d.conserva), 0.2)
 		for a in range(de, ate):
 			var y: float = h0 + a * d.pe
 			for i in cols.size():

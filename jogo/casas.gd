@@ -51,7 +51,7 @@ static func corpo(x: Dictionary, o: Vector3, w: float, p: float, h: float, f: Ar
 			var k := fr[i]; if k == "." or k == " ": continue
 			var t: Array = {"p": [0.95, 2.15, 0.05], "P": [1.35, 2.35, 0.05], "j": [1.1, 1.2, 0.95], "J": [1.9, 1.3, 0.85], "m": [0.6, 0.6, 1.55], "g": [2.7, 2.3, 0.02], "v": [3.4, h - 0.95, 0.25], "a": [3.0, h - 0.75, 0.02], "A": [3.0, h - 0.75, 0.02], "b": [1.6, 2.2, 0.06], "c": [3.2, h - 0.9, 0.45], "f": [3.6, 0.6, h - 1.0], "V": [9.0, h - 0.5, 0.1]}[k]
 			var y: float = t[2]; v.append({x = -L / 2 + 0.15 + s * (i + 0.5), y = y, w = minf(t[0], s * (0.96 if k == "V" else 0.86)), h = minf(t[1], h - y - 0.16), arco = d.arco if k in "pPj" and d.antiga else 0.0, tipo = "porta" if k in "pP" else "janela", p = 0 if o.y < 0.8 else 1, k = k})
-		m.parede(par, -L / 2, 0, L / 2, h, v, c)
+		m.parede(par, -L / 2, 0, L / 2, h, v, c); if not x.lg: m.quina(par, -L / 2, 0, h, c)
 		for q in v: vao(x, q, c, opt)
 	m.T = t0
 	if opt.get("tampa", false): m.quad("concreto", o + Vector3(-w / 2, h, 0), o + Vector3(w / 2, h, 0), o + Vector3(w / 2, h, -p), o + Vector3(-w / 2, h, -p), Color(0.85, 0.84, 0.82, 0.7))

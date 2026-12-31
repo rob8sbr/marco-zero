@@ -64,7 +64,7 @@ static func faz(t: String) -> Malha:
 		"peixe": var c := Color("#54707a"); _t(m, [Vector3(-0.30, 0, 0), Vector3(-0.2, 0, 0), Vector3(0, 0, 0), Vector3(0.18, 0, 0), Vector3(0.30, 0, 0)], [0.012, 0.03, 0.085, 0.07, 0.01], c, 7); _f(m, Vector3(-0.26, 0, 0), Vector3(-0.27, 0.02, 0), Vector3(-0.42, 0.12, 0), Vector3(-0.36, 0, 0), c.darkened(0.2)); _f(m, Vector3(-0.26, 0, 0), Vector3(-0.27, -0.02, 0), Vector3(-0.42, -0.12, 0), Vector3(-0.36, 0, 0), c.darkened(0.2)); _f(m, Vector3(0.08, 0.07, 0), Vector3(-0.12, 0.06, 0), Vector3(-0.1, 0.13, 0), Vector3(0.02, 0.14, 0), c.darkened(0.3))
 	return m
 func _malha(t: String) -> ArrayMesh:
-	if not figuras.has(t): figuras[t] = (faz(t) if t in T or t in ["garca_voa", "urubu", "gaivota", "arara", "peixe"] else Navios.faz(t)).pronta(Materiais.de)
+	if not figuras.has(t): figuras[t] = (faz(t) if t in T or t in ["garca_voa", "urubu", "gaivota", "arara", "peixe"] else Navios.faz(t, "reino" if ano < 1822 and t in ["nau", "caravela", "escuna"] else "")).pronta(Materiais.de)
 	return figuras[t]
 const SEM_SOMBRA := ["peixe", "garca", "garca_voa", "urubu", "gaivota", "arara"] # pássaro não projeta sombra, por decisão do João
 func _mm(t: String) -> MultiMesh:
@@ -83,11 +83,15 @@ func _serve(t: String, i: int) -> bool:
 		if cid.ocupa.has(j): var b: Dictionary = cid.pred[cid.ocupa[j]]; c += 1; urb += 1 if int(b.get("l", 1)) > 2 else 0
 	if Mapa.ter[i] != 2: return false
 	match T[t].onde:
+		"pasto" when t == "boi": return _pasto_perto(i) # vaca só onde há pasto de fazenda
 		"pasto": return not ma and c <= 3 and a == 0 and ano < 1980 and (c > 0 or q < 6)
 		"casa": return not ma and c >= 1 and c <= 9 and urb == 0 and ano < 1945
 		"rua": return not ma and c >= 2
 		"beira": return a > 0 and a < 16 and c < 4
 		"mata": return q > 5 and c == 0 and not ma
+	return false
+func _pasto_perto(i: int) -> bool:
+	for y in range(-3, 4): for x in range(-3, 4): var j := i + y * Mapa.W + x; if cid.ocupa.has(j) and cid.pred[cid.ocupa[j]].get("cul", "") == "pas": return true
 	return false
 func _busca(foco: Vector3) -> void: # um grupo novo por vez, fora do centro da tela
 	var K := T.keys(); var t: String = K[r.randi() % K.size()]; if ano > 1930 and t in ["veado", "anta"] and r.randf() < 0.8: return
@@ -160,7 +164,7 @@ func _bando(foco: Vector3) -> void:
 
 # ---------------------------------------------------------------- peixes: cardumes logo abaixo da superfície e saltos
 func _peixes(foco: Vector3, alto: float, dt: float, N: Dictionary) -> void:
-	if alto > 170.0: card = []; return
+	if alto > 46.0: card = []; return # peixes miúdos são enfeite: só de perto; os cardumes de pesca ficam em vida.gd
 	if card.size() < [1, 2, 5, 7, 8][nivel] and Engine.get_process_frames() % 4 == 0:
 		var p := _agua_perto(foco, clampf(alto * 1.4, 16.0, 60.0))
 		if p != Vector3.INF and _largo(p, 5.0):
@@ -205,11 +209,11 @@ func _barcos(foco: Vector3, dt: float) -> void:
 		barcos = K
 		var gr := barcos.filter(func(b): return b.gr).size()
 		if gr < 2 and pts.any(func(b): return b.k == "porto"): _solta(pts.filter(func(b): return b.k == "porto")[0], _grande(), true)
-		if barcos.size() - gr < 5 and cid.pred.size() > 6: _solta(pts[r.randi() % pts.size()] if not pts.is_empty() and r.randf() < 0.6 else {}, _tipos()[r.randi() % 3], false, foco)
+		if barcos.size() - gr < 6 and cid.pred.size() > 6: _solta(pts[r.randi() % pts.size()] if not pts.is_empty() and r.randf() < 0.85 else {}, _tipos()[r.randi() % 3], false, foco)
 	for b in barcos:
 		var d := Vector2(b.alvo.x - b.p.x, b.alvo.z - b.p.z); b.u += dt
 		if b.para > 0.0: b.para -= dt; b.vv = move_toward(b.vv, 0.0, dt * 0.5)
-		elif d.length() < 3.0: b.para = r.randf_range(8, 40); _rumo(b)
+		elif d.length() < 3.0: b.para = r.randf_range(14, 40) if b.get("pesca", false) else r.randf_range(6, 20); _rumo(b)
 		else: b.g = lerp_angle(b.g, atan2(-d.y, d.x), 1.0 - exp(-dt * (0.35 if b.gr else 0.8))); var va: float = b.v * maxf(0.15, cos(angle_difference(b.g, atan2(-d.y, d.x)))); b.vv = move_toward(b.vv, va, dt * 0.5)
 		var p: Vector3 = b.p + Vector3(cos(b.g), 0, -sin(b.g)) * b.vv * dt; if _largo(p, b.R * 0.6): b.p = p
 		elif b.para <= 0.0: b.para = 3.0; b.vv = 0.0; _rumo(b)
@@ -219,8 +223,29 @@ func _solta(pr: Dictionary, t: String, gr: bool, foco := Vector3.ZERO) -> void:
 	for v in 30:
 		var a := r.randf() * TAU; var p := o + Vector3(cos(a), 0, sin(a)) * r.randf_range(8.0, 190.0); p.y = 0; if Mapa.quadra(p) < 0 or not _largo(p, R) or not _largo(p, R * 0.5): continue
 		if barcos.any(func(b): return b.p.distance_to(p) < b.R + R): continue
-		var n := MeshInstance3D.new(); n.mesh = _malha(t); n.visibility_range_end = 900.0 if gr else 380.0; add_child(n); var b := {n = n, t = t, gr = gr, p = p, o = p, alvo = p, g = r.randf() * TAU, para = 0.0, R = R, v = 2.6 if gr else (3.2 if t == "lancha" else 1.2), vv = 0.0, u = r.randf() * 20.0}; barcos.append(b); _rumo(b); return
+		var n := MeshInstance3D.new(); n.mesh = _malha(t); n.visibility_range_end = 900.0 if gr else 380.0; add_child(n); var b := {n = n, t = t, gr = gr, p = p, o = p, casa = p, alvo = p, g = r.randf() * TAU, para = 0.0, R = R, v = 2.6 if gr else (3.2 if t == "lancha" else 1.2), vv = 0.0, u = r.randf() * 20.0}; barcos.append(b); _rumo(b); return
+var pesq := [] # cardumes de pesca, vindos das regras: posições
+func _pesqueiro(b: Dictionary) -> bool: # vai ao cardume mais próximo, fica pescando e volta para a margem
+	if b.gr or pesq.is_empty(): return false
+	var o: Vector3 = b.casa; var alvo := Vector3.INF
+	if b.get("pesca", false): b.pesca = false; alvo = o
+	else:
+		var m := 420.0
+		for q in pesq: var d: float = q.distance_to(o) + r.randf() * 60.0; if d < m: m = d; alvo = q + Vector3(r.randf_range(-7, 7), 0, r.randf_range(-7, 7))
+		if alvo == Vector3.INF: return false
+		b.pesca = true
+	if _reta(b, alvo): b.alvo = alvo; return true
+	for v in 26: # contorna a margem por um ponto no meio
+		var q: Vector3 = b.p.lerp(alvo, r.randf_range(0.2, 0.8)) + Vector3(r.randf_range(-90, 90), 0, r.randf_range(-90, 90)); q.y = 0
+		if _reta(b, q) and q.distance_to(alvo) < b.p.distance_to(alvo) + 40.0: b.alvo = q; b.pesca = not b.pesca; return true
+	b.pesca = false; return false
+func _reta(b: Dictionary, q: Vector3) -> bool:
+	if Mapa.quadra(q) < 0: return false
+	var n := int(b.p.distance_to(q) / 7.0)
+	for k in n + 1: if not _largo(b.p.lerp(q, float(k) / maxi(n, 1)), b.R * 0.8): return false
+	return true
 func _rumo(b: Dictionary) -> void:
+	if _pesqueiro(b): return
 	for v in 16:
 		var a := r.randf() * TAU; var q: Vector3 = b.p + Vector3(cos(a), 0, sin(a)) * r.randf_range(20, 130); q.y = 0; var n := int(b.p.distance_to(q) / 8.0); var ok := Mapa.quadra(q) >= 0
 		for k in n + 1:
