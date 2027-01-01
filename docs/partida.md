@@ -1,4 +1,4 @@
-# A partida jogável (versão 0.18)
+# A partida jogável (versão 0.19)
 
 O jogo tem duas partes que conversam por linhas de texto (JSON):
 
@@ -102,3 +102,8 @@ Prédios públicos, palacetes e prédios antigos em `jogo/publicos.gd`; obras, p
 - `jogo/naval.gd` desenha todos os navios das regras: fundeado, mostra o costado e dispara em bordada; `Obras.bocas()` dá as peças dos fortes; `Navios.CANHAO` as dos navios. Depois de 1880 a esquadra usa `encouracado`, com torres que giram.
 - Bala, coluna de água, incêndio e estilhaço ficam em `jogo/luta.gd`. A fumaça tem `render_priority` 2: sem isso a água a cobre.
 - Torre: `MOD` a `MOD5`; `saltoM(b)` pula para a arma mais nova já liberada. Teste: `testes/mar.js`.
+
+## Forte avariado (0.19)
+- `bombardeia()` em `regras/tropa.js`, uma vez por semana: `b.av` vai de 0 a 100 e a guarnição perde gente. `podeF(b)` é a força de tiro que resta (avaria e gente) e entra em `vidaMar()` e `defMar()`. Com 100, `arruina()`.
+- `consertar(b)`: paga até metade do preço do forte, conforme a avaria, e a muralha se refaz aos poucos (`b.cv`); não funciona sob fogo.
+- A ficha leva `av` de 1 a 3 para o desenho (`Obras.avaria()`), e `andam()` traz na posição 13 os fortes sem gente, que não atiram.

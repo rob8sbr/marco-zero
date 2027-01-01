@@ -40,4 +40,4 @@
 - Solo e lençol freático em `regras/terra.js`; aldeias, guerreiros e missões em `regras/missao.js` (teste `testes/terra.js`). Roça de colono nunca depende de terra fértil, por decisão do João; só a fazenda.
 - Aldeia tem de 50 a 300 moradores, 10 a 20% guerreiros: não suavize os ataques sem perguntar ao João.
 - Contra ataque sai toda a tropa pronta, sem limite, por decisão do João. Soldado treinado custa treino, soldo, comida e um braço a menos: não tire nenhum dos quatro. Regras em `regras/tropa.js`, teste `testes/tropa.js`; desenho em `jogo/bandos.gd` e `jogo/luta.gd`, sem sangue.
-- Batalha no mar em `jogo/naval.gd`, só imagem: o resultado vem de `regras/sim.js`. Evolução da torre em `MOD` a `MOD5`, com `saltoM()`. Teste dos dois: `testes/mar.js`.
+- Batalha no mar: desenho em `jogo/naval.gd`, resultado em `vidaMar()` (navio) e `bombardeia()` (forte, em `regras/tropa.js`; avaria em `b.av`). Teste: `testes/forte.js`. Evolução da torre em `MOD` a `MOD5`, com `saltoM()`. Teste dos dois: `testes/mar.js`.

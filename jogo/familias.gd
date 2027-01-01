@@ -59,6 +59,7 @@ static func _publico(b: Dictionary, k: String, par: String, cob: String, s: int,
 	var ano := int(b.y); var mold: String = um.call(["#f5f0e4", "#efe6d2", "#e2d8c8"]); if par not in ["reboco", "reboco_rustico", "parede"]: par = "reboco"
 	var d := {k = k, semente = s, w = W, d = P, ano = ano, nv = int(b.get("m", 0)), pav = 1, hp = 4.0, par = par, cor = Color(um.call(["#f1e8d4", "#efdcae", "#e9d2b4", "#dfe3dc", "#e8c9b0", "#cfdada", "#f4efe2", "#e6d6a8"])), conserva = r.randf_range(0.7, 0.97), cob = "telha", corcob = Color.WHITE, teto = "quatro", inc = r.randf_range(0.46, 0.56), esq = Color(um.call(Casario.ESQUADRIAS)), mold = Color(mold), arco = 0.3 if r.randf() < 0.6 else 0.0, antiga = ano < 1948, moderna = ano >= 1948, escuro = r.randf() < 0.5, base = "", caixa = false, plat = 0.8, folhas = false}
 	if b.has("mod"): d.mod = b.mod
+	if b.has("av"): d.av = int(b.av) # forte avariado por canhões
 	if b.has("cri"): d.cri = b.cri
 	return {classe = Publicos, d = d, w = W, p = P, h = float(Publicos.ALTURA.get(k, 11.0))}
 

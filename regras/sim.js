@@ -2056,7 +2056,7 @@ function invasoes() { // o que foi marcado para acontecer
   const l = S.inv.filter(q => q.t <= S.tick); if (!l.length) return; S.inv = S.inv.filter(q => q.t > S.tick); for (const q of l) { if (S.ocup) continue; if (PARC[q.q]) { const p = parc(q.q); if (!p || !emGuerra(p)) continue; const n = tamForca(1.05); if (temMar() && !(PARC[q.q].terra && rn2() < .6)) { const s = chegaNau('esquadra', n); if (s) { s.q = q.q; continue; } } investe('est', n, { de: q.q }); } else investe(q.q, tamForca(q.m || .7)); }
 }
 function vidaMar() { // fortes atiram nos navios inimigos que se aproximam
-  const cs = [...ativos('fortemar'), ...ativos('barra'), ...ativos('bateria')]; for (const n of S.naus) { n.tiro = 0; if (!n.f || n.ok || n.volta) continue; for (const b of cs) if (dist(b.i, n.i) <= alc(b) + 6) { n.tiro = b.id; n.f = Math.max(2, n.f - (b.k === 'barra' ? (b.m ? 5 : 3) : b.k === 'fortemar' ? 1.6 : .7) * (n.t === 'esquadra' ? 1 : .22) * .25 * passoAg()); } }
+  const cs = [...ativos('fortemar'), ...ativos('barra'), ...ativos('bateria')]; for (const n of S.naus) { n.tiro = 0; if (!n.f || n.ok || n.volta) continue; for (const b of cs) if (dist(b.i, n.i) <= alc(b) + 6) { n.tiro = b.id; n.f = Math.max(2, n.f - (b.k === 'barra' ? (b.m ? 5 : 3) : b.k === 'fortemar' ? 1.6 : .7) * (n.t === 'esquadra' ? 1 : .22) * .25 * passoAg() * podeF(b)); } } // b.hs: forte avariado ou sem gente atira menos
 }
 // ---------- O dia a dia: situações que nascem do estado da cidade. A última opção é o que ocorre se ninguém decidir, e nunca custa ----------
 function levanta(t, f = 72) { let g = opo(t); if (!g) { g = { t, f: 0, m: 0, a: 0, at: -9, es: 0, i: S.center, lid: LID[0][r2i(12)] + ' ' + LID[1][r2i(10)] }; S.opo.push(g); } g.f = Math.max(g.f, f); g.m = Math.min(.6, g.m + .15); g.es = g.f >= REV ? 3 : 2; g.i = S.center; }
@@ -2254,7 +2254,7 @@ function aporta(n) {
   v = Math.round(v); S.money += v; S.frotaR = (S.frotaR || 0) + v; const y = year(), g = Math.max(.1, folego()) * (y < 1532 ? 1 : y < 1640 ? 2 : 2.6) * (fx('sesmaria') ? 1.8 : 1); S.acc += g; S.est.fer = Math.min(armazem('fer'), (S.est.fer || 0) + 6); S.est.tec = Math.min(armazem('tec'), (S.est.tec || 0) + 3);
   log(`A frota do reino traz gente, ferro e panos.${l.length ? ` Leva ${l.join(' e ')} e deixa ${v} contos.` : ' Volta com o porão vazio: falta pau-brasil ou açúcar para vender.'}`, l.length ? 'bom' : '', n.i);
 }
-const defMar = () => (.5 + S.pop / 160 + 2.4 * ativos('casaforte').length + 4 * ativos('bateria').length + 6 * ativos('fortaleza').length + 7 * ativos('fortemar').length + 13 * ativos('barra').length + 2 * ativos('forte').length + 1.2 * ativos('torre').length + 1.6 * ativos('guarda').length + (dentro(S.center) ? 1.2 : 0) + (S.ald.some(a => a.ali) ? 2 : 0)) * (fx('vigia') ? 1.5 : 1);
+const defMar = () => (.5 + S.pop / 160 + 2.4 * ativos('casaforte').length + 4 * somaF('bateria') + 6 * ativos('fortaleza').length + 7 * somaF('fortemar') + 13 * somaF('barra') + 2 * ativos('forte').length + 1.2 * ativos('torre').length + 1.6 * ativos('guarda').length + (dentro(S.center) ? 1.2 : 0) + (S.ald.some(a => a.ali) ? 2 : 0)) * (fx('vigia') ? 1.5 : 1);
 const chanceNau = n => Math.max(.05, Math.min(.95, defMar() / (defMar() + n.f))), resgate = n => Math.round(Math.max(12 * price(), S.money * .1 + n.f * 5 * price()) / 5) * 5;
 function decideNau(id, k) {
   const n = S.naus.find(q => q.id === id); if (!n || n.ok) return ''; const quem = n.t === 'esquadra' ? 'Os invasores' : 'Os corsários';

@@ -140,6 +140,17 @@ static func _torre(x: Dictionary) -> void:
 		m.barra("metal", c + Vector3(0.8, h + 3.4, 0), c + Vector3(0.8, h + 9.0, 0), 0.14, Color("#c8ccd0")); m.barra("metal", c + Vector3(-1.2, h + 3.4, 0.6), c + Vector3(-1.2, h + 6.4, 0.6), 0.08, Color("#c8ccd0")); m.torno("metal", c + Vector3(-0.6, h + 3.5, -1.0), [Vector2(0.1, 0), Vector2(0.1, 0.9), Vector2(1.1, 1.5), Vector2(1.0, 1.5), Vector2(0, 1.0)], 14, Color("#e8eaec")); m.caixa("luz", c + Vector3(0.8, h + 9.0, 0), Vector3(0.24, 0.24, 0.24), Color("#ff6a4a"))
 		if not x.cx: for k in 4: var a := PI / 4 + k * PI / 2; var q := c + Vector3(cos(a) * 3.9, h + 2.7, sin(a) * 3.9); m.barra("metal", q, q + Vector3(cos(a) * 0.5, -0.1, sin(a) * 0.5), 0.07, Color("#c8ccd0")); m.caixa("metal", q + Vector3(cos(a) * 0.7, -0.3, sin(a) * 0.7), Vector3(0.34, 0.28, 0.5), Color("#f0f2f2"))
 		m.caixa("metal", c + Vector3(0, 0, 1.32), Vector3(1.1, 2.2, 0.08), Color("#3c4a58"))
+static func avaria(x: Dictionary, k: String, n: int) -> void: # brechas enegrecidas no muro do mar e entulho ao pé delas; n de 1 a 3
+	var m: Malha = x.m; var t0 := m.T; var r := RandomNumberGenerator.new(); r.seed = int(x.d.semente) + 77; var bs := bocas(k, x.W, x.P, 0); var par := "concreto" if x.nv else "pedra"
+	for i in mini(n * 2, bs.size()):
+		var q: Array = bs[(i * 3 + 1) % bs.size()]; var d: Vector3 = q[1]; var p := Vector3(q[0].x, 0, q[0].z) - d * 0.75; var h: float = q[0].y
+		m.T = t0 * Transform3D(Basis(Vector3.UP, atan2(d.x, d.z)), p) # +z sai do muro
+		for j in 5: # buraco irregular: placas escuras sobrepostas
+			var w := r.randf_range(0.9, 2.3); var a := r.randf_range(0.8, 1.9); m.caixa("cal", Vector3(r.randf_range(-1.1, 1.1), maxf(0.2, h * r.randf_range(0.35, 0.72)), 0.34 + j * 0.02), Vector3(w, a, 0.3), Color(0.045, 0.04, 0.035).lightened(r.randf() * 0.05))
+		if x.lg: continue
+		for j in 9 + n * 4: # entulho
+			var z := r.randf_range(0.5, 3.4); var e := r.randf_range(0.35, 1.05); m.T = t0 * Transform3D(Basis(Vector3.UP, atan2(d.x, d.z)), p) * Transform3D(Basis.from_euler(Vector3(r.randf() * 0.7, r.randf() * TAU, r.randf() * 0.7)), Vector3(r.randf_range(-2.3, 2.3), maxf(0.0, 1.5 - z * 0.45) * r.randf(), z)); m.caixa(par, Vector3(0, -0.15, 0), Vector3(e, e * 0.7, e * 0.85), Color.WHITE * r.randf_range(0.6, 0.9))
+	m.T = t0
 static func sentinelas(x: Dictionary, o: Vector3, R: float, n: int) -> void: # gente de guarda no alto, com a arma da época
 	if x.cx or x.lg: return
 	var m: Malha = x.m; var t0 := m.T; var tr: Dictionary = [{}, {pele = "#a5683f", camisa = "#8a5a3c", calca = "#5b4632", arma = "arco", chapeu = "couro"}, {pele = "#8f5f42", camisa = "#25477e", calca = "#e9e1cd", cinto = "#efe8d8", arma = "fuzil", chapeu = "tricornio"}, {pele = "#c08a66", camisa = "#1f3560", calca = "#dcd6c6", arma = "arma", chapeu = "quepe"}, {pele = "#8f5f42", camisa = "#56603c", calca = "#4c5536", cinto = "#33301f", arma = "", chapeu = "capacete"}][clampi(x.nv, 1, 4)]

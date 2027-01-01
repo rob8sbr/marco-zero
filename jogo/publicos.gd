@@ -14,6 +14,7 @@ static func constroi(m: Malha, d: Dictionary) -> void:
 	if d.get("moderna", false) and k in ["prefeitura", "museu", "biblioteca", "escola", "liceu", "hospital", "correio", "teatro", "bombeiros", "delegacia", "clinica", "maternidade", "universidade", "pesquisa", "forum", "asilo", "secretaria", "faculdade"]: moderno(x, k)
 	elif k in NOMES: a.call(x)
 	else: Obras.constroi(x, k)
+	if d.get("av", 0) and not x.cx: Obras.avaria(x, k, int(d.av))
 	m.T = t0
 const NOMES := ["camara", "cartorio", "tesouro", "correio", "alfandega", "donatario", "fundicao", "secretaria", "escola", "liceu", "botica", "hospital", "asilo", "forum", "palacio", "prefeitura", "minind", "mincom", "museu", "biblioteca", "teatro", "faculdade", "universidade", "clinica", "maternidade", "pesquisa", "cinema", "telefone", "delegacia", "prisao", "bombeiros", "quartel", "posto", "centro", "regional", "polotec", "shopping", "edificio", "conjunto", "defesac", "convento", "colegio", "palacete", "antigao"]
 

@@ -30,7 +30,7 @@ func atualiza(l: Array) -> void:
 			var no := Node3D.new(); add_child(no); var x := Label3D.new(); x.billboard = BaseMaterial3D.BILLBOARD_ENABLED; x.fixed_size = true; x.pixel_size = 0.0007; x.font_size = 26; x.outline_size = 10; x.no_depth_test = true; no.add_child(x); if guerra: x.modulate = Color("#ffc9b4")
 			var ns := []; for i in q: var mi := MeshInstance3D.new(); mi.mesh = _malha(t, br, guerra); mi.top_level = true; no.add_child(mi); var tr := _torres(mi) if t == "encouracado" else []; ns.append({tr = tr, n = mi, p = Vector2.INF, g = 0.0, rola = 0.0, u = randf() * 20.0, rec = 2.0 + i * 1.7, fogo = 0.0, fila = [], some = -1.0, fu = 0.0})
 			G[k] = {n = no, x = x, p = p, a = p, v = 0.0, ms = ag, rumo = Vector2.RIGHT, t = t, ns = ns, alvos = [], dano = 0.0, q = q}
-		var g: Dictionary = G[k]; g.x.text = str(a[6]) if a.size() > 6 else "Navio"; g.alvos = (a[10] as Array).map(func(z): return int(z)) if a.size() > 10 and a[10] is Array else []; g.dano = dano
+		var g: Dictionary = G[k]; g.x.text = str(a[6]) if a.size() > 6 else "Navio"; g.alvos = (a[10] as Array).map(func(z): return int(z)) if a.size() > 10 and a[10] is Array else []; g.dano = dano; g.mudos = (a[13] as Array).map(func(z): return int(z)) if a.size() > 13 and a[13] is Array else []
 		if g.a != p: g.rumo = (p - g.a).normalized(); g.v = maxf(1.0, g.p.distance_to(p) / clampf((ag - g.ms) / 1000.0, 0.25, 6.0)); g.a = p; g.ms = ag
 		var vivos := ceili(q * (1.0 - dano) - 0.001) if str(a[2]) == "esquadra" else q # quem perdeu muita gente perdeu navios
 		for i in g.ns.size(): if i >= maxi(1, vivos) and g.ns[i].some < 0.0: g.ns[i].some = 0.0
@@ -72,7 +72,11 @@ func _process(dt: float) -> void:
 			if s.fogo > 0.0 or g.dano > 0.3:
 				s.fu -= dt; if s.fu <= 0.0: s.fu = 0.16; luta.incendio(s.n.global_transform * Vector3(randf_range(-7, 6), 4.0, randf_range(-1.8, 1.8)), s.fogo > 0.0 or g.dano > 0.55)
 		var s0: Dictionary = g.ns[0]; if s0.p != Vector2.INF: g.x.global_position = Vector3(s0.p.x, 20.0, s0.p.y)
-	for i in mira: _responde(i, mira[i], dt)
+	var mudos := []
+	for k in G: mudos.append_array(G[k].get("mudos", []))
+	for i in mira:
+		_arde(i, dt)
+		if i not in mudos: _responde(i, mira[i], dt)
 func _atira(t: String, s: Dictionary, fp: Vector3, da: float, dt: float) -> void: # da: ângulo do forte em relação à proa
 	for f in s.fila.duplicate():
 		f[0] -= dt; if f[0] > 0.0: continue
@@ -86,6 +90,9 @@ func _atira(t: String, s: Dictionary, fp: Vector3, da: float, dt: float) -> void
 		s.rec = randf_range(6.0, 8.5) if ano < 1880 else randf_range(3.0, 5.0); var c: Array = Navios.CANHAO.get(t, Navios.CANHAO.escuna); s.rola = -lado * 0.07
 		for i in c[2]: s.fila.append([i * 0.13 + randf() * 0.08, Vector3(lerpf(c[0], c[1], i / float(c[2] - 1)), c[3], lado * (c[4] + 0.9))])
 	else: s.rec = randf_range(3.5, 5.0); s.fila.append([0.0, Vector3(signf(cos(da)) * 12.0, 3.0, 0)]) # só a peça da proa ou da popa
+func _arde(i: int, dt: float) -> void: # forte avariado solta fumaça durante o combate
+	var b := _forte(i); var n := int(b.get("av", 0)); if n == 0 or randf() > dt * 1.8 * n: return
+	var g: Dictionary = cid.lugar(b); luta.incendio(g.t * Vector3(randf_range(-0.25, 0.25) * g.tam.x, 4.5, -g.tam.y * randf_range(0.45, 0.75)), n > 1)
 func _responde(i: int, l: Array, dt: float) -> void:
 	F[i] = F.get(i, randf_range(0.3, 1.5)) - dt; if F[i] > 0.0: return
 	var b := _forte(i); if b.is_empty(): return
