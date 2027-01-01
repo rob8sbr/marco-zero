@@ -187,7 +187,7 @@ def badalada(f=1.0): # sino de igreja
 def igreja_sino(): return _soma([(badalada(1.0), 0), (badalada(0.84), 1.05), (badalada(1.0), 2.1), (badalada(0.84), 3.15), (badalada(1.0), 4.2)], 9.0)
 def trovao(): n = int(6 * SR); t = t_(6); return rampa(np.tanh(2.2 * filtro(ruido(n), 'low', 170) * (np.exp(-t * 0.8) * np.minimum(1, t / 0.05)) * lento(n, 5, 0.25, 1) * 3) * 0.6 + filtro(ruido(n), 'bandpass', (300, 2200), 1) * np.exp(-t * 5) * 0.25, 0.01, 1.5)
 def sirene_antiga(): t = t_(4.5); return rampa(filtro(np.tanh(2 * np.sin(curva([(0, 260), (0.35, 620), (0.6, 640), (1, 280)], 4.5))), 'low', 2200) * 0.3, 0.2, 0.8)
-def canhao(): t = t_(2.8); return rampa(np.tanh(3 * _b(110, 38, 3.2, 2.8, 14)) * 0.7 + filtro(ruido(len(t)), 'low', 900) * np.exp(-t * 6) * 0.7, 0.002, 0.8)
+def canhao(): t = t_(2.8); return rampa(np.tanh(3 * _b(U(95, 125), U(34, 42), 3.2, 2.8, 14)) * 0.7 + filtro(ruido(len(t)), 'low', 900) * np.exp(-t * 6) * 0.7, 0.002, 0.8)
 def tiro(): # estalo seco, corpo grave curto e a cauda que volta do campo
     t = t_(1.5); n = len(t); return rampa(np.tanh(2.5 * filtro(ruido(n), 'bandpass', (500, 7000)) * np.exp(-t * U(45, 70))) * 0.6 + _b(190, 60, 15, 1.5, 30) * 0.5 + filtro(ruido(n), 'low', U(700, 1200)) * np.exp(-t * U(5, 8)) * 0.28, 0.0008, 0.5)
 def grito(): # brado de várias vozes, sem palavras
@@ -197,6 +197,11 @@ def grito(): # brado de várias vozes, sem palavras
 def ferro(): t = t_(0.7); f = U(1700, 2600); return rampa(sum(np.sin(2 * np.pi * f * r * t + U(0, 6)) * np.exp(-t * d) for r, d in ((1, 11), (1.52, 15), (2.31, 20), (3.17, 30))) * 0.14 + filtro(ruido(len(t)), 'high', 2500) * np.exp(-t * 90) * 0.4, 0.0008, 0.1)
 def golpe(): return _soma([(_b2(U(300, 380), 38, 0.2) * 0.6 + martelo(0.5)[:1] * 0, 0), (martelo(0.45), 0.004)], 0.35)
 def flecha(): t = t_(0.5); n = len(t); return rampa(_b2(U(150, 190), 22, 0.5) * 0.4 + filtro(ruido(n), 'bandpass', (1800, 5200)) * np.sin(np.pi * np.minimum(t / 0.42, 1)) ** 2 * 0.2, 0.002, 0.1)
+def agua_bala(): t = t_(1.3); n = len(t); return rampa(filtro(ruido(n), 'bandpass', (350, 3800), 1) * np.minimum(t / 0.05, 1) * np.exp(-t * U(3.5, 4.8)) * 0.6 + _b(150, 60, 9, 1.3, 20) * 0.35, 0.004, 0.4)
+def estilhaco(): # madeira e pedra que se partem
+    o = np.zeros(int(1.2 * SR)); t = t_(1.2); o += np.tanh(2 * filtro(ruido(len(o)), 'low', 700) * np.exp(-t * 7)) * 0.5
+    for k in range(18): x = martelo(U(0.1, 0.45)); i = int(U(0.0, 0.9) ** 1.6 * SR); o[i:i + len(x)] += x[:len(o) - i]
+    return rampa(o, 0.001, 0.3)
 # menus: madeira, metal e papel
 def clique(): t = t_(0.06); return (np.sin(2 * np.pi * 950 * t) * np.exp(-t * 120) * 0.5 + np.sin(2 * np.pi * 2300 * t) * np.exp(-t * 190) * 0.2) * 0.7
 def abre(): t = t_(0.2); return rampa(filtro(ruido(len(t)), 'bandpass', (1200, 5200)) * np.sin(np.pi * t / 0.2) ** 1.5 * 0.14, 0.01, 0.05) + _soma([(clique() * 0.5, 0.02)], 0.2)
@@ -222,9 +227,9 @@ def epoca(): # o motivo do jogo em fanfarra: quinta, tônica, segunda, terça
     for t, v in ((0.1, 0.5), (0.6, 0.6), (2.1, 1.0)): f.poe(perc('timpano', 0.5, v), t, 0.6, 0, 0.4)
     f.poe(badalada(1.12), 2.1, 0.35, 0, 0.4); return f.fecha(sala(2.4))
 def mono(f): return lambda: np.atleast_2d(f())
-VARIAS = {'tiro': (tiro, 4), 'grito': (grito, 4), 'ferro': (ferro, 3), 'golpe': (golpe, 2), 'flecha': (flecha, 2), 'sabia': (sabia, 3), 'bemtevi': (bemtevi, 2), 'arara': (arara, 2), 'galo': (galo, 2), 'galinha': (galinha, 3), 'cao': (cao, 4), 'boi': (boi, 3), 'cabra': (cabra, 2), 'gaivota': (gaivota, 3), 'carroca': (carroca, 2), 'trote': (trote, 2), 'fala': (lambda: fala(I(0, 2)), 6), 'fordinho': (fordinho, 2), 'carro': (carro, 3), 'martelo': (lambda: junta([(martelo(U(0.5, 0.8)), 0.33) for _ in range(I(3, 6))]), 3)}
+VARIAS = {'tiro': (tiro, 4), 'grito': (grito, 4), 'ferro': (ferro, 3), 'golpe': (golpe, 2), 'flecha': (flecha, 2), 'canhao': (canhao, 3), 'agua_bala': (agua_bala, 2), 'estilhaco': (estilhaco, 2), 'sabia': (sabia, 3), 'bemtevi': (bemtevi, 2), 'arara': (arara, 2), 'galo': (galo, 2), 'galinha': (galinha, 3), 'cao': (cao, 4), 'boi': (boi, 3), 'cabra': (cabra, 2), 'gaivota': (gaivota, 3), 'carroca': (carroca, 2), 'trote': (trote, 2), 'fala': (lambda: fala(I(0, 2)), 6), 'fordinho': (fordinho, 2), 'carro': (carro, 3), 'martelo': (lambda: junta([(martelo(U(0.5, 0.8)), 0.33) for _ in range(I(3, 6))]), 3)}
 LACOS = {'mata_dia': mata_dia, 'mata_noite': mata_noite, 'mar': lambda: laco(onda_mar, 30, 3), 'rio': rio, 'vento': lambda: laco(vento, 24, 3), 'chuva': chuva, 'gente': gente, 'transito': transito, 'cidade_longe': cidade_longe, 'fabrica_vapor': fabrica_vapor, 'fabrica_motor': fabrica_motor, 'obra': obra, 'trem_vapor': trem_vapor, 'trem_diesel': trem_diesel}
-UM = {'cavalo': cavalo, 'apito': apito_vapor, 'trem_buzina': lambda: buzina_de((277, 349, 415), 1.6, 0.42), 'buzina_velha': lambda: rampa(filtro(np.tanh(3 * np.sin(curva([(0, 260), (0.3, 480), (0.7, 470), (1, 250)], 0.7))), 'bandpass', (350, 2600)) * 0.35, 0.03, 0.1), 'buzina': lambda: junta([(buzina_de((415, 494), 0.12, 0.36, 2600), 0.02), (buzina_de((415, 494), 0.3, 0.36, 2600), 0)]), 'onibus': onibus, 'bonde': bonde, 'sino': igreja_sino, 'navio': lambda: buzina_de((87, 131), 2.6, 0.55, 700), 'trovao': trovao, 'sirene': sirene_antiga, 'canhao': canhao}
+UM = {'cavalo': cavalo, 'apito': apito_vapor, 'trem_buzina': lambda: buzina_de((277, 349, 415), 1.6, 0.42), 'buzina_velha': lambda: rampa(filtro(np.tanh(3 * np.sin(curva([(0, 260), (0.3, 480), (0.7, 470), (1, 250)], 0.7))), 'bandpass', (350, 2600)) * 0.35, 0.03, 0.1), 'buzina': lambda: junta([(buzina_de((415, 494), 0.12, 0.36, 2600), 0.02), (buzina_de((415, 494), 0.3, 0.36, 2600), 0)]), 'onibus': onibus, 'bonde': bonde, 'sino': igreja_sino, 'navio': lambda: buzina_de((87, 131), 2.6, 0.55, 700), 'trovao': trovao, 'sirene': sirene_antiga}
 MENU = {'clique': clique, 'abre': abre, 'constroi': constroi, 'rua': rua, 'destroi': destroi, 'planta': planta, 'erro': erro, 'aviso': aviso, 'bom': bom, 'ruim': ruim, 'janela': janela, 'grave': grave_, 'moeda': moeda, 'epoca': epoca}
 ALVO = {'clique': 0.35, 'abre': 0.3, 'aviso': 0.45, 'moeda': 0.4}
 def _um(a):

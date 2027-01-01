@@ -12,8 +12,8 @@ func _ready() -> void: add_child(selos)
 func limpa() -> void:
 	espera()
 	for c in get_children(): if c != selos: c.queue_free()
-	bandos.limpa(); santo = {}; monturo = {}; santo_n = []
-	pred = {}; blocos = {}; via_nos = {}; via_m = {}; mata_m = {}; gente = {}; capim = {}; ocupa = {}; mata_suja = {}; via_suja = {}; verdes = {}; ald_n = []; com_n = []; praca_n = null; praca_nv = 0; roca_m = {}; roca_s = {}; clareira = {}; mata = PackedByteArray(); sab = PackedByteArray(); mostra_selos(); lampadas = []
+	bandos.limpa(); naval.limpa(); santo = {}; monturo = {}; santo_n = []
+	pred = {}; blocos = {}; via_nos = {}; via_m = {}; mata_m = {}; capim = {}; ocupa = {}; mata_suja = {}; via_suja = {}; verdes = {}; ald_n = []; com_n = []; praca_n = null; praca_nv = 0; roca_m = {}; roca_s = {}; clareira = {}; mata = PackedByteArray(); sab = PackedByteArray(); mostra_selos(); lampadas = []
 	if arv.is_empty(): prepara()
 func espera() -> void:
 	for t in tarefas: WorkerThreadPool.wait_for_task_completion(t.id)
@@ -171,6 +171,10 @@ func lugar(b: Dictionary) -> Dictionary: # {t, tam}: posição da frente, giro e
 		else: # de frente para a rua mais próxima
 			var f := _perto(c, maxf(w, h) / 2 + 26.0); var d: Vector2 = f.n if f.has("n") else Vector2(0, 1); if absf(d.x) > absf(d.y): ang = PI / 2 * signf(d.x); var q := w; w = h; h = q
 			else: ang = 0.0 if d.y >= 0 else PI
+		if b.k in ["fortemar", "barra", "bateria"] and not b.has("g") and not b.has("ga"): # sem giro escolhido, os canhões olham para a água
+			var mr := Vector2.ZERO; var q0 := Mapa.quadra(Vector3(c.x, 0, c.y)); for y in range(-7, 8): for xx in range(-7, 8): var X := Mapa.X(q0) + xx; var Y := Mapa.Y(q0) + y; if X >= 0 and Y >= 0 and X < Mapa.W and Y < Mapa.H and Mapa.ter[Y * Mapa.W + X] == 0: mr += Vector2(xx, y).normalized()
+			if mr.length() > 1.0: var na := PI / 2 * roundf(atan2(-mr.x, -mr.y) / (PI / 2)); if absf(sin(na - ang)) > 0.71: var q := w; w = h; h = q
+			if mr.length() > 1.0: ang = PI / 2 * roundf(atan2(-mr.x, -mr.y) / (PI / 2))
 		if b.has("ga"): # giro escolhido pelo jogador
 			if absf(sin(float(b.ga) - ang)) > 0.71: var q := w; w = h; h = q
 			ang = float(b.ga)
@@ -665,22 +669,12 @@ func mostra_selos() -> void:
 	for s in selos.get_children(): s.queue_free()
 	for id in pred: var b: Dictionary = pred[id]; if b.has("hs"): var s := Sprite3D.new(); s.texture = load("res://texturas/selo.png"); s.billboard = BaseMaterial3D.BILLBOARD_ENABLED; s.fixed_size = true; s.pixel_size = 0.00016; s.shaded = false; s.position = lugar(b).t.origin + Vector3(0, receita(b).h + 2.5, 0); selos.add_child(s)
 
-var bandos := Bandos.new() # quem anda em terra; aqui ficam só os navios
+var bandos := Bandos.new() # quem anda em terra
+var naval := Naval.new() # navios das regras e batalha no mar
 func _anda(l: Array) -> void:
 	if bandos.get_parent() == null: bandos.cid = self; add_child(bandos)
-	bandos.ano = ano; bandos.atualiza(l); var vi := {}
-	for a in l:
-		if a[1] != "nau": continue
-		vi[a[0]] = true; var x := float(a[4]) * L; var z := float(a[5]) * L; var p := Vector3(x, maxf(Mapa.altura(x, z), 0.0), z)
-		if not gente.has(a[0]): var n := Node3D.new(); var mi := MeshInstance3D.new(); mi.mesh = _navio(str(a[7]) if a.size() > 7 else ""); n.add_child(mi); var t := Label3D.new(); t.text = "Navio"; t.billboard = BaseMaterial3D.BILLBOARD_ENABLED; t.fixed_size = true; t.pixel_size = 0.0007; t.font_size = 26; t.outline_size = 10; t.position.y = 14.0; t.no_depth_test = true; n.add_child(t); n.position = p; add_child(n); gente[a[0]] = {n = n, p = p}
-		if a.size() > 6 and a[6] != "": for q in gente[a[0]].n.get_children(): if q is Label3D: q.text = a[6]
-		var g: Dictionary = gente[a[0]]; if g.p != p: g.n.rotation.y = atan2(-(p - g.p).z, (p - g.p).x); g.p = p
-	for k in gente.keys(): if not vi.has(k): gente[k].n.queue_free(); gente.erase(k)
-func move(dt: float) -> void: for k in gente: gente[k].n.position = gente[k].n.position.lerp(gente[k].p, 1.0 - exp(-dt * 1.6))
-func _navio(br: String) -> ArrayMesh:
-	var k := "%s|%s" % [br, "vapor" if ano > 1880 else "escuna" if ano > 1800 else "nau"]
-	if not figuras.has(k): figuras[k] = Navios.faz(("vapor" if ano > 1880 else "escuna" if ano > 1800 else "nau") if br not in ["corsario", "reino", ""] else ("caravela" if br == "corsario" else "nau"), br).pronta(Materiais.de)
-	return figuras[k]
+	if naval.get_parent() == null: naval.cid = self; naval.luta = bandos.luta; add_child(naval)
+	bandos.ano = ano; bandos.atualiza(l); naval.ano = ano; naval.atualiza(l)
 
 # ---------------------------------------------------------------- cemitério e depósito de lixo (desenho em campo_santo.gd)
 var santo := {}; var monturo := {}; var santo_n := []; var santo_a := 0

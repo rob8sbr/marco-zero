@@ -1,4 +1,4 @@
-# A partida jogável (versão 0.17)
+# A partida jogável (versão 0.18)
 
 O jogo tem duas partes que conversam por linhas de texto (JSON):
 
@@ -96,3 +96,9 @@ Prédios públicos, palacetes e prédios antigos em `jogo/publicos.gd`; obras, p
 - `andam()` manda na posição 9 o adversário (`tropa23`, `fera7`, ou `@quadra` no cerco) e na 10 o forte que atira no grupo.
 - `jogo/bandos.gd` forma as linhas (`_linhas()`), procura chão livre (`_campo()`) e derruba as baixas (`_perde()`); `jogo/luta.gd` faz fumaça, clarão, flechas, poeira e caídos. No desenho, alfa 0,56 é arma e 0,44 é o braço.
 - Ruídos novos: `tiro`, `grito`, `ferro`, `golpe`, `flecha`.
+
+## Mar e torre (0.18)
+- `fortesEm(n)` em `regras/tropa.js` diz que fortes trocam tiros com o navio (mesmo alcance de `vidaMar()`); `n.bt` são as semanas de fogo depois que a cidade resiste. Em `andam()`, o navio traz na posição 10 os fortes, na 11 quantos navios desenhar e na 12 o dano de 0 a 1.
+- `jogo/naval.gd` desenha todos os navios das regras: fundeado, mostra o costado e dispara em bordada; `Obras.bocas()` dá as peças dos fortes; `Navios.CANHAO` as dos navios. Depois de 1880 a esquadra usa `encouracado`, com torres que giram.
+- Bala, coluna de água, incêndio e estilhaço ficam em `jogo/luta.gd`. A fumaça tem `render_priority` 2: sem isso a água a cobre.
+- Torre: `MOD` a `MOD5`; `saltoM(b)` pula para a arma mais nova já liberada. Teste: `testes/mar.js`.

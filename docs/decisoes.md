@@ -111,6 +111,10 @@ João gostou dos gráficos e apontou problemas de interface e de terreno. Feito:
 - Cada posto treina soldados além da guarnição fixa. Eles custam contos no treino, soldo e comida a cada trimestre, e deixam de trabalhar.
 - As batalhas são animadas: linhas de tiro com fumaça, flechas, investida corpo a corpo, baixas no chão. Sem sangue.
 
+### Batalha no mar e torre (João, 01/01/2027)
+- Navios inimigos e fortes da costa trocam tiros de canhão à vista do jogador. Por ora é só imagem: o resultado segue as regras de antes, e os navios não danificam o forte.
+- A torre de vigia evolui com o tempo: arqueiros, mosqueteiros, atiradores, metralhadoras, posto de vigilância. Ela não perde mais a função com a idade.
+
 ### Depois
 Viadutos; faixa de grama entre calçada e rua nas arborizadas.
 

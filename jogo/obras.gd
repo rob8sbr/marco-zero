@@ -111,20 +111,50 @@ static func _torre(x: Dictionary) -> void:
 		for k in 3: for g in 4: var B := Basis(Vector3.UP, g * PI / 2); var e := 1.9 - k * 0.22; m.barra("tabua", c + B * Vector3(-e, k * 2.6 + 0.2, e), c + B * Vector3(e - 0.2, (k + 1) * 2.6, e - 0.2), 0.14, T); m.barra("tabua", c + B * Vector3(-e, (k + 1) * 2.6, e - 0.2), c + B * Vector3(e, (k + 1) * 2.6, e - 0.2), 0.16, T)
 		m.caixa("tabua", c + Vector3(0, h, 0), Vector3(3.6, 0.2, 3.6), T); for g in 4: var B := Basis(Vector3.UP, g * PI / 2); m.barra("tabua", c + B * Vector3(-1.7, h + 1.0, 1.7), c + B * Vector3(1.7, h + 1.0, 1.7), 0.12, T); m.barra("tabua", c + B * Vector3(1.6, h, 1.6), c + B * Vector3(1.6, h + 2.3, 1.6), 0.18, T)
 		tel(x, c + Vector3(0, h + 2.3, 1.9), 3.8, 3.8, "quatro", {cob = "palha", inc = 0.9}); Publicos.sino(x, c + Vector3(0, h + 1.5, 0), 0.25); for k in 12: m.barra("tabua", c + Vector3(-0.3, k * 0.66, 2.05 - k * 0.055), c + Vector3(0.3, k * 0.66, 2.05 - k * 0.055), 0.08, T)
-	else: # torre de pedra; a de mosqueteiros é mais alta e tem um canhão
-		var h := 9.0 if x.nv == 1 else 12.5
-		m.torno("pedra", c, [Vector2(3.4, -0.6), Vector2(2.7, h), Vector2(3.3, h + 0.5), Vector2(3.3, h + 1.5), Vector2(2.8, h + 1.5), Vector2(2.8, h + 0.6), Vector2(0, h + 0.6)], 10 if x.lg else 22, Color.WHITE)
+	elif x.nv <= 3: # torre de pedra: arqueiros sob o telhado, mosqueteiros com um canhão, atiradores atrás de seteiras de tijolo
+		var h: float = [0.0, 9.0, 12.5, 13.5][x.nv]; var par := "pedra" if x.nv < 3 else "tijolo_velho"
+		m.torno(par, c, [Vector2(3.4, -0.6), Vector2(2.7, h), Vector2(3.3, h + 0.5), Vector2(3.3, h + 1.5), Vector2(2.8, h + 1.5), Vector2(2.8, h + 0.6), Vector2(0, h + 0.6)], 10 if x.lg else 22, Color.WHITE)
 		m.caixa("cantaria", c + Vector3(0, 0, 3.05), Vector3(1.7, 2.7, 0.7), PEDRA)
 		m.caixa("pintada", c + Vector3(0, 0, 3.38), Vector3(1.1, 2.2, 0.1), Color("#4a2e1c"))
+		if x.nv == 3: for q in [0.34, 0.67, 1.0]: m.torno("cantaria", c + Vector3(0, h * q - 0.2, 0), [Vector2(3.4 - 0.7 * q + 0.12, 0), Vector2(3.4 - 0.7 * q + 0.12, 0.35), Vector2(0, 0.35)], 10 if x.lg else 22, PEDRA)
 		if not x.cx:
 			for k in 8:
 				var a := TAU * k / 8
-				m.caixa("cal", c + Vector3(cos(a) * 2.8, h * 0.6, sin(a) * 2.8), Vector3(0.36, 1.1, 0.36), Color(0.05, 0.05, 0.05))
+				for f in ([0.6] if x.nv < 3 else [0.45, 0.8]): m.caixa("cal", c + Vector3(cos(a) * (3.3 - 0.7 * f), h * f, sin(a) * (3.3 - 0.7 * f)), Vector3(0.36, 1.1, 0.36), Color(0.05, 0.05, 0.05))
 			for k in 10:
 				var a := TAU * k / 10
-				m.caixa("pedra", c + Vector3(cos(a) * 3.05, h + 1.5, sin(a) * 3.05), Vector3(0.8, 0.8, 0.8))
+				m.caixa(par, c + Vector3(cos(a) * 3.05, h + 1.5, sin(a) * 3.05), Vector3(0.8, 0.8, 0.8))
 		if x.nv == 2: canhao(x, c + Vector3(0.4, h + 0.6, 0), 0.6); Publicos.bandeira(x, c + Vector3(-1.4, h + 0.6, 0), 5.0, Color("#a63a2a"))
-		else: tel(x, c + Vector3(0, h + 3.2, 2.6), 5.2, 5.2, "quatro", {inc = 0.8}); for a in [-1, 1]: for b in [-1, 1]: m.caixa("tabua", c + Vector3(a * 2.0, h + 0.6, b * 2.0), Vector3(0.22, 2.6, 0.22), T)
+		else: tel(x, c + Vector3(0, h + 3.2, 2.6), 5.2, 5.2, "quatro", {inc = 0.8}); for a in [-1, 1]: for b in [-1, 1]: m.caixa("tabua", c + Vector3(a * 1.9, h + 0.6, b * 1.9), Vector3(0.2, 2.6, 0.2), T)
+		sentinelas(x, c + Vector3(0, h + 0.6, 0), 2.25, [0, 5, 3, 4][x.nv])
+	elif x.nv == 4: # concreto, sacos de areia, metralhadoras e holofote
+		var h := 11.0; m.caixa("concreto", c + Vector3(0, -0.6, 0), Vector3(5.0, h + 0.6, 5.0), CON); m.caixa("concreto", c + Vector3(0, h, 0), Vector3(6.6, 0.5, 6.6), CON); m.caixa("metal", c + Vector3(0, 0, 2.52), Vector3(1.2, 2.3, 0.1), Color("#4a5148"))
+		for g in 4:
+			var B := Basis(Vector3.UP, g * PI / 2); for f in [0.35, 0.72]: m.T = Transform3D(B, c); m.caixa("cal", Vector3(0, h * f, 2.51), Vector3(2.2, 0.35, 0.06), Color(0.05, 0.05, 0.05)); m.T = Transform3D.IDENTITY
+			if not x.cx: for v in 3: for k in 7: m.T = Transform3D(B, c); m.caixa("lona" if Materiais.M.has("lona") else "terra", Vector3(-2.75 + k * 0.92 + (0.3 if v % 2 else 0.0), h + 0.5 + v * 0.27, 2.95), Vector3(0.86, 0.26, 0.46), Color("#b5a27c") * (0.92 + 0.05 * ((k + v) % 3))); m.T = Transform3D.IDENTITY
+		for g in 4: # uma arma em cada lado, com escudo
+			m.T = Transform3D(Basis(Vector3.UP, g * PI / 2), c + Vector3(0, h + 0.5, 0)); var fe := Color("#24282a").srgb_to_linear(); m.caixa("metal", Vector3(0, 0.8, 2.5), Vector3(1.3, 0.7, 0.06), Color("#5a6350")); m.tubo("ferro", [Vector3(0, 1.1, 1.7), Vector3(0, 1.1, 2.6), Vector3(0, 1.1, 3.7)], [0.1, 0.1, 0.05], 7, [fe, fe, fe]); m.barra("ferro", Vector3(0, 0, 1.9), Vector3(0, 1.05, 2.1), 0.08, FERRO)
+		m.T = Transform3D.IDENTITY; m.barra("ferro", c + Vector3(0, h + 0.5, 0), c + Vector3(0, h + 3.0, 0), 0.16, FERRO); m.torno("metal", c + Vector3(0, h + 3.0, 0), [Vector2(0.2, 0), Vector2(0.62, 0.2), Vector2(0.62, 0.85), Vector2(0, 1.0)], 12, Color("#5a6350")); m.caixa("luz", c + Vector3(0, h + 3.22, 0.6), Vector3(0.8, 0.5, 0.08), Color.WHITE); sentinelas(x, c + Vector3(0, h + 0.5, 0), 1.35, 4)
+	else: # posto de vigilância: cabine de vidro, câmeras, antenas
+		var h := 15.0; m.caixa("concreto", c + Vector3(0, -0.6, 0), Vector3(2.6, h + 0.6, 2.6), CON); m.torno("concreto", c + Vector3(0, h, 0), [Vector2(1.7, -1.4), Vector2(3.9, 0), Vector2(3.9, 0.9), Vector2(0, 0.9)], 8, CON); m.torno("vidro_antigo", c + Vector3(0, h + 0.9, 0), [Vector2(3.6, 0), Vector2(4.1, 2.1)], 8, Color(0.25, 0.42, 0.48)); m.torno("concreto", c + Vector3(0, h + 3.0, 0), [Vector2(0, 0), Vector2(4.5, 0), Vector2(4.5, 0.4), Vector2(0, 0.55)], 8, Color("#e4e6e4"))
+		m.barra("metal", c + Vector3(0.8, h + 3.4, 0), c + Vector3(0.8, h + 9.0, 0), 0.14, Color("#c8ccd0")); m.barra("metal", c + Vector3(-1.2, h + 3.4, 0.6), c + Vector3(-1.2, h + 6.4, 0.6), 0.08, Color("#c8ccd0")); m.torno("metal", c + Vector3(-0.6, h + 3.5, -1.0), [Vector2(0.1, 0), Vector2(0.1, 0.9), Vector2(1.1, 1.5), Vector2(1.0, 1.5), Vector2(0, 1.0)], 14, Color("#e8eaec")); m.caixa("luz", c + Vector3(0.8, h + 9.0, 0), Vector3(0.24, 0.24, 0.24), Color("#ff6a4a"))
+		if not x.cx: for k in 4: var a := PI / 4 + k * PI / 2; var q := c + Vector3(cos(a) * 3.9, h + 2.7, sin(a) * 3.9); m.barra("metal", q, q + Vector3(cos(a) * 0.5, -0.1, sin(a) * 0.5), 0.07, Color("#c8ccd0")); m.caixa("metal", q + Vector3(cos(a) * 0.7, -0.3, sin(a) * 0.7), Vector3(0.34, 0.28, 0.5), Color("#f0f2f2"))
+		m.caixa("metal", c + Vector3(0, 0, 1.32), Vector3(1.1, 2.2, 0.08), Color("#3c4a58"))
+static func sentinelas(x: Dictionary, o: Vector3, R: float, n: int) -> void: # gente de guarda no alto, com a arma da época
+	if x.cx or x.lg: return
+	var m: Malha = x.m; var t0 := m.T; var tr: Dictionary = [{}, {pele = "#a5683f", camisa = "#8a5a3c", calca = "#5b4632", arma = "arco", chapeu = "couro"}, {pele = "#8f5f42", camisa = "#25477e", calca = "#e9e1cd", cinto = "#efe8d8", arma = "fuzil", chapeu = "tricornio"}, {pele = "#c08a66", camisa = "#1f3560", calca = "#dcd6c6", arma = "arma", chapeu = "quepe"}, {pele = "#8f5f42", camisa = "#56603c", calca = "#4c5536", cinto = "#33301f", arma = "", chapeu = "capacete"}][clampi(x.nv, 1, 4)]
+	for k in n: var a := TAU * k / n + (0.5 if x.nv < 4 else PI / 2); m.T = t0 * Transform3D(Basis(Vector3.UP, -a).scaled(Vector3.ONE * 1.1), o + Vector3(cos(a), 0, sin(a)) * R); Bandos._gente(m, tr)
+	m.T = t0
+# De onde sai cada tiro de canhão: [posição, direção] no lote, para os fortes virados para o mar
+static func bocas(k: String, W: float, P: float, nv: int) -> Array:
+	var o := []
+	if k == "fortemar": var R := minf(W * 0.46, P - 9.0); for i in 5: var a := PI + PI * (i + 0.5) / 5; var d := Vector3(cos(a), 0, sin(a)); o.append([Vector3(0, 5.1, -P + R + 0.8) + d * (R + 0.6), d])
+	elif k == "barra":
+		var R := minf(W * 0.48, P * 0.5); var c := Vector3(0, 0, -P + R + 0.6)
+		if nv: for q in [[-R * 0.74, 3.6], [R * 0.74, 3.6], [0.0, 8.0]]: o.append([c + Vector3(q[0] * 0.8, q[1] + 1.9, -R * (0.44 if q[0] else 0.34) - 7.2), Vector3(0, 0, -1)])
+		else: for l in [[R, 4.6, 7, 0.0], [R * 0.62, 9.0, 4, 0.6]]: for i in l[2]: var a: float = PI + PI * (i + 0.5) / l[2]; var d := Vector3(cos(a), 0, sin(a)); o.append([c + Vector3(0, l[1] + 0.1, l[3]) + d * (l[0] + 0.6), d])
+	else: for i in 3: o.append([Vector3((i - 1) * 3.4, 2.1, -P - 0.4), Vector3(0, 0, -1)])
+	return o
 static func _guarda(x: Dictionary) -> void: # casa baixa com arcos e duas guaritas
 	piso(x, "paralelo", Vector3.ZERO, x.W, x.P); var w: float = x.W - 6.0; var p: float = x.P - 2.4; var o := Vector3(0, 0, -1.8); Publicos.base(x, o, w, p, 0.5); bl(x, o, w, p, 4.0, ["xAAAx", "x", "xx", "x"], {fundo = 2.2}); tel(x, o + Vector3(0, 4.0, 0), w, p, "quatro")
 	for s in [-1, 1]:

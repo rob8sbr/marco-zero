@@ -1,12 +1,12 @@
 extends Node3D
 ## Marco Zero: a partida. Junta as regras (programa ao lado), o mundo e o painel.
-const VERSAO := "0.17"
+const VERSAO := "0.18"
 var regras := Regras.new(); var mapa := Mapa.new(); var cid := Cidade.new(); var amb: Ambiente; var cam: CameraLivre; var ui := Painel.new()
 var tempo_faz := Tempo.new(); var nevoa := Nevoa.new(); var graf := Graficos.new(); var fundo := Fundo.new(); var pedras := Pedras.new(); var coloca := Colocar.new(); var suja_prev := false; var lente_v := ""; var t_lente := 0; var pinado := -1; var som := Som.new(); var obrando := ""; var bichos := Bichos.new(); var vel := 0; var vel_antes := 1; var tempo := 0.0; var espera_passo := false; var sem := 2500.0; var fundada := false; var nome := ""; var ferr := "ver"; var tem_linha := false; var zsub := ""; var ancora := -1; var ini_arr := -1; var ponto := -1; var risca_n := 0; var risca_ult := []; var risca_espera := false; var pini := Vector2.ZERO; var arrasta := false; var esc_i := -1; var em_jogo := false; var passa := false; var salva_como := ""; var depois := Callable(); var ultimo_auto := 0; var estilos := {}; var menu: Control; var carga_t := ""; var escolha := {}; var medindo := false; var over := ""; var rel: Label; var regua: HSlider; var teste := false; var ultimo := {}; var suja_capa := false; var pan := Vector2.ZERO; var pan_on := false; var dir_salvos := "user://salvos"; var vida := Vida.new(); var vivo := true; var base_sombra := 130.0
 
 func _ready() -> void:
 	get_tree().auto_accept_quit = false; DirAccess.make_dir_recursive_absolute(dir_salvos); amb = Ambiente.new(); amb.simples = true; add_child(amb); amb.env.fog_density = 0.0002; cam = CameraLivre.new(); cam.no_mapa = true; add_child(cam); cam.far = 5200.0; cam.near = 0.2; cam.current = true; cam.livre = false; add_child(mapa); add_child(cid); cid.mapa = mapa; vida.cid = cid; add_child(vida); bichos.cid = cid; add_child(bichos); fundo.cid = cid; pedras.cid = cid; add_child(pedras); add_child(fundo); coloca.jogo = self; add_child(coloca); add_child(ui); add_child(regras); sol()
-	som.jogo = self; cid.bandos.luta.som = func(n: String, p: Vector3, db: float) -> void: if p.distance_to(cam._a) < 320.0: som.solta(n, p, db)
+	som.jogo = self; cid.bandos.luta.som = func(n: String, p: Vector3, db: float) -> void: if p.distance_to(cam._a) < (640.0 if n == "canhao" else 320.0): som.solta(n, p, db)
 	ui.cor_mini = _cor_mini; ui.vista_mini = _vista_mini; ui.mapa_zona = _ve_zona; ui.tocou.connect(_tocou); ui.pediu.connect(_pediu); cam.clicou.connect(_clicou); cam.cancelou.connect(cancela); regras.chegou.connect(_chegou); graf.jogo = self; add_child(graf); graf.padrao(); le_opcoes(); add_child(som); tempo_faz.jogo = self; add_child(tempo_faz); nevoa.jogo = self; add_child(nevoa); monta_vista(); _mudo(som.mudo); graf.aplica(); get_window().size_changed.connect(graf.aplica)
 	get_viewport().disable_3d = true; tela_menu()
 	if not regras.abre(): ui.pergunta("O jogo não encontrou as regras", regras.erro, [["Sair", func(): get_tree().quit()]])
@@ -93,7 +93,7 @@ func velocidade(v: int, guarda := true) -> void:
 	ui.velocidade(v)
 func _process(dt: float) -> void:
 	if not em_jogo: return
-	cid.olho = cam.global_position.lerp(cam.alvo, 0.35); cid.move(dt)
+	cid.olho = cam.global_position.lerp(cam.alvo, 0.35)
 	if vel and fundada and not espera_passo and not medindo:
 		tempo += dt * 1000.0 * vel
 		if tempo >= sem: var n := mini(int(tempo / sem), 4); tempo = minf(tempo - n * sem, sem); espera_passo = true; manda({"c": "passo", "n": n})
@@ -398,6 +398,7 @@ func roteiro(a: Array) -> void:
 				var i := int(c[1]) if int(c[1]) >= 0 else int(ultimo.cen)
 				vai(i, float(c[2])); cam.giro = float(c[3]); cam.inclina = float(c[4]); cam._a = cam.alvo; cam._d = cam.dist; cam._i = cam.inclina; cam._g = cam.giro
 			"segue": # câmera no grupo cujo nome começa assim: segue:fera9:20:0.6:0.5
+				for k in cid.naval.G: if str(k).begins_with(c[1]): var pn: Vector2 = cid.naval.G[k].p; vai(Mapa.quadra(Vector3(pn.x, 0, pn.y)), float(c[2])); cam.giro = float(c[3]); cam.inclina = float(c[4]); cam._a = cam.alvo; cam._d = cam.dist; cam._i = cam.inclina; cam._g = cam.giro
 				for k in cid.bandos.G: if str(k).begins_with(c[1]): var pb: Vector2 = cid.bandos.G[k].p; vai(Mapa.quadra(Vector3(pb.x, 0, pb.y)), float(c[2])); cam.giro = float(c[3]); cam.inclina = float(c[4]); cam._a = cam.alvo; cam._d = cam.dist; cam._i = cam.inclina; cam._g = cam.giro; break
 			"aba": ui.abre_aba(c[1]); await get_tree().create_timer(0.6).timeout
 			"joga": # deixa o tempo correr de verdade e anota os trancos

@@ -4,7 +4,7 @@ extends Node
 ## Os arquivos de som/ são calculados por ferramentas/som (nenhuma gravação de terceiros).
 const PECAS := {1: ["povoado1", "povoado2"], 2: ["vila1", "vila2"], 3: ["cidade1", "cidade2"], 4: ["industria1", "industria2"], 5: ["metropole1", "metropole2"], 6: ["rede1", "rede2"]}
 const LACOS := {"mata_dia": -5.0, "mata_noite": -7.0, "mar": -3.0, "rio": -8.0, "vento": -9.0, "chuva": -4.0, "gente": -7.0, "transito": -6.0, "cidade_longe": -12.0, "fabrica_vapor": -12.0, "fabrica_motor": -12.0, "obra": -9.0} # volume de cada lugar no máximo
-const VARIAS := {"sabia": 3, "bemtevi": 2, "arara": 2, "galo": 2, "galinha": 3, "cao": 4, "boi": 3, "cabra": 2, "gaivota": 3, "carroca": 2, "trote": 2, "fala": 6, "fordinho": 2, "carro": 3, "martelo": 3, "tiro": 4, "grito": 4, "ferro": 3, "golpe": 2, "flecha": 2}
+const VARIAS := {"sabia": 3, "bemtevi": 2, "arara": 2, "galo": 2, "galinha": 3, "cao": 4, "boi": 3, "cabra": 2, "gaivota": 3, "carroca": 2, "trote": 2, "fala": 6, "fordinho": 2, "carro": 3, "martelo": 3, "tiro": 4, "grito": 4, "ferro": 3, "golpe": 2, "flecha": 2, "canhao": 3, "agua_bala": 2, "estilhaco": 2}
 const FABRICAS := ["fabrica", "engenho", "usina", "fundicao", "madeireira", "matadouro", "ind"]
 var jogo: Node3D; var vol := {"Música": 0.6, "Cidade": 0.8, "Menus": 0.7}; var mudo := false; var r := RandomNumberGenerator.new(); var ativo := true
 var M := []; var qual := 0; var pede := ""; var peca := ""; var alvo_m := ""; var silencio := 0.0; var ultima := {}; var clima := 0; var nivel := 1

@@ -29,7 +29,7 @@ const PUB = {
   estacao: { req: ['feira', 'camara'], pop: 0, m: 24, n: 'Estação de trem', cat: 'base', c: 1500, up: 14, r: 0, era: 2, de: 1852, max: 1, d: 'Traz a ferrovia, gente e fábricas' },
   caca: { req: [], pop: 0, m: 2, n: 'Cabana de caça', cat: 'ini', c: 45, up: .5, r: 7, era: 1, ate: 1934, d: 'Caçadores trazem carne da mata e espantam onças e queixadas. Rende mais com mata grande e poucas cabanas por perto' },
   pesca: { req: [], pop: 0, m: 5, n: 'Cais de pescadores', cat: 'base', c: 70, up: 1, r: 0, era: 1, d: 'Traz peixe do mar ou de rio navegável para a mesa da cidade. O mar rende mais. Muitos cais juntos esgotam o pesqueiro' },
-  torre: { req: [], pop: 0, m: 8, n: 'Torre de vigia', cat: 'seg', c: 85, up: 1, r: 9, era: 1, de: 1532, ate: 1820, suc: ['bombeiros'], d: 'Avisa de ataques e protege o entorno' },
+  torre: { req: [], pop: 0, m: 8, n: 'Torre de vigia', cat: 'seg', c: 85, up: 1, r: 9, era: 1, de: 1532, d: 'Avisa de ataques e protege o entorno. Evolui com o tempo: arqueiros, mosqueteiros, atiradores, metralhadoras e posto de vigilância' },
   guarda: { req: ['torre'], pop: 0, m: 8, n: 'Casa da guarda', cat: 'seg', c: 140, up: 3, r: 14, era: 1, de: 1549, ate: 1845, suc: ['delegacia'], d: 'Ronda a pé; inibe ocupar área preservada' },
   fortaleza: { req: ['guarda', 'camara'], pop: 0, m: 30, n: 'Castelo-fortaleza', cat: 'def', c: 360, up: 5, r: 17, era: 1, de: 1549, ate: 1840, max: 2, suc: ['quartel', 'prisao'], d: 'A maior defesa contra corsários' },
   quartel: { req: ['guarda'], pop: 0, m: 16, n: 'Quartel', cat: 'seg', c: 460, up: 7, r: 20, era: 1, de: 1765, max: 3, d: 'Tropa permanente: espanta feras, corsários e ataques numa área grande' },
@@ -131,7 +131,7 @@ const ENSINO = 1827, CULTURA = 1850; // anos em que o povo passa a cobrar escola
 // Evoluções: a mesma construção sobe de nível no lugar. 'vel' = o serviço antigo perde alcance se não for modernizado
 const MOD = {
   barra: { de: 1905, req: [], m: 20, r: 1.25, up: 1.6, n: 'Fortaleza de concreto', c: 1500, d: 'Cúpulas de aço e canhões de longo alcance: a esquadra perde o dobro de força' },
-  torre: { de: 1753, req: [], pop: 60, m: 5, r: 1.2, n: 'Torre de arqueiros', c: 75, d: 'Arqueiros no alto: ferem quem se aproxima, de mais longe' },
+  torre: { de: 1532, req: [], pop: 30, m: 5, r: 1.2, n: 'Torre de arqueiros', c: 75, d: 'Arqueiros no alto: ferem quem se aproxima, de mais longe' },
   madeireira: { de: 1845, req: ['camara'], m: 8, r: 1.2, n: 'Serraria a vapor', c: 180, d: 'Máquinas a vapor: 70% mais madeira, de uma área maior' },
   chafariz:  { de: 1800, req: ['camara'], m: 6, r: 1.45, n: 'Caixa-d’água', c: 110, d: 'Água encanada por gravidade, com alcance maior' },
   capela:    { de: 1770, req: ['camara'], pop: 350, m: 18, r: 1.45, n: 'Igreja matriz', c: 220, d: 'Reúne fiéis de uma área bem maior' },
@@ -156,10 +156,14 @@ const MOD2 = {
   armazem: { de: 1962, req: [], pop: 8000, m: 14, up: 3, n: 'Centro de distribuição', c: 2300, d: 'Docas para caminhões e prateleiras altas: sete vezes o espaço de um armazém simples' },
   fluvial: { de: 1922, req: ['usina'], m: 12, up: 2, n: 'Terminal fluvial', c: 760, d: 'Barcaças e esteiras: quase o dobro da carga do porto a vapor' },
   aeroporto: { de: 1972, req: [], pop: 15000, m: 24, up: 4, n: 'Aeroporto internacional', c: 6200, d: 'Jatos de longa distância: quase o triplo da carga e muita gente de fora' },
-  torre: { de: 1780, req: ['guarda'], pop: 200, m: 7, r: 1.5, n: 'Torre de mosqueteiros', c: 170, d: 'Mosquetes e um pequeno canhão: o maior alcance e o dobro do estrago. Serve por mais 35 anos', mais: 35 } };
-const MOD3 = { porto: { de: 1968, req: [], pop: 12000, m: 24, up: 3.5, n: 'Terminal de contêineres', c: 5200, d: 'Pórticos e pátio de contêineres: mais que o dobro da carga do porto moderno' } };
-const NIVM = [null, MOD, MOD2, MOD3], velhice = b => W <= 64 ? 1 : 1 + Math.min(.5, Math.max(0, (S.tick - (b.nv ?? b.born)) / 4 - 25) / 100), upB = b => PUB[b.k].up * velhice(b) * ((b.m && NIVM[b.m][b.k] || {}).up || 1);
-const modB = b => b.m ? NIVM[b.m][b.k] : null, evoDe = b => (NIVM[(b.m || 0) + 1] || {})[b.k] || null, ateB = b => PUB[b.k].ate && PUB[b.k].ate + (b.m === 2 && MOD2[b.k].mais || 0);
+  torre: { de: 1780, req: ['guarda'], pop: 200, m: 7, r: 1.5, n: 'Torre de mosqueteiros', c: 170, d: 'Mosquetes e um pequeno canhão: o maior alcance e o dobro do estrago' } };
+const MOD3 = { porto: { de: 1968, req: [], pop: 12000, m: 24, up: 3.5, n: 'Terminal de contêineres', c: 5200, d: 'Pórticos e pátio de contêineres: mais que o dobro da carga do porto moderno' },
+  torre: { de: 1850, req: [], pop: 400, m: 7, r: 1.7, n: 'Torre de atiradores', c: 320, d: 'Fuzis de tiro longo e certeiro, atrás de seteiras de tijolo' } };
+const MOD4 = { torre: { de: 1905, req: [], pop: 900, m: 8, up: 1.5, r: 1.85, n: 'Torre de metralhadoras', c: 620, d: 'Concreto, sacos de areia, metralhadoras e um holofote' } };
+const MOD5 = { torre: { de: 1958, req: [], pop: 2500, m: 9, up: 2, r: 2.1, n: 'Posto de vigilância', c: 1100, d: 'Cabine de vidro, câmeras e antenas: a guarda vê longe e chega antes' } };
+const NIVM = [null, MOD, MOD2, MOD3, MOD4, MOD5], velhice = b => W <= 64 ? 1 : 1 + Math.min(.5, Math.max(0, (S.tick - (b.nv ?? b.born)) / 4 - 25) / 100), upB = b => PUB[b.k].up * velhice(b) * ((b.m && NIVM[b.m][b.k] || {}).up || 1);
+function saltoM(b) { let q = (b.m || 0) + 1; if (b.mA) return b.mA; if (b.k === 'torre') for (let n = q + 1; n < NIVM.length; n++) if (!faltaEvo('torre', n - 1)) q = n; return q; } // b.hs: a torre pula direto para a arma da época
+const modB = b => b.m ? NIVM[b.m][b.k] : null, evoDe = b => (NIVM[saltoM(b)] || {})[b.k] || null, ateB = b => PUB[b.k].ate && PUB[b.k].ate + (b.m && (NIVM[b.m][b.k] || {}).mais || 0);
 const PRAZO_OBRA = { roca: 6, venda: 4, oficina: 4, fabrica: 12, ind: 6 }; // em meses; casa: 3 a 5
 const MURO = { c: 6, ate: 1830 }, PALI = { c: 1, mad: .4 }, RUINA = 90;
 const ruina = b => RUINA + Math.floor(hash(b.i, 12) * 60); // cada prédio resiste um tempo diferente
@@ -521,7 +525,7 @@ function terrasAld() { // a cada trimestre: quanto a cidade avançou sobre as te
 // ---------- Ameaças que andam pelo mapa: feras saem da mata, guerreiros saem de aldeias hostis ----------
 const FERA = { onca: { n: 'Onça', d: 'Ronda as casas perto da mata.' }, queixada: { n: 'Bando de queixadas', d: 'Procura lavouras para comer.' }, ataque: { n: 'Guerreiros', d: 'Vêm expulsar quem avançou sobre suas terras.' } };
 const DEF = { forte: .5, fronteira: .7, fortemar: .25, barra: .3, casaforte: .25, torre: .3, guarda: .3, fortaleza: .5, quartel: .55, delegacia: .3, posto: .15 };
-function defesa(i) { let p = 1; for (const k in DEF) for (const b of ativos(k)) if (dist(b.i, i) <= alc(b)) p *= 1 - DEF[k] * (k === 'torre' ? [1, 1.7, 2.5][b.m || 0] : 1); return p < 1 ? 1 - p * (1 - .1 * nLoc('gruta')) : 0; }
+function defesa(i) { let p = 1; for (const k in DEF) for (const b of ativos(k)) if (dist(b.i, i) <= alc(b)) p *= 1 - DEF[k] * (k === 'torre' ? [1, 1.7, 2.5, 2.7, 2.9, 3.1][b.m || 0] : 1); return p < 1 ? 1 - p * (1 - .1 * nLoc('gruta')) : 0; }
 function invasor(t, a) {
   const cs = list('casa'), rs = list('roca'); if (!cs.length) return; let de = a ? a.i : -1, alvo;
   if (t === 'queixada' && !rs.length) t = 'onca'; const base = t === 'queixada' ? rs : t === 'ataque' && rs.length && rnd() < .4 ? rs : cs;
@@ -959,7 +963,7 @@ function pronto(b) {
 }
 function obras() {
   const vel = [.7, 1, 1.35][S.gas.func] * (dec('mutirao') ? 2 : 1) * (greve('moradores') ? .5 : 1) * (tem('secretaria') ? 1.2 : 1) * (S.pop <= 150 && S.falta.some(q => q[0] === 'mad' && q[1] > .15) ? .45 : 1 - .13 * semMat());
-  for (const b of Object.values(S.B)) { if (b.bar && --b.bar <= 0) { delete b.bar; delete b.bart; } if (b.ob && (b.ob -= vel) <= 0) pronto(b); if (b.mo && (b.mo -= vel) <= 0) { delete b.mo; b.m = (b.m || 0) + 1; perdeCarater(b); /* b.hs: evoluir apaga o caráter histórico */ log(`Evolução: agora é ${nomeB(b).toLowerCase()}.`, 'bom', b.i); needs(); } }
+  for (const b of Object.values(S.B)) { if (b.bar && --b.bar <= 0) { delete b.bar; delete b.bart; } if (b.ob && (b.ob -= vel) <= 0) pronto(b); if (b.mo && (b.mo -= vel) <= 0) { delete b.mo; b.m = b.mA || (b.m || 0) + 1; delete b.mA; perdeCarater(b); /* b.hs: evoluir apaga o caráter histórico */ log(`Evolução: agora é ${nomeB(b).toLowerCase()}.`, 'bom', b.i); needs(); } }
   for (const v of S.vias.flatMap(v => v.k === 3 || v.k === 'pal' ? [v, v, v] : [v, v])) { /* b.hs: no Marco Zero as obras de via andam mais depressa que no original */ if ((v.t -= vel) > 0) continue; const i = v.c.shift(); if (i === undefined) continue; const nx = v.c[0]; v.t = nx === undefined ? 1 : S.ter[nx] === T.RIO ? 5 : v.k === 3 || v.k === 'pal' || v.k === 'luz' ? 1 : 2;
     if (v.k === 'esg') { if (S.road[i] >= 3) { S.esg[i] = 1; ESG = AGU = null; if (!S.feito.rede) { S.feito.rede = year(); log('Os primeiros canos de esgoto são enterrados sob a rua. Falta garantir para onde eles vão.', 'bom', i); desbloqueios(); } } continue; }
     if (DQ[v.k]) { const b = S.B[S.b[i]]; if (b && v.k === 'dique') { if (b.k !== 'roca') continue; kill(b); } S.dq[i] = DQ[v.k].v; if (v.k === 'dique') S.mata[i] = 0; CHEIA = null; continue; }
@@ -992,8 +996,8 @@ var anoCasa = b => { const c = b.rf ?? b.born, a = anoDe(c); if (!S.pn || !b.k |
 function falta(k) { const p = PUB[k], f = []; if (nivelDe(k) > (S.pn || 1)) f.push(pedeN(nivelDe(k))); if (p.era > S.era) f.push('a era do porto'); if (p.col && !(S.ini < 1750)) f.push('uma partida iniciada em 1500'); if (SOMAR[k] && !temMar()) f.push('mar neste mapa'); if (p.de && year() < p.de) f.push('o ano de ' + p.de); p.req.filter(q => !teve(q)).forEach(q => f.push(PUB[q].n.toLowerCase())); if (p.pop && S.pop < p.pop && !S.feito[k]) f.push(p.pop + ' moradores'); return f.join(', '); }
 function faltaEvo(k, nv) { const m = NIVM[(nv || 0) + 1][k], f = []; if (pedeN(nivelAno(m.de))) f.push(pedeN(nivelAno(m.de))); if (year() < m.de) f.push('o ano de ' + m.de); (m.req || []).filter(q => !teve(q)).forEach(q => f.push(PUB[q].n.toLowerCase())); if (m.pop && S.pop < m.pop) f.push(m.pop + ' moradores'); if (m.ind && !minas(m.ind).length) f.push(REC[m.ind].ind.toLowerCase()); return f.join(', '); }
 function desbloqueios() {
-  const l = {}; for (const k in PUB) if (!velho(k) && !falta(k)) l[k] = 1; for (const k in MOD) if (!faltaEvo(k)) l['+' + k] = 1; for (const k in MOD2) if (!faltaEvo(k, 1)) l['*' + k] = 1; for (const k in MOD3) if (!faltaEvo(k, 2)) l['^' + k] = 1; if (year() >= ASFALTO) l['#asfalto'] = 1;
-  if (S.lib) { const n = Object.keys(l).filter(k => !S.lib[k]).map(k => k[0] === '#' ? 'Rua asfaltada' : k[0] === '^' ? MOD3[k.slice(1)].n : k[0] === '*' ? MOD2[k.slice(1)].n : k[0] === '+' ? MOD[k.slice(1)].n : PUB[k].n); if (n.length) { log(`Desbloqueado: ${n.join(', ').toLowerCase()}.`, 'marco'); S.novo = n; } }
+  const l = {}; for (const k in PUB) if (!velho(k) && !falta(k)) l[k] = 1; for (const k in MOD) if (!faltaEvo(k)) l['+' + k] = 1; for (const k in MOD2) if (!faltaEvo(k, 1)) l['*' + k] = 1; for (const k in MOD3) if (!faltaEvo(k, 2)) l['^' + k] = 1; for (const q of [4, 5]) for (const k in NIVM[q]) if (!faltaEvo(k, q - 1)) l[q + k] = 1; if (year() >= ASFALTO) l['#asfalto'] = 1;
+  if (S.lib) { const n = Object.keys(l).filter(k => !S.lib[k]).map(k => k[0] === '#' ? 'Rua asfaltada' : k[0] === '^' ? MOD3[k.slice(1)].n : k[0] === '4' || k[0] === '5' ? NIVM[+k[0]][k.slice(1)].n : k[0] === '*' ? MOD2[k.slice(1)].n : k[0] === '+' ? MOD[k.slice(1)].n : PUB[k].n); if (n.length) { log(`Desbloqueado: ${n.join(', ').toLowerCase()}.`, 'marco'); S.novo = n; } }
   S.lib = Object.assign(S.lib || {}, l);
 }
 
@@ -1154,7 +1158,7 @@ function converter(b, k) { const p = PUB[k]; const fl = falta(k); if (fl) return
 const modQuote = b => ({ m: Math.round(evoDe(b).c * price()), mt: matEvo(b) });
 const reformaQuote = b => ({ m: Math.round(cost(b.k) * .3) });
 function reformar(b) { const e = pay(reformaQuote(b)); if (e) return e; b.nv = S.tick; log(`${nomeB(b)}: reforma concluída.`, 'bom', b.i); economy(); return ''; }
-function modernizar(b) { const ev = evoDe(b); if (!ev) return 'Já está no nível mais alto.'; const fl = faltaEvo(b.k, b.m); if (fl) return `Bloqueado. Falta: ${fl}.`; if (b.mo) return 'A evolução já está em obras.'; const e = gasta(modQuote(b), matEvo(b)); if (e) return e; b.mo = b.mot = ev.m * 4; return ''; }
+function modernizar(b) { const ev = evoDe(b); if (!ev) return 'Já está no nível mais alto.'; const fl = faltaEvo(b.k, saltoM(b) - 1); if (fl) return `Bloqueado. Falta: ${fl}.`; if (b.mo) return 'A evolução já está em obras.'; const e = gasta(modQuote(b), matEvo(b)); if (e) return e; if (b.k === 'torre') b.mA = saltoM(b); b.mo = b.mot = ev.m * 4; return ''; }
 const memoria = () => Object.values(S.B).reduce((a, b) => a + (PUB[b.k] ? b.h ? b.t ? 1.6 : .4 : b.ex ? .8 : b.hs ? .3 : 0 : b.pt ? .8 : 0), S.tomb ? 2.5 : 0);
 function historia() { // o tempo passa: o que era defesa vira memória, ou ruína
   if (S.tick % 4) return; const y = year();
@@ -1728,7 +1732,7 @@ function migrar() { // partidas salvas em versões anteriores
   const z = () => new Array(N).fill(0);
   if (!S.pn) { S.ini = S.ini || START; S.pn = nivelAno(year()); if (S.fund && year() < 1760) S.pn = Object.keys(S.feito || {}).includes('camara') ? 2 : 1; } // partidas de antes da praça por níveis
   S.ini = S.ini || START; if (S.rit === undefined) S.rit = 0; S.fx = S.fx || {}; S.mod = S.mod || {}; if (!S.anais) S.anais = MARCOS.filter(m => S.marcos && S.marcos[m.id]).map(m => [S.marcos[m.id], m.t]).sort((a, b) => a[0] - b[0]);
-  IDX = null; S.naus = S.naus || []; S.parc = S.parc || []; S.inv = S.inv || []; S.sitC = S.sitC || {}; S.ocup = S.ocup || null; S.naus = S.naus.filter(n => n.t !== 'holanda'); if (S.dif === undefined) S.dif = 1; S.dq = S.dq || z(); if (S.epi && !EPI[S.epi.k]) S.epi = null; CHEIA = SFR = null; S.trava = S.trava || {}; CAPS = DPC = null; S.plt = S.plt || {}; S.den = S.den || z(); PTC = null; const semAgu = !S.agu; if (semAgu) S.agu = z();
+  IDX = null; for (const b of Object.values(S.B)) if (b.k === 'torre' && b.h && !b.t) delete b.h; /* b.hs: torre não perde mais a função, evolui */ S.naus = S.naus || []; S.parc = S.parc || []; S.inv = S.inv || []; S.sitC = S.sitC || {}; S.ocup = S.ocup || null; S.naus = S.naus.filter(n => n.t !== 'holanda'); if (S.dif === undefined) S.dif = 1; S.dq = S.dq || z(); if (S.epi && !EPI[S.epi.k]) S.epi = null; CHEIA = SFR = null; S.trava = S.trava || {}; CAPS = DPC = null; S.plt = S.plt || {}; S.den = S.den || z(); PTC = null; const semAgu = !S.agu; if (semAgu) S.agu = z();
   if (!S.bocas) S.bocas = []; if (!S.esg) { S.feito = S.feito || (Object.values(S.B).reduce((o, b) => { if (PUB[b.k]) o[b.k] = year(); return o; }, {})); // o esgoto era um prédio com raio: vira canos sob as ruas em volta, e o prédio vira o destino
     S.esg = Array(N).fill(0); const antes1890 = year() < 1890; for (const b of Object.values(S.B)) if (b.k === 'esgoto') { S.feito.rede = S.feito.rede || year(); around(b.i, 10, j => { if (S.road[j] >= 3 && dist(j, b.i) <= 10) S.esg[j] = 1; }); if (antes1890) { IDX = null; b.k = 'sumidouro'; b.cx = 2500; S.feito.sumidouro = S.feito.sumidouro || year(); delete S.feito.esgoto; } }
     if (S.feito.rede) for (const h of Object.values(S.B)) if (h.u) around(h.i, 1, j => { if (S.road[j] >= 3) S.esg[j] = 1; }); ESG = AGU = null; }
@@ -2242,7 +2246,7 @@ function rotaMar() { // do horizonte até a praia mais perto do marco zero
 const VELNAU = 2.8;
 function chegaNau(t, f = 0, perto = 0) { let p = rotaMar(); if (!p || p.length < 3) return null; p = p.slice(-Math.max(14, Math.round(16 * VELNAU * passoAg()))); /* surge no horizonte a umas 16 semanas do porto */ const n = { id: S.nf = (S.nf || 0) + 1, t, f, p, g: perto ? p.length - 1 : 0, g0: perto ? p.length - 1 : 0, s: perto ? 14 : 0, i: p[0] }; if (f) n.f0 = f; S.naus.push(n); if (t === 'corsario' || t === 'esquadra') { S.corT = S.tick; log(t === 'esquadra' ? 'Uma esquadra de guerra aparece no horizonte.' : 'Velas desconhecidas no horizonte. Podem ser corsários.', 'mau', p[p.length - 1]); } return n; }
 function naus() { // uma semana no mar
-  if (!S.naus.length) return; vidaMar(); for (const n of S.naus) { const L = n.p.length - 1, v = VELNAU * passoAg(); n.g0 = n.g; if (n.volta) { n.g = Math.max(0, n.g - v); if (!n.g) n.fim = 1; } else if (n.g < L) { n.g = Math.min(L, n.g + v); if (n.g === L) aporta(n); } else if (n.f && !n.ok) { n.s++; if (n.s > 7) decideNau(n.id, 0); else if (n.s % 2 === 0 && !S.evt.includes('nau:' + n.id)) S.evt.push('nau:' + n.id); } else if (--n.s <= 0) n.volta = 1; n.i = n.p[Math.round(n.g)]; }
+  if (!S.naus.length) return; vidaMar(); for (const n of S.naus) { const L = n.p.length - 1, v = VELNAU * passoAg(); n.g0 = n.g; if (n.bt) n.bt--; if (n.volta) { n.g = Math.max(0, n.g - v); if (!n.g) n.fim = 1; } else if (n.g < L) { n.g = Math.min(L, n.g + v); if (n.g === L) aporta(n); } else if (n.f && !n.ok) { n.s++; if (n.s > 7) decideNau(n.id, 0); else if (n.s % 2 === 0 && !S.evt.includes('nau:' + n.id)) S.evt.push('nau:' + n.id); } else if (--n.s <= 0) n.volta = 1; n.i = n.p[Math.round(n.g)]; }
   S.naus = S.naus.filter(n => !n.fim);
 }
 function aporta(n) {
@@ -2262,7 +2266,7 @@ function decideNau(id, k) {
   else if (k === 2) { for (const q of ['ali', 'pau', 'acu', 'mad']) S.est[q] = (S.est[q] || 0) * .45; bump(-3); S.msg = `O povo espera na mata. ${quem} levam mais da metade do que havia guardado, mas ninguém morre.`; }
   else if (rn2() < chanceNau(n)) { const v = Math.round((10 + n.f * 4) * price()); S.money += v; bump(6); S.msg = `${quem} são repelidos. O que largaram na praia vale ${v} contos.`; }
   else { const v = Math.round(Math.max(0, S.money) * .22), l = list('casa').filter(h => !dentro(h.i)).sort((a, b) => dist(a.i, n.i) - dist(b.i, n.i)).slice(0, Math.min(1 + r2i(3), Math.floor(list('casa').length / 6))); S.money -= v; S.est.pau = S.est.acu = 0; S.est.ali = (S.est.ali || 0) * .6; let m = 0; for (const h of l) { m += matar(h, .15); perde(h); } bump(-7); S.msg = `${quem} vencem na praia: levam ${v} contos e o que havia para vender${l.length ? `, e queimam ${l.length} ${l.length > 1 ? 'casas' : 'casa'}` : ''}.`; }
-  n.ok = 1; n.volta = 1; S.evt = S.evt.filter(e => e !== 'nau:' + id); log(S.msg, k ? '' : /repelidos/.test(S.msg) ? 'marco' : 'mau', n.p[n.p.length - 1]); if (S.anais && k) S.anais.push([year(), S.msg, 2]); needs(); economy(); return '';
+  if (!k) { n.bt = 6; n.rep = /repelidos/.test(S.msg) ? 1 : 0; } /* b.hs: a saída é debaixo de fogo */ n.ok = 1; n.volta = 1; S.evt = S.evt.filter(e => e !== 'nau:' + id); log(S.msg, k ? '' : /repelidos/.test(S.msg) ? 'marco' : 'mau', n.p[n.p.length - 1]); if (S.anais && k) S.anais.push([year(), S.msg, 2]); needs(); economy(); return '';
 }
 function mares() { // a cada trimestre
   if (!COLONIA() || !S.fund || !temMar() || year() >= 1808) return; const y = year(); if (S.tick % 4 === 1 && !S.ocup && !S.naus.some(n => n.t === 'frota')) chegaNau('frota');

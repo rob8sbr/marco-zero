@@ -17,7 +17,7 @@ function nomeQ(b) { return PUB[b.k] ? nomeB(b) : { casa: 'Casa histórica', vend
 function velhos() { return Object.values(S.B).filter(b => desgaste(b)).sort((a, b) => semCuidado(b) - semCuidado(a)); }
 function cuidaTodos() { const l = velhos(); let n = 0, m = 0; for (const b of l) { const q = cuidaQuote(b); if (S.money < q.m) break; if (pay(q)) break; b.nv = S.tick; n++; m += q.m; } if (!n) return l.length ? 'Falta dinheiro para a primeira manutenção.' : 'Nenhum prédio pede manutenção.'; log(`Manutenção em ${n} ${n > 1 ? 'prédios' : 'prédio'}, por ${nf(m)} contos.`, 'bom', l[0].i); needs(); return ''; }
 function ermidaPedra(b) { const e = pay({ m: Math.round(cost('ermida') * .7) }); if (e) return e; b.md = 0; b.nv = S.tick; log('A ermida é refeita em pedra e cal.', 'bom', b.i); return ''; }
-function podeRenovar(b) { return PUB[b.k] && MODERNOS.includes(b.k) && !b.ob && !b.h && !b.mo && !b.mc && !b.cn && !(evoDe(b) && !faltaEvo(b.k, b.m)) && year() >= 1900 && year() - anoDe(b.rf ?? b.born) >= 50; }
+function podeRenovar(b) { return PUB[b.k] && MODERNOS.includes(b.k) && !b.ob && !b.h && !b.mo && !b.mc && !b.cn && !(evoDe(b) && !faltaEvo(b.k, saltoM(b) - 1)) && year() >= 1900 && year() - anoDe(b.rf ?? b.born) >= 50; }
 function renovaQuote(b) { return { m: Math.round(cost(b.k) * .65) }; }
 function renovar(b) { if (!podeRenovar(b)) return 'Este prédio não pode ser modernizado agora.'; const e = pay(renovaQuote(b)); if (e) return e; b.mc = 40; return ''; }
 function perdeCarater(b) { if (b.hs) { delete b.hs; delete b.hm; bump(-1); log(`${nomeB(b)}: modernizado, deixa de ser prédio histórico.`, '', b.i); } b.rf = b.nv = S.tick; }

@@ -84,7 +84,7 @@ func _novo(a: Array) -> Dictionary:
 	var x := Label3D.new(); x.billboard = BaseMaterial3D.BILLBOARD_ENABLED; x.fixed_size = true; x.pixel_size = 0.0007; x.font_size = 26; x.outline_size = 10; x.position.y = 9.6 if t == "ocupa" else 4.0; x.no_depth_test = true; no.add_child(x)
 	if t == "fera" or t == "ocupa": x.modulate = Color("#ffc9b4")
 	elif t in ["tropa", "marcha"]: x.modulate = Color("#cfe4ff")
-	var g := {n = no, l = L, m = M, ca = ca, x = x, t = t, tipo = tipo, mil = cor.has("mil"), armas = armas, bicho = bicho, p = Vector2.INF, a = Vector2.ZERO, g = 0.0, v = 0.0, ms = 0, al = "", ps = Vector2.ZERO, tiro = -1, salva = r.randf_range(1.0, 3.0)}; _arruma(g); return g
+	var g := {n = no, l = L, m = M, ca = ca, x = x, t = t, tipo = tipo, mil = cor.has("mil"), armas = armas, bicho = bicho, p = Vector2.INF, a = Vector2.ZERO, g = 0.0, v = 0.0, ms = 0, al = "", ps = Vector2.ZERO, tiro = [], post = {}, salva = r.randf_range(1.0, 3.0)}; _arruma(g); return g
 func _arruma(g: Dictionary) -> void: # lugar de cada um em relação ao meio do grupo: em marcha (o) e em linha de combate (b), olhando para +x
 	var n: int = g.l.size(); var fl := 2 if n < 9 else 3 if n < 40 else 4; var larg := clampi(ceili(sqrt(n * 3.2)), 3, 22); var perto := []; var longe := []; g.larg = minf(larg, n) * 1.15
 	for i in n:
@@ -112,7 +112,7 @@ func atualiza(l: Array) -> void:
 		elif G.has(k) and (G[k].l.size() != n or G[k].t != a[1]): var an: Dictionary = G[k]; an.n.queue_free(); var nv := _novo(a); nv.p = an.p; nv.g = an.g; nv.v = an.v; nv.a = an.a; nv.ms = an.ms; nv.ps = an.ps; G[k] = nv
 		elif not G.has(k): G[k] = _novo(a)
 		var g: Dictionary = G[k]; var d: Dictionary = NOMES.get(a[1], {}); g.x.text = str(a[6]) if a.size() > 6 and a[6] != "" else d.get(a[2], d.get("", str(a[1]))); var ag := Time.get_ticks_msec()
-		g.al = str(a[9]) if a.size() > 9 and a[9] != null else ""; g.tiro = int(a[10]) if a.size() > 10 else -1; g.ps = p
+		g.al = str(a[9]) if a.size() > 9 and a[9] != null else ""; g.tiro = a[10] if a.size() > 10 and a[10] is Array else []; g.ps = p
 		if g.p == Vector2.INF or g.p.distance_to(p) > 90.0: g.p = p; g.a = p; g.ms = ag
 		elif g.a != p and g.al == "": g.v = maxf(1.2, g.p.distance_to(p) / clampf((ag - g.ms) / 1000.0, 0.25, 6.0)); g.a = p; g.ms = ag
 	for k in G.keys(): if not vi.has(k): G[k].n.queue_free(); G.erase(k)
@@ -192,6 +192,15 @@ func _process(dt: float) -> void:
 			q.w = p; q.gi = gi; var mm: MultiMesh = g.m[q.v]; var j: int = ct[q.v]; ct[q.v] += 1; mm.set_instance_transform(j, Transform3D(Basis(Vector3.UP, gi).scaled(Vector3.ONE * q.e * (1.0 if g.bicho else 1.12)), p)); mm.set_instance_color(j, Color.WHITE)
 			mm.set_instance_custom_data(j, Color(q.f, clampf(0.25 + giro * 0.15, 0.01, 0.49) if giro != 0.0 and not g.bicho else 0.0, (1.0 if mexe else 0.0) if not barco else 0.0, (0.62 if g.tipo == "onca" else 0.5) if g.bicho else QUADRIL))
 		for v in nv: g.m[v].visible_instance_count = ct[v]
-		if g.tiro >= 0 and not g.bicho and not g.l.is_empty(): # forte, guarda ou torre atira no grupo
-			g.salva -= dt
-			if g.salva <= 0.0: g.salva = randf_range(1.2, 2.6); var b := Mapa.meio(g.tiro); var h := Mapa.sobre(b.x, b.z) + 4.5; var ab := Vector3(g.p.x - b.x, 0, g.p.y - b.z).normalized(); luta.tiro(Vector3(b.x, h, b.z) + ab * 5.0, ab, ano, true); luta.poeira(Vector3(g.p.x + randf_range(-4, 4), Mapa.sobre(g.p.x, g.p.y) + 0.2, g.p.y + randf_range(-4, 4)))
+		if not g.tiro.is_empty() and not g.bicho and not g.l.is_empty(): for i in g.tiro: _posto(g, int(i), dt) # fortes, guardas e torres atiram no grupo
+func _posto(g: Dictionary, i: int, dt: float) -> void:
+	g.post[i] = g.post.get(i, randf_range(0.2, 2.0)) - dt; if g.post[i] > 0.0: return
+	var b: Dictionary = cid.pred[cid.ocupa[i]] if cid.ocupa.has(i) and cid.pred.has(cid.ocupa[i]) else {}; var k: String = b.get("k", ""); var nv := int(b.get("m", 0)); var c := Mapa.meio(i); if b.has("lugar"): c = b.lugar.t * Vector3(0, 0, -b.lugar.tam.y * 0.55)
+	var ab := Vector3(g.p.x - c.x, 0, g.p.y - c.z).normalized(); var al: Vector3 = g.l[randi() % g.l.size()].w; var h := Mapa.sobre(c.x, c.z)
+	if k == "torre" and nv < 2: g.post[i] = randf_range(1.4, 2.4); for q in (3 if nv else 1): luta.flecha(Vector3(c.x, h + (10.9 if nv else 9.4), c.z) + ab * 2.4 + Vector3(randf_range(-0.9, 0.9), 0, randf_range(-0.9, 0.9)), al)
+	elif k == "torre":
+		var n: int = {2: 3, 3: 3, 4: 1}.get(nv, 1); g.post[i] = randf_range(2.4, 3.8) if nv < 4 else 0.13 if randf() < 0.9 else 1.8; var p := Vector3(c.x, h + {2: 14.5, 3: 15.5, 4: 12.6}.get(nv, 16.0), c.z) + ab * (2.9 if nv != 4 else 3.9); for q in n: luta.tiro(p + Vector3(randf_range(-1.2, 1.2), 0, randf_range(-1.2, 1.2)), (al - p).normalized(), ano)
+		if nv == 2 and randf() < 0.3: luta.canhao(p, (al - p).normalized(), ano, 0.8); luta.bala(p, al, p.distance_to(al) / 70.0, "terra")
+		if nv == 4 and randf() < 0.3: luta.poeira(al + Vector3(randf_range(-3, 3), 0.1, randf_range(-3, 3)))
+	elif k in ["forte", "fronteira", "fortaleza", "barra", "fortemar", "casaforte"]: g.post[i] = randf_range(2.2, 4.0); var p := Vector3(c.x, h + 6.0, c.z) + ab * (9.0 if k != "casaforte" else 5.0); luta.canhao(p, (al - p).normalized(), ano); var e := al + Vector3(randf_range(-7, 7), 0, randf_range(-7, 7)); e.y = Mapa.sobre(e.x, e.z); luta.bala(p, e, p.distance_to(e) / 70.0, "terra")
+	else: g.post[i] = randf_range(1.2, 2.6); var p := Vector3(c.x, h + 2.6, c.z) + ab * 5.0; luta.tiro(p, (al - p).normalized(), ano)

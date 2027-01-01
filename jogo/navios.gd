@@ -80,6 +80,7 @@ static func faz(t: String, brasao := "") -> Malha:
 		"nau": veleiro(m, {L = 27.0, B = 8.4, fundo = 2.2, meio = 2.3, popa = 6.6, proa = 4.6, chata = 0.62, degrau = true, amurada = 1.0, cheio = 2.6, lanca = 2.4, cai = 1.2, cor = Color(1.55, 1.25, 0.95), faixa = Color(2.2, 1.7, 0.9), sob = Color(0.75, 0.62, 0.5), redondas = [[-0.02, 19.0, 10.5, 2], [0.29, 15.5, 8.4, 2]], latinas = [[-0.33, 12.0, 9.5]]})
 		"caravela": veleiro(m, {L = 20.0, B = 6.2, fundo = 1.7, meio = 1.7, popa = 4.2, proa = 2.6, chata = 0.6, degrau = true, amurada = 0.8, cheio = 2.6, lanca = 1.9, cai = 0.9, cor = Color(1.75, 1.35, 0.95), faixa = Color(0.8, 0.62, 0.45), sob = Color(0.75, 0.62, 0.5), redondas = [[0.26, 15.0, 8.6, 2]], latinas = [[-0.04, 16.0, 13.0], [-0.33, 12.0, 9.0]], flamula = Color("#c8a23a")})
 		"escuna": veleiro(m, {L = 24.0, B = 5.8, fundo = 1.8, meio = 1.6, popa = 2.3, proa = 2.7, chata = 0.6, amurada = 0.7, cheio = 2.0, lanca = 2.6, cai = 1.4, mat = "tabua_pintada", cor = Color("#3a3a3a"), faixa = Color("#e6dcc4"), sob = Color("#7a3a28"), redondas = [[0.2, 17.0, 6.4, 3], [-0.14, 17.5, 6.8, 3]], latinas = []})
+		"encouracado": _encouracado(m)
 		"saveiro": # barco de carga de rio e de baía
 			var d := {L = 10.5, B = 3.2, fundo = 0.8, meio = 0.75, popa = 1.15, proa = 1.7, chata = 0.7, amurada = 0.45, cheio = 2.2, lanca = 1.0, cai = 0.4, mat = "tabua_pintada", cor = Color("#4f9ab8"), faixa = Color("#e8d9a8"), sob = Color("#8a3a2a")}; casco(m, d); mastro(m, 0.9, 0.2, 9.4, 0.12); var A := Vector3(1.0, 1.7, 0.05); var C := Vector3(-3.4, 9.9, 0.05); m.barra("tabua", Vector3(1.05, 6.4, 0.08), C, 0.1, Color(1.5, 1.2, 0.9)); m.barra("tabua", A, Vector3(-4.6, 2.0, 0.05), 0.1, Color(1.5, 1.2, 0.9)); vela(m, A, Vector3(-4.6, 2.0, 0.05), C, Vector3(1.0, 6.4, 0.08), Vector3(0, 0, 0.7), Color("#e9dcc0")); for k in 3: m.torno("tabua", Vector3(-1.4 - k * 0.9, 0.35, 0.3 * (k % 2)), [Vector2(0.3, 0), Vector2(0.36, 0.35), Vector2(0.3, 0.7), Vector2(0, 0.7)], 10, Color("#9a7448"))
 		"canoa": Ruas.canoa(m, Vector3(0, 0.30, 0), 0.0, 6.4, Color("#6b4a30")); Veiculos.sentado(m, Vector3(-1.4, 0.66, 0), Color("#d8c9a4")); m.barra("tabua", Vector3(-1.0, 1.35, 0.1), Vector3(-1.2, -0.15, 0.95), 0.05, Color("#c49a68"))
@@ -98,6 +99,27 @@ static func faz(t: String, brasao := "") -> Malha:
 		"lancha":
 			casco(m, {L = 8.5, B = 2.7, fundo = 0.6, meio = 0.85, popa = 0.85, proa = 1.35, chata = 0.88, amurada = 0.35, cheio = 2.4, lanca = 0.9, cai = 0.0, mat = "lataria", cor = Color("#f0f0ec"), faixa = Color("#1f3f5c"), sob = Color("#1f3f5c"), conves = Color("#d8cdb8")}); m.caixa("lataria", Vector3(0.6, 0.5, 0), Vector3(2.4, 0.8, 1.9), Color("#f4f4f0"), "fdetc"); m.quad("vidro_carro", Vector3(1.9, 1.3, 0.95), Vector3(1.9, 1.3, -0.95), Vector3(1.1, 1.95, -0.85), Vector3(1.1, 1.95, 0.85)); m.quad("vidro_carro", Vector3(1.9, 1.3, -0.95), Vector3(1.9, 1.3, 0.95), Vector3(1.1, 1.95, 0.85), Vector3(1.1, 1.95, -0.85)); Veiculos.sentado(m, Vector3(-0.4, 1.0, 0.3), Color("#3a6a8a"), false)
 	return m
+# Peças de cada costado: [x da popa, x da proa, quantas, altura, meia boca]
+const CANHAO := {"nau": [-7.6, 7.2, 6, 1.25, 4.0], "caravela": [-5.4, 4.2, 4, 0.95, 2.95], "escuna": [-6.8, 6.0, 5, 0.85, 2.75], "vapor": [-12.0, 11.0, 4, 1.7, 4.2]}
+static func canhoes(m: Malha, t: String) -> void: # portinholas e canos para fora do casco
+	if not CANHAO.has(t): return
+	var c: Array = CANHAO[t]; var f := Color("#24282a").srgb_to_linear()
+	for i in c[2]: for s in [-1, 1]:
+		var x: float = lerpf(c[0], c[1], i / float(c[2] - 1)); var z: float = s * (c[4] - 0.10 - 0.25 * pow(absf(x) / 13.0, 2.0)); m.caixa("cal", Vector3(x, c[3] - 0.38, z), Vector3(0.9, 0.76, 0.34), Color(0.04, 0.035, 0.03)); m.caixa("tabua", Vector3(x, c[3] + 0.44, z + s * 0.3), Vector3(0.95, 0.07, 0.7), Color("#8a3226"))
+		m.tubo("ferro", [Vector3(x, c[3], z), Vector3(x, c[3] + 0.04, z + s * 0.9), Vector3(x, c[3] + 0.05, z + s * 1.0)], [0.17, 0.12, 0.16], 7, [f, f, f])
+const TORRES := [13.0, -14.0]
+static func torre() -> Malha: # torre de canhões, que gira no convés; canos para +x
+	var m := Malha.new(); var A := Color("#8b9296"); var f := Color("#4a5054").srgb_to_linear(); m.torno("metal", Vector3.ZERO, [Vector2(2.9, 0), Vector2(2.9, 1.3), Vector2(2.6, 1.3), Vector2(2.5, 3.2), Vector2(0, 3.5)], 16, A)
+	for z in [-0.6, 0.6]: m.tubo("ferro", [Vector3(2.0, 2.5, z), Vector3(5.0, 2.7, z), Vector3(7.6, 2.9, z)], [0.26, 0.2, 0.15], 8, [f, f, f])
+	return m
+static func _encouracado(m: Malha) -> void: # navio de guerra a vapor: casco cinza, duas torres de canhões, ponte e chaminés
+	var A := Color("#8b9296"); casco(m, {L = 52.0, B = 9.6, fundo = 2.8, meio = 2.9, popa = 3.1, proa = 4.6, chata = 0.5, amurada = 0.5, cheio = 2.2, lanca = -1.6, cai = 0.4, mat = "ferro", cor = A, faixa = Color("#a9b0b3"), sob = Color("#7a2e24"), conves = Color("#8a7a62")})
+	m.caixa("metal", Vector3(0.5, 2.4, 0), Vector3(17.0, 2.5, 6.0), A); m.caixa("metal", Vector3(5.4, 4.9, 0), Vector3(4.6, 2.6, 4.8), A.lightened(0.08)); m.caixa("vidro_antigo", Vector3(7.72, 6.2, 0), Vector3(0.05, 0.6, 4.2), Color(0.2, 0.3, 0.35)); m.caixa("metal", Vector3(5.4, 7.5, 0), Vector3(5.2, 0.2, 7.4), A)
+	for x in [-1.0, -5.0]: m.torno("ferro", Vector3(x, 4.9, 0), [Vector2(1.05, 0), Vector2(0.95, 5.8), Vector2(1.05, 5.8), Vector2(0.75, 5.8)], 14, A.darkened(0.15)); m.torno("ferro", Vector3(x, 9.7, 0), [Vector2(1.0, 0), Vector2(1.0, 1.0)], 14, Color("#1e1f21"))
+	for x in [4.6, -9.6]: m.barra("ferro", Vector3(x, 4.0, 0), Vector3(x, 17.0, 0), 0.24, A.darkened(0.2)); m.caixa("metal", Vector3(x, 11.6, 0), Vector3(1.7, 0.9, 1.7), A)
+	var f := Color("#4a5054").srgb_to_linear()
+	for s in [-1, 1]: for x in [-6.0, 0.0, 6.0]: m.caixa("metal", Vector3(x, 2.9, s * 3.5), Vector3(1.9, 1.5, 1.1), A.lightened(0.1)); m.tubo("ferro", [Vector3(x, 3.6, s * 4.0), Vector3(x, 3.7, s * 6.3)], [0.13, 0.09], 7, [f, f])
+	bandeira(m, Vector3(-9.6, 15.6, 0), Color("#8a2f24"))
 static func _casa(m: Malha, x: float, y: float, l: float, w: float, h: float) -> void: # convés com janelas
 	m.caixa("cal", Vector3(x, y, 0), Vector3(l, h, w), Color("#f0ece2"), "fdet"); m.caixa("tabua", Vector3(x, y + h, 0), Vector3(l + 1.2, 0.14, w + 1.0), Color("#c9a67c")); var n := int(l / 1.7)
 	for s in [-1, 1]: for k in n: m.caixa("vidro_antigo", Vector3(x - l / 2 + (k + 0.5) * l / n, y + h * 0.45, s * (w / 2 + 0.01)), Vector3(0.8, h * 0.32, 0.03), Color(0.4, 0, 0.3), "ft")
