@@ -552,25 +552,21 @@ function ferasP(ra, k0) {
     f.volta = 1; const pega = h => dist(h.i, f.i) < 5 && (dentro(f.i) || !dentro(h.i)); /* de fora do cerco, só alcança quem está fora */ const casas = list('casa').filter(pega).sort((a, b) => dist(a.i, f.i) - dist(b.i, f.i)), rocas = list('roca').filter(pega); if (eForca(f)) { tomaCidade(f, casas, rocas); continue; }
     if (f.t === 'onca') { const h = casas[0]; if (h) { h.p = Math.max(1, h.p - 1); bump(-1.5); log('Onça ataca perto das casas: uma pessoa morre.', 'mau', h.i); } }
     if (f.t === 'queixada') { const q = rocas.slice(0, 1 + ri(2)); q.forEach(kill); S.est.ali = Math.max(0, (S.est.ali || 0) - 15); if (q.length) log(`Queixadas destroem ${q.length} ${q.length > 1 ? 'roças' : 'roça'}.`, 'mau', f.i); }
-    if (at) { baixasA(f); const q = casas.slice(0, 1 + ri(Math.max(1, Math.min(Math.max(3, Math.round(list('casa').length * .2)), Math.ceil(f.n / 5))))); let m = 0; q.forEach(h => { m += 1 + ri(2); S.disp += fam(h) * .8; kill(h); }); rocas.slice(0, 2).forEach(kill); bump(-5); const a = S.ald.find(z => z.id === f.al); if (a) a.rel += 7; log(`Ataque à borda da cidade: ${m} ${m === 1 ? 'morto' : 'mortos'} e ${q.length} ${q.length === 1 ? 'casa queimada' : 'casas queimadas'}.`, 'mau', f.i); needs(); }
+    if (at) { baixasA(f); const q = casas.slice(0, 1 + ri(Math.max(1, Math.min(Math.max(3, Math.round(list('casa').length * .2)), Math.ceil(f.n / 5))))); let m = 0; S.qm = q.map(h => h.i); S.qmT = (S.qmT || 0) + 1; q.forEach(h => { m += 1 + ri(2); S.disp += fam(h) * .8; kill(h); }); rocas.slice(0, 2).forEach(kill); bump(-5); const a = S.ald.find(z => z.id === f.al); if (a) a.rel += 7; log(`Ataque à borda da cidade: ${m} ${m === 1 ? 'morto' : 'mortos'} e ${q.length} ${q.length === 1 ? 'casa queimada' : 'casas queimadas'}.`, 'mau', f.i); needs(); }
   }
   if (S.feras.some(f => f.fim)) S.feras = S.feras.filter(f => !f.fim);
 }
 // ---------- Defesa: tropas saem dos quartéis e guardas ao encontro da ameaça ----------
 const BASE = { fronteira: { n: 18, q: 1.35, v: 2 }, forte: { n: 10, q: 1.25, v: 1 }, fortemar: { n: 6, q: 1.15, v: 1 }, barra: { n: 14, q: 1.3, v: 1 }, casaforte: { n: 5, q: 1.05, v: 1 }, quartel: { n: 14, q: 1.3, v: 2 }, fortaleza: { n: 12, q: 1.25, v: 1 }, guarda: { n: 7, q: 1.1, v: 1 }, delegacia: { n: 7, q: 1.1, v: 1 }, posto: { n: 4, q: 1, v: 1 } };
 // Homens de cada posto: prontos (sd), recrutas em treino (rc) e os que estão na rua
-const efetivo = b => BASE[b.k].n * BASE[b.k].v, homens = b => b.sd === undefined ? efetivo(b) : b.sd, naRua = b => S.esq.reduce((a, x) => a + (x.b === b.id ? x.n : 0), 0) + S.exp.reduce((a, x) => a + (x.b === b.id ? x.tk || 0 : 0), 0), faltamR = b => Math.max(0, Math.round(efetivo(b) - homens(b) - (b.rc || 0) - naRua(b)));
+const efetivo = b => BASE[b.k].n * BASE[b.k].v + (b.tx || 0), homens = b => b.sd === undefined ? efetivo(b) : b.sd, naRua = b => S.esq.reduce((a, x) => a + (x.b === b.id ? x.n : 0), 0) + S.exp.reduce((a, x) => a + (x.b === b.id ? x.tk || 0 : 0), 0), faltamR = b => Math.max(0, Math.round(efetivo(b) - homens(b) - (b.rc || 0) - naRua(b)));
 const alistaQuote = b => ({ m: Math.round(1.2 * faltamR(b) * Math.max(1, price() * .7)) });
 function alistar(b) { const n = faltamR(b); if (!n) return 'O efetivo já está completo.'; const e = pay(alistaQuote(b)); if (e) return e; b.rc = (b.rc || 0) + n; bump(-.5); log(`${n} ${n > 1 ? 'recrutas se apresentam' : 'recruta se apresenta'} para treinar.`, '', b.i); return ''; }
 function treino() { for (const b of Object.keys(BASE).flatMap(ativos)) { if (b.sd === undefined && !b.rc) continue; const g = Math.ceil((b.rc || 0) / 2); b.sd = Math.min(efetivo(b), homens(b) + g); b.rc = (b.rc || 0) - g; const f = faltamR(b); if (f) b.rc += Math.min(f, (b.k === 'quartel' ? 2 : 1) + (S.support > 60 ? 1 : 0)); if (b.sd >= efetivo(b)) { delete b.sd; delete b.rc; } } }
-const vagas = () => Object.keys(BASE).flatMap(ativos).filter(b => homens(b) >= BASE[b.k].n * .5 && S.esq.filter(x => x.b === b.id).length < BASE[b.k].v), aptas = f => vagas().sort((a, b) => dist(a.i, f.i) - BASE[a.k].n - dist(b.i, f.i) + BASE[b.k].n);
-const tropaQuote = () => ({ m: Math.round(12 * Math.max(1, price() * .7)) }), cacaQuote = () => ({ m: Math.round(15 * Math.max(1, price() * .7)) });
+const vagas = () => Object.keys(BASE).flatMap(ativos).filter(b => homens(b) >= 1), aptas = f => vagas().sort((a, b) => dist(a.i, f.i) - BASE[a.k].n - dist(b.i, f.i) + BASE[b.k].n);
+const cacaQuote = () => ({ m: Math.round(15 * Math.max(1, price() * .7)) });
 const alvoVivo = id => S.feras.find(q => q.id === id && !q.volta && !q.fim);
 function semTropa() { return !Object.keys(BASE).some(tem) ? 'Construa um forte, uma casa da guarda ou um quartel para ter tropa.' : !vagas().length ? 'Não há soldados prontos: a tropa está na rua ou em treino. Aliste recrutas ou construa mais quartéis.' : ''; }
-function enviarTropa(id) {
-  const f = alvoVivo(id); if (!f) return 'A ameaça já passou.'; const st = semTropa(); if (st) return st; const b = aptas(f)[0], p = route(b.i, f.i, 0, 8) || route(b.i, f.i, 0, 9) || route(b.i, f.i, 0, 1); if (!p) return 'Não há caminho até lá.';
-  const e = pay(tropaQuote()); if (e) return e; const B = BASE[b.k], nh = Math.min(B.n, Math.round(homens(b))); b.sd = homens(b) - nh; S.esq.push({ id: S.nf = (S.nf || 0) + 1, f: id, b: b.id, i: b.i, bi: b.i, n: nh, n0: nh, q: B.q }); log(`${nh} homens saem ${b.k === 'quartel' || b.k === 'posto' ? 'do' : 'da'} ${nomeB(b).toLowerCase()} para deter a ameaça.`.replace('da castelo', 'do castelo'), '', b.i); return '';
-}
 function milicia(id) {
   const f = alvoVivo(id); if (!f) return 'A ameaça já passou.'; if (S.esq.some(x => x.mil && x.f === id && !x.volta)) return 'Já há moradores a caminho.'; const h = nearest(f.p[f.p.length - 1], list('casa').filter(q => q.p > 2)); if (!h) return 'Não há moradores para formar uma milícia.';
   const e = pay(cacaQuote()); if (e) return e; const n = 5 + Math.min(eForca(f) ? 32 : 45, Math.floor(S.pop / (eForca(f) ? 60 : 9))); S.esq.push({ id: S.nf = (S.nf || 0) + 1, f: id, mil: 1, i: h.i, bi: h.i, n, n0: n, q: .75 }); log(`${n} moradores se armam e vão ao encontro da ameaça.`, '', h.i); return '';
@@ -578,12 +574,13 @@ function milicia(id) {
 function recolher2(id) { const x = S.esq.filter(q => q.f === id && !q.volta); if (!x.length) return 'Não há tropa em marcha.'; x.forEach(q => { q.volta = 1; }); return ''; }
 function volta(x) { x.volta = 1; x.luta = 0; const d = Math.round(x.n0 - x.n), hs = list('casa').slice(0, 30); if (d > 0) hs.forEach(h => { h.p = Math.max(1, h.p - d / hs.length); }); return d; }
 const mortosT = d => d > 0 ? ` ${d} ${d > 1 ? 'homens morrem' : 'homem morre'} do nosso lado.` : ' Ninguém morre do nosso lado.';
-function combate(x, f) {
+function combate(x, f, pt = 1) { // pt: parte do inimigo que este grupo enfrenta
+  if (!f.lg && gentA(f)) { f.lg = 1; log(`Começa o combate: ${Math.round(S.esq.reduce((a, q) => a + (q.f === f.id && !q.volta ? q.n : 0), 0))} do nosso lado contra ${Math.round(f.n)}.`, 'mau', f.i); }
   x.luta = 1; f.luta = 1;
   if (f.t !== 'ataque' && !eForca(f)) { if (rnd() < .4 + x.n * x.q * .04) { recua(f, `${quem(f)} foge da ${x.mil ? 'milícia' : 'tropa'} e volta para a mata.`); x.volta = 1; x.luta = 0; } else x.n = Math.max(1, x.n - 1); }
   else {
-    const nos = x.n * x.q * (1 + .12 * nLoc('gruta')), eles = f.n; f.n -= nos * (.12 + rnd() * .13); x.n -= eles * (.065 + rnd() * .085);
-    if (f.n <= f.n0 * .45) { f.n = Math.max(1, f.n); recua(f, `A ${x.mil ? 'milícia' : 'tropa'} vence o combate, e ${quem(f).toLowerCase().replace('aldeia', 'Aldeia')} recuam.${mortosT(volta(x))}`); bump(1.5); return; }
+    const nos = x.n * x.q * (1 + .12 * nLoc('gruta')), eles = f.n; const rt = Math.min(2.5, passoAg()); f.n -= nos * (.033 + rnd() * .036) * rt; x.n -= eles * (.018 + rnd() * .0235) * pt * rt;
+    if (f.n <= f.n0 * .45) { f.n = Math.max(1, f.n); recua(f, `A ${x.mil ? 'milícia' : 'tropa'} vence o combate, e o inimigo recua.${mortosT(volta(x))}`); bump(1.5); return; }
   }
   if (x.n <= x.n0 * .4) { x.n = Math.max(1, x.n); log(`A ${x.mil ? 'milícia' : 'tropa'} é derrotada e recua.${mortosT(volta(x))}`, 'mau', x.i); bump(-1); }
 }
@@ -591,8 +588,8 @@ const VISTAT = 5; // tropa e milícia abrem o mapa por onde passam
 function esquadras() {
   for (const f of S.feras) f.luta = 0;
   for (const x of S.esq) {
-    x.s = null; x.luta = 0; const f = x.volta ? null : alvoVivo(x.f); if (!f && !x.volta) x.volta = 1; if (f && dist(x.i, f.i) <= 1.5) { combate(x, f); continue; }
-    if (x.volta && dist(x.i, x.bi) <= 1.5) { x.fim = 1; continue; } const p = route(x.i, f ? f.i : x.bi, 0, 8) || route(x.i, f ? f.i : x.bi, 0, 9) || route(x.i, f ? f.i : x.bi, 0, 1); if (!p || p.length < 2) { x.fim = 1; continue; }
+    x.s = null; x.luta = 0; const f = x.volta ? null : alvoVivo(x.f); if (!f && !x.volta) x.volta = 1; if (f && dist(x.i, f.i) <= 1.5) { const j = S.esq.filter(q => q.f === f.id && !q.volta && dist(q.i, f.i) <= 1.5); combate(x, f, x.n / Math.max(1, j.reduce((a, q) => a + q.n, 0))); continue; }
+    if (x.volta && dist(x.i, x.bi) <= 1.5) { x.fim = 1; continue; } const al = f ? reune(x, f) : x.bi; if (f && al !== f.i && dist(x.i, al) <= 1.5) continue; const p = route(x.i, al, 0, 8) || route(x.i, al, 0, 9) || route(x.i, al, 0, 1); if (!p || p.length < 2) { x.fim = 1; continue; }
     const k = Math.min(Math.max(1, Math.round(2 * passoAg())), p.length - 1); x.s = p.slice(0, k + 1); x.r = f ? p.length - 1 : 0; x.i = p[k]; for (const q of x.s) revela(q, VISTAT);
   }
   for (const x of S.esq) if (x.fim && x.b && S.B[x.b]) { const b = S.B[x.b]; b.sd = Math.min(efetivo(b), homens(b) + Math.round(x.n)); }
@@ -1307,6 +1304,7 @@ function economy() {
   let v = 0; for (let i = 0; i < N; i++) { const r = S.road[i]; if (r > 2) v += r === 5 ? .13 : r === 4 ? .09 : .05; }
   o['Conservação das vias'] = v * GAS.cons.m[S.gas.cons]; o.Funcionários = (S.pop < 9000 ? S.pop : 9000 + (S.pop - 9000) * .62) * ((1 - S.infShare) * .043 + S.infShare * .004) * GAS.func.m[S.gas.func] * (tem('centro') ? .85 : 1) * (1 - .05 * plt('digital'));
   { let q = 0; for (const i of acesos()) q += LUZT[S.luz[i]].up; for (let i = 0; i < N; i++) if (S.esg[i]) q += .025; for (let i = 0; i < N; i++) { if (S.agu[i]) q += .025; if (S.dq[i]) q += S.dq[i] * .025; } o['Serviços públicos'] += q * up * gs; }
+  if (extras()) { o['Soldos da tropa'] = soldoDe(extras()); for (const k of ['Comércio e ofícios', 'Extração']) a[k] *= 1 - foraT(); }
   if (S.ocup) o['Tributo aos ocupantes'] = Math.max(0, Object.values(a).reduce((x, y) => x + y, 0)) * .28;
   for (const k in S.leis) o.Leis += LEIS[k].up * (.5 + price() * .5);
   o.Políticas = Object.keys(S.plt || {}).reduce((a, k) => a + pltCusto(k, plt(k)), 0);
@@ -1417,7 +1415,7 @@ function fazendas() {
   FAZ = { S, t: S.tick, n: S.next, z: ZV, q: fs.length, m }; return m;
 }
 const fazDe = i => fazendas().get(i), cultDe = i => { const f = fazDe(i); return f ? f.cul || 'ali' : null; }, terrasF = b => [...fazendas()].filter(q => q[1] === b).map(q => q[0]), rocasF = b => list('roca').filter(o => fazDe(o.i) === b);
-const bracos = () => Math.min(1, S.pop / 5.5 / Math.max(1, list('roca').length));
+const bracos = () => Math.min(1, S.pop / 5.5 / Math.max(1, list('roca').length)) * (1 - foraT());
 function rendeFaz(b) { // por trimestre, em unidades do que se planta; alimento é contado em rocas()
   const k = b.cul || 'ali', l = rocasF(b), br = bracos() * (S.seca > 0 ? .6 : 1); if (k !== 'caf' && k !== 'acu') return 0; if (k === 'caf') return l.reduce((a, o) => a + .32 * fatorT(o.i, k, b) * (nivelR(o) ? RURAL[nivelR(o)].m : 1), 0) * curva(QCAF, year()) * br; const eg = ativos('engenho'); return l.reduce((a, o) => a + (eg.some(e => dist(e.i, o.i) <= alc(e)) ? .45 : .12) * fatorT(o.i, k, b) * (nivelR(o) ? RURAL[nivelR(o)].m : 1), 0) * br;
 }
@@ -1478,14 +1476,15 @@ const frete = () => cargaAr() + (1 + docas()) * freteB(), freteB = () => cargaMa
 const pol = k => S.pol[k] || (S.pol[k] = { i: ['ali', 'mad', 'ped', 'arg'].includes(k) ? 1 : 0, e: 1 });
 function comercio() {
   const P = {}, U = {}; for (const k in COM) { P[k] = U[k] = 0; if (COLON[k]) continue; S.px[k] = Math.max(.65, Math.min(1.6, (S.px[k] || 1) + (1 - (S.px[k] || 1)) * .08 + (rnd() - .5) * .16)); }
-  poluicao(); pescaria(); cacada(); S.money += Math.round(3 * nLoc('gruta') * price()); P.ali = 16 * nLoc('frut') + cabanas().filter(b => !b.ob).reduce((a, b) => a + pescaCab(b), 0) + S.ald.reduce((a, q) => a + (q.com ? 14 + Math.max(0, q.rel) * .16 : 0), 0) + Math.min(list('roca').length, S.pop / 5.5) * safra() * (1 + .08 * list('matadouro').length) + ativos('pesca').reduce((a, b) => a + peixe(b), 0) + ativos('caca').reduce((a, b) => a + carne(b), 0) + ativos('curral').reduce((a, b) => a + rendeCria(b), 0) + Math.min(list('roca').length, S.pop / 5.5, 12 * ativos('farinha').length) * safra() * .2; for (const b of list('ind')) { const [k, v] = POR_IND[b.q]; P[k] += v * (b.sr ? 1.5 : 1) * peso(b); } CAPS = null; S.trava = S.trava || {};
+  poluicao(); pescaria(); cacada(); S.money += Math.round(3 * nLoc('gruta') * price()); P.ali = 16 * nLoc('frut') + cabanas().filter(b => !b.ob).reduce((a, b) => a + pescaCab(b), 0) + S.ald.reduce((a, q) => a + (q.com ? 14 + Math.max(0, q.rel) * .16 : 0), 0) + Math.min(list('roca').length, S.pop / 5.5) * (1 - foraT()) * safra() * (1 + .08 * list('matadouro').length) + ativos('pesca').reduce((a, b) => a + peixe(b), 0) + ativos('caca').reduce((a, b) => a + carne(b), 0) + ativos('curral').reduce((a, b) => a + rendeCria(b), 0) + Math.min(list('roca').length, S.pop / 5.5, 12 * ativos('farinha').length) * safra() * .2; for (const b of list('ind')) { const [k, v] = POR_IND[b.q]; P[k] += v * (b.sr ? 1.5 : 1) * peso(b); } CAPS = null; S.trava = S.trava || {};
   const novoP = Math.max(0, 1 - S.pop / 300); // povoado novo: a lenha e os barracos pesam mais, e parte do povo cata madeira sozinha
   for (const b of ativos('madeireira')) P.mad += corte(b); if (novoP && matasDe(S.center, 9) > 10) P.mad += Math.min(1.1, S.pop / 45) * novoP;
   const greveO = greve('operarios') ? 0 : 1, fab = list('fabrica'), obra = Object.values(S.B).filter(b => b.ob).length, v = S.pop;
   for (const f of fab) if (f.s !== 2) P.tec += 7 * greveO * peso(f); const sid = fab.filter(f => f.s === 2).length * greveO, pode = Math.min(sid, ((S.est.fer || 0) + P.fer) / 7, ((S.est.car || 0) + P.car) / 6);
   for (const o of list('oficina')) P.tec += .9 * peso(o);
   U.fer = v / 600 + list('oficina').length * .1 + sid * 7; U.car = sid * 6 + (S.rail.length ? 6 : 0) + acesos().filter(i => S.luz[i] === 2).length * .12; P.aco = pode * 6; U.aco = (S.rail.length ? 3 : 0) + v / 3000;
-  U.ali = v; U.mad = v / 130 + obra * .35 + novoP * (.7 + obra * .3); U.ped = v / 260 + S.vias.length * 2; U.arg = v / 190 + obra * .3; U.que = S.era > 1 && year() >= 1865 ? v / 1500 : 0; U.tec = v / (year() >= 1880 ? 75 : year() >= 1830 ? 100 : 140); for (const k of ['mad', 'ped', 'arg', 'fer', 'tec', 'que']) U[k] *= 1 + .5 * Math.max(0, (cheioE(k) - .6) / .4); // estoque cheio barateia, e o povo compra mais
+  { const q = 1 - foraT(); if (q < 1) for (const k in P) if (k !== 'ali') P[k] *= q; }
+  U.ali = v + racaoDe(extras()); U.mad = v / 130 + obra * .35 + novoP * (.7 + obra * .3); U.ped = v / 260 + S.vias.length * 2; U.arg = v / 190 + obra * .3; U.que = S.era > 1 && year() >= 1865 ? v / 1500 : 0; U.tec = v / (year() >= 1880 ? 75 : year() >= 1830 ? 100 : 140); for (const k of ['mad', 'ped', 'arg', 'fer', 'tec', 'que']) U[k] *= 1 + .5 * Math.max(0, (cheioE(k) - .6) / .4); // estoque cheio barateia, e o povo compra mais
   let cabe = frete(); const cabe0 = cabe; S.com = {}; S.falta = []; let ti = 0, te = 0;
   for (const k in COM) { // alimento tem prioridade no porto
     if (COLON[k]) continue; // vão com a frota do reino
@@ -1564,7 +1563,7 @@ const OPO = {
 const LID = [['Anselmo', 'Benedita', 'Cipriano', 'Damiana', 'Elesbão', 'Felícia', 'Gaspar', 'Honorata', 'Inácio', 'Jacinta', 'Leôncio', 'Mafalda'], ['Peroba', 'do Rosário', 'Trovão', 'das Neves', 'Caldeira', 'Tamanco', 'Figueiró', 'Boaventura', 'Quaresma', 'Laranjal']];
 const PROT = 60, REV = 85, ORG = 30;
 const opo = t => S.opo.find(g => g.t === t), greve = t => { const g = opo(t); return !!g && g.f >= PROT; };
-const tropa = () => ativos('guarda').length + ativos('delegacia').length + 2 * ativos('fortaleza').length + 3 * ativos('quartel').length + ativos('posto').length * .5 + 1.5 * ativos('forte').length + 3 * ativos('fronteira').length + ativos('fortemar').length + 2 * ativos('barra').length + .5 * ativos('casaforte').length;
+const tropa = () => ativos('guarda').length + ativos('delegacia').length + 2 * ativos('fortaleza').length + 3 * ativos('quartel').length + ativos('posto').length * .5 + 1.5 * ativos('forte').length + 3 * ativos('fronteira').length + ativos('fortemar').length + 2 * ativos('barra').length + .5 * ativos('casaforte').length + extras() / 12;
 function opositores() {
   for (const t in OPO) {
     const O = OPO[t]; let g = opo(t); const q = O.on() ? Math.max(0, Math.min(1, O.v())) : 0;
@@ -1966,7 +1965,7 @@ function diplomacia(k, id) {
 }
 // ---------- Conflitos entre aldeias: rixas crescem, bandos marcham, alguém pede ajuda, e um dia acaba ----------
 function acabaGuerra(g, v) { S.gue = S.gue.filter(q => q !== g); S.ban = S.ban.filter(b => !b.g || b.g !== g.id || (b.volta = 1)); S.rix[par(g.a, g.b)] = v ? -25 : 15; }
-function bandos() { for (const b of S.ban) { b.g0 = b.gg; if (b.volta) { b.gg -= 1.1 * passoAg(); if (b.gg <= 0) b.fim = 1; } else { b.gg = Math.min(b.p.length - 1, b.gg + .8 * passoAg()); if (b.gg >= b.p.length - 2) batalha(b); } b.i = b.p[Math.max(0, Math.round(b.gg))]; } if (S.ban.some(b => b.fim)) S.ban = S.ban.filter(b => !b.fim); }
+function bandos() { for (const b of S.ban) { b.g0 = b.gg; if (b.luta > 0) b.luta--; else if (b.volta) { b.gg -= 1.1 * passoAg(); if (b.gg <= 0) b.fim = 1; } else { b.gg = Math.min(b.p.length - 1, b.gg + .8 * passoAg()); if (b.gg >= b.p.length - 2) batalha(b); } b.i = b.p[Math.max(0, Math.round(b.gg))]; } if (S.ban.some(b => b.fim)) S.ban = S.ban.filter(b => !b.fim); }
 function batalha(b) {
   b.volta = 1; const a = aldId(b.de), d = aldId(b.al), g = S.gue.find(q => q.id === b.g); if (!a || !d || !g) return; const gd = guerreiros(d); const fa = b.n * (a.per === 'guerreira' ? 1.35 : 1) * (g.aj === a.id ? 1.6 : 1) * (.6 + rn2() * .8), fd = gd * .6 * (d.per === 'guerreira' ? 1.35 : 1) * (g.aj === d.id ? 1.6 : 1) * (.7 + rn2() * .8), v = fa > fd, pd = Math.round(2 + (v ? .07 : .03) * d.p), pa = Math.round(1 + b.n * (v ? .2 : .5));
   d.p = Math.max(8, d.p - pd); a.p = Math.max(8, a.p - pa); b.n = Math.max(2, b.n - pa); b.luta = 6; g.f += v === (g.a === a.id) ? 1 : -1; if (a.con || d.con) log(`${a.con ? a.n : 'Uma aldeia distante'} ataca ${d.con ? d.n : 'outra aldeia'}${v ? ' e vence' : ', mas é repelida'}.`, 'mau', d.i);
@@ -2134,7 +2133,7 @@ function classes(q, todas) { // quem mora onde: renda conforme trabalho, serviç
 }
 function social() { // a cada trimestre
   if (!S.soc) { S.soc = soc0(); S.soc.novo = 1; } const s = S.soc, y = year(), seg = S.need.seguranca ?? (S.pop < 180 ? .8 : .4), vai = (k, v, t = .12) => { s[k] += (ate01(v) - s[k]) * (s.novo ? 1 : t); };
-  s.vag = Math.round(postosT() * (fx('frente') ? 1.12 : 1)); s.frc = Math.round(S.pop * (y < 1890 ? .5 : .44)); const pe = curva(PESOEDU, y), edu = S.need.educacao ?? (y < 1800 ? .5 : .3);
+  s.vag = Math.round(postosT() * (fx('frente') ? 1.12 : 1)); s.frc = Math.max(1, Math.round(S.pop * (y < 1890 ? .5 : .44)) - extras()); const pe = curva(PESOEDU, y), edu = S.need.educacao ?? (y < 1800 ? .5 : .3);
   vai('emp', s.vag / Math.max(1, s.frc)); vai('edu', edu + (fx('curso') ? .15 : 0), .06); const pros = .55 * s.emp + .45 * (s.edu * pe + .6 * (1 - pe));
   vai('des', .95 - .75 * pros + .12 * S.infShare - (S.leis.aforamento ? .04 : 0) - .05 * Math.min(2, ativos('conjunto').length), .08);
   const al = proibido() && (S.parc || []).some(p => p.on) ? .22 : 0, rota = ate01((y - 1955) / 30) * .22, porta = saidas().length ? tem('alfandega') || y > 1960 && ativos('delegacia').length > 1 ? .03 : .14 : 0;

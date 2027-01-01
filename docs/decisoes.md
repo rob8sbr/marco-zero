@@ -106,6 +106,11 @@ João gostou dos gráficos e apontou problemas de interface e de terreno. Feito:
 - **Missionários** saem da capela; a tribo aceita ou reage. Catequizada, vira comunidade não urbanizada em volta de uma ermida.
 - **Pasto** cercado, com porteira.
 
+### Tropa e batalhas (João, 01/01/2027)
+- Contra um ataque sai toda a tropa pronta, de todos os postos, sem limite de 12 homens. Os grupos se juntam no posto mais perto do inimigo.
+- Cada posto treina soldados além da guarnição fixa. Eles custam contos no treino, soldo e comida a cada trimestre, e deixam de trabalhar.
+- As batalhas são animadas: linhas de tiro com fumaça, flechas, investida corpo a corpo, baixas no chão. Sem sangue.
+
 ### Depois
 Viadutos; faixa de grama entre calçada e rua nas arborizadas.
 

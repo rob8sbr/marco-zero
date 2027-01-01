@@ -9,7 +9,7 @@ function semanaSanto() {
 const listaSanto = () => celZ(Z.CEMITERIO).map(i => [i, (S.cov || {})[i] || []]);
 const listaLixo = () => celZ(Z.LIXO).map((i, k) => [i, year() < LIMPEZA ? .35 : k ? .12 : Math.max(.12, Math.min(1, Math.round(S.lxf / CHEIO * 8) / 8)), year() >= ATERRO ? 1 : 0]);
 // ---------- Quem anda pelo mapa, com nome e cores ----------
-function rotuloT(x) { const f = S.feras.find(q => q.id === x.f), n = Math.max(1, Math.round(x.n)); return `${x.mil ? 'Milícia' : 'Tropa'}: ${n} ${n > 1 ? 'homens' : 'homem'}${x.luta ? '\nem combate' : x.volta || !f ? '\nvolta para casa' : '\nvai ao encontro ' + (eForca(f) ? 'da força inimiga' : f.t === 'onca' ? 'da onça' : f.t === 'queixada' ? 'das queixadas' : 'dos guerreiros')}`; }
+function rotuloT(x) { const f = S.feras.find(q => q.id === x.f), n = Math.max(1, Math.round(x.n)); return `${x.mil ? 'Milícia' : 'Tropa'}: ${n} ${n > 1 ? 'homens' : 'homem'}${x.luta ? '\nem combate' : f && x.enc !== undefined && !x.volta ? '\nreúne-se com os outros' : x.volta || !f ? '\nvolta para casa' : '\nvai ao encontro ' + (eForca(f) ? 'da força inimiga' : f.t === 'onca' ? 'da onça' : f.t === 'queixada' ? 'das queixadas' : 'dos guerreiros')}`; }
 const rotuloF = f => { const n = Math.max(1, Math.round(f.n)); return feraN(f) + (f.t === 'onca' || f.t === 'queixada' ? '' : `: ${n}`) + (f.luta ? '\nem combate' : f.cer ? '\ncerco à cidade' : f.volta ? '\nvão embora' : ''); };
 function parados() { // multidões na rua e tropa de ocupação
   const o = []; for (const g of S.opo || []) if (g.es > 1 && g.i >= 0) o.push(['opo' + g.t, 'protesto', g.es === 3 ? 'revolta' : '', g.es === 3 ? 34 : 20, X(g.i) + .5, Y(g.i) + .5, `${OPO[g.t].n}\n${g.es === 3 ? 'em revolta' : 'em protesto'}`, '', []]);

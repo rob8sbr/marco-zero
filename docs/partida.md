@@ -1,4 +1,4 @@
-# A partida jogável (versão 0.16)
+# A partida jogável (versão 0.17)
 
 O jogo tem duas partes que conversam por linhas de texto (JSON):
 
@@ -89,3 +89,10 @@ Prédios públicos, palacetes e prédios antigos em `jogo/publicos.gd`; obras, p
 - Missões em `S.mis`: `ida`, `fica` (`con` de 0 a 100), `volta`. `recep(a)` é a chance de aceitar. `converte()` troca a aldeia por ermida, casas rurais e roças, e entra em `S.rurais` com `mi`.
 - Cerca do pasto: `_cerca()` em `cidade.gd`, madeira até 1890 e arame depois; a vaca não sai (`_livre_t`).
 - Conferir: `testes/terra.js`.
+
+## Tropa e combate (0.17)
+- `regras/tropa.js`: `b.tx` são os treinados além da guarnição; `extras()`, `foraT()` (braços fora do trabalho), `soldoDe()`, `racaoDe()`, `treinar()`, `dispensar()`, `semanaTropa()` (sem dinheiro, 20% desertam por trimestre). Teto: `ALOJ` por posto e 15% do povo.
+- `enviarTropa()` manda todos os postos contra gente armada; contra bicho, até 12 do posto mais próximo. `reune()` é o ponto de encontro, por no máximo 6 semanas.
+- `andam()` manda na posição 9 o adversário (`tropa23`, `fera7`, ou `@quadra` no cerco) e na 10 o forte que atira no grupo.
+- `jogo/bandos.gd` forma as linhas (`_linhas()`), procura chão livre (`_campo()`) e derruba as baixas (`_perde()`); `jogo/luta.gd` faz fumaça, clarão, flechas, poeira e caídos. No desenho, alfa 0,56 é arma e 0,44 é o braço.
+- Ruídos novos: `tiro`, `grito`, `ferro`, `golpe`, `flecha`.
