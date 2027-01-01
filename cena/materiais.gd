@@ -44,13 +44,14 @@ static func de(k: String) -> Material:
 	if k == "fachada": m.shader = load("res://shaders/fachada.gdshader"); return m
 	if k == "guarda":
 		var g := StandardMaterial3D.new(); g.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; g.albedo_color = Color(0.62, 0.76, 0.76, 0.22); g.roughness = 0.04; g.metallic_specular = 0.9; g.cull_mode = BaseMaterial3D.CULL_DISABLED; feitos[k] = g; return g
-	if k in ["lataria", "vidro_carro", "borracha", "luz", "farol", "lanterna"]:
+	if k in ["lataria", "vidro_carro", "borracha", "luz", "luz_gas", "farol", "lanterna"]:
 		var g := StandardMaterial3D.new(); g.vertex_color_use_as_albedo = true; feitos[k] = g
 		match k:
 			"lataria": g.roughness = 0.32; g.metallic = 0.25; g.clearcoat_enabled = true; g.clearcoat = 0.9; g.clearcoat_roughness = 0.06
 			"vidro_carro": g.vertex_color_use_as_albedo = false; g.albedo_color = Color("#0d1214"); g.roughness = 0.05; g.metallic_specular = 0.9
 			"borracha": g.roughness = 0.85
 			"farol", "lanterna": g.roughness = 0.12; g.emission_enabled = true; g.emission = Color(1, 0.93, 0.8) if k == "farol" else Color(1, 0.05, 0.03); g.emission_energy_multiplier = 0.0; de_noite[k] = 5.0 if k == "farol" else 2.0
+			"luz_gas": g.vertex_color_use_as_albedo = false; g.albedo_color = Color("#dfe8dc"); g.emission_enabled = true; g.emission = Color(0.86, 0.98, 0.72); g.emission_energy_multiplier = 0.0; de_noite[k] = 9.0
 			"luz": g.vertex_color_use_as_albedo = false; g.albedo_color = Color("#e8e2d0"); g.emission_enabled = true; g.emission = Color(1, 0.74, 0.42); g.emission_energy_multiplier = 0.0; de_noite[k] = 7.0
 		return g
 	if k == "folha_palma" or k == "tronco_verde": # verde liso, sem foto

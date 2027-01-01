@@ -13,7 +13,7 @@ func limpa() -> void:
 	espera()
 	for c in get_children(): if c != selos: c.queue_free()
 	bandos.limpa(); naval.limpa(); santo = {}; monturo = {}; santo_n = []
-	pred = {}; blocos = {}; via_nos = {}; via_m = {}; mata_m = {}; capim = {}; ocupa = {}; mata_suja = {}; via_suja = {}; verdes = {}; ald_n = []; com_n = []; praca_n = null; praca_nv = 0; roca_m = {}; roca_s = {}; clareira = {}; mata = PackedByteArray(); sab = PackedByteArray(); mostra_selos(); lampadas = []
+	pred = {}; blocos = {}; via_nos = {}; via_m = {}; mata_m = {}; capim = {}; ocupa = {}; mata_suja = {}; via_suja = {}; verdes = {}; elev = {}; elev_c = {}; ald_n = []; com_n = []; praca_n = null; praca_nv = 0; roca_m = {}; roca_s = {}; clareira = {}; mata = PackedByteArray(); sab = PackedByteArray(); mostra_selos(); lampadas = []
 	if arv.is_empty(): prepara()
 func espera() -> void:
 	for t in tarefas: WorkerThreadPool.wait_for_task_completion(t.id)
@@ -29,6 +29,18 @@ func prepara() -> void: # árvores e moitas, feitas uma vez
 
 const SENT := [Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0), Vector2(0, -1)]
 var aves := {}
+var elev := {}; var elev_c := {} # viadutos de avenida, e a que viaduto pertence cada quadra
+func _elevados(l: Array) -> void:
+	var novo := {}
+	for e in l: novo[int(e[0])] = {id = int(e[0]), h = int(e[1]) > 0, a = int(e[2]), b = int(e[3]), m = int(e[4]), f = int(e[5]), y = int(e[6]), x = e[7]}
+	for k in elev.keys(): if str(novo.get(k, "")) != str(elev[k].v): _toca_elev(elev[k].v); elev[k].n.queue_free(); elev.erase(k)
+	for k in novo: if not elev.has(k): var n := MeshInstance3D.new(); n.mesh = Elevado.faz(novo[k]).pronta(Materiais.de); add_child(n); elev[k] = {v = novo[k], n = n}; _toca_elev(novo[k])
+	elev_c = {}; for k in elev: for i in _quadras_elev(elev[k].v): elev_c[i] = elev[k].v
+func _quadras_elev(v: Dictionary) -> Array:
+	var o := []
+	for s in range(v.a, v.b + 1): for p in [v.m - 1, v.m]: o.append(p * Mapa.W + s if v.h else s * Mapa.W + p)
+	return o
+func _toca_elev(v: Dictionary) -> void: for i in _quadras_elev(v): _suja_ave(i)
 func _suja_ave(i: int) -> void:
 	_suja_via(i); for y in [-2, 0, 2]: for x in [-2, 0, 2]: var k := Vector2i((Mapa.X(i) + x) / 16, (Mapa.Y(i) + y) / 16); via_suja[k] = true; mata_suja[k] = true
 func contramao(i: int, j: int) -> bool: # de i para j, na mesma avenida, contra o sentido da pista
@@ -39,7 +51,7 @@ func _miolo(i: int) -> bool: # o meio do cruzamento de duas avenidas é pista, n
 	return aves.has(i - 1) or aves.has(i + 2) or aves.has(i - W) or aves.has(i + 2 * W)
 static func _alto(p: Vector2, y: float) -> Vector3: return Vector3(p.x, Mapa.sobre(p.x, p.y) + y, p.y)
 func _canteiro(i: int) -> Dictionary: # só a pista de número menor desenha, para não repetir
-	var a: Dictionary = aves[i]; if i > a.p: return {}
+	var a: Dictionary = aves[i]; if i > a.p or elev_c.has(i): return {}
 	var u: Vector2 = SENT[a.d]; var o := {c = a.c, u = u, m = (via_nos[i].p + via_nos[a.p].p) / 2, ab = a.ab, x = i, t = mini(via_nos[i].t, via_nos[a.p].t)}
 	for s in [1, -1]: var j: int = i + int(u.x) * s + int(u.y) * s * Mapa.W; o["f%d" % s] = aves.has(j) and aves[j].d == a.d and not aves[j].ab; o["r%d" % s] = via_nos.has(j) and via_nos[j].t > 2
 	if a.c: for k in [2, 3, 4]: # o corredor atravessa o cruzamento e continua do outro lado
@@ -66,6 +78,7 @@ func recebe(m: Dictionary) -> void:
 		var an := aves.duplicate(); aves = {}; for e in m.ave: aves[int(e[0])] = {d = int(e[1]), p = int(e[2]), c = int(e[3]), ab = int(e[4]) > 0}
 		for i in an: if str(aves.get(i, "")) != str(an[i]): _suja_ave(i)
 		for i in aves: if not an.has(i): _suja_ave(i)
+	if m.has("vdt"): _elevados(m.vdt)
 	centro = int(m.cen); praca = int(m.pz); quinas = []
 	if praca: var c := (Vector2(Mapa.X(centro), Mapa.Y(centro)) + Vector2(0.5, 0.5)) * L; for q in [Vector2(-2, -2), Vector2(2, -2), Vector2(2, 2), Vector2(-2, 2)]: quinas.append(c + q * L)
 	if m.has("sab"): var n := Marshalls.base64_to_raw(m.sab); _suja_mata(sab, n); sab = n
@@ -512,7 +525,8 @@ static func ruas(m: Malha, l: Array) -> void:
 		m.T = Transform3D.IDENTITY
 
 static func _poste(m: Malha, n: int) -> void:
-	if n < 3: Ruas.poste_antigo(m, Vector3.ZERO)
+	if n == 1: Ruas.poste_oleo(m, Vector3.ZERO)
+	elif n == 2: Ruas.poste_gas(m, Vector3.ZERO)
 	else: Ruas.poste_novo(m, Vector3.ZERO, Vector3(-0.7, 0, -0.7))
 static func _ponte(m: Malha, a: Vector2, b: Vector2, w: float, t: int) -> void:
 	var d := (b - a).normalized(); var s := Vector2(-d.y, d.x) * w / 2; var mat := "tabua" if t < 4 else "pedra"
@@ -619,7 +633,7 @@ func _mata(k: Vector2i) -> void:
 			var s := 0.42 + h * 0.75; var T := Transform3D(Basis(Vector3.UP, h * 40.0).scaled(Vector3.ONE * s), Vector3(p.x, Mapa.altura(p.x, p.z) - 0.1, p.z)); var v: int = [0, 1, 2, 3, 6, 7, 0, 2, 4, 3][int(h * 1000) % 10]
 			for f in 2: if not D.has([v, f]): D[[v, f]] = []
 			D[[v, 0]].append(T); D[[v, 1]].append(T); continue
-		if aves.has(i) and i < aves[i].p and aves[i].c == 0 and not aves[i].ab and via_nos.has(i) and via_nos.has(aves[i].p) and mini(via_nos[i].t, via_nos[aves[i].p].t) > 3: # árvores do canteiro: uma espécie por avenida
+		if aves.has(i) and i < aves[i].p and not elev_c.has(i) and aves[i].c == 0 and not aves[i].ab and via_nos.has(i) and via_nos.has(aves[i].p) and mini(via_nos[i].t, via_nos[aves[i].p].t) > 3: # árvores do canteiro: uma espécie por avenida
 			var ao: Vector2 = (via_nos[i].p + via_nos[aves[i].p].p) / 2; var linha: int = b if aves[i].d % 2 == 0 else a; var v: int = [6, 2, 4, 7][linha % 4]
 			var T := Transform3D(Basis(Vector3.UP, i * 1.7).scaled(Vector3.ONE * ([0.62, 0.40, 0.46, 0.60][linha % 4] + 0.08 * absf(sin(i * 3.1)))), Vector3(ao.x, Mapa.sobre(ao.x, ao.y) + 0.1, ao.y)); for f in 2:
 				if not D.has([v, f]): D[[v, f]] = []
@@ -722,6 +736,10 @@ func _verde(b: Dictionary) -> void:
 	if arv.is_empty() or not VERDES.has(b.k) or b.ob > 0: return
 	var no := Node3D.new(); add_child(no); verdes[id] = no; var cel: Array = b.get("c", [b.i]); var r := RandomNumberGenerator.new(); r.seed = id; var c := Vector2.ZERO; for j in cel: c += Vector2(Mapa.X(int(j)) + 0.5, Mapa.Y(int(j)) + 0.5) * L / cel.size()
 	var m := Malha.new(); var R := sqrt(cel.size()) * L * 0.5
+	if b.k == "jardim" and int(b.get("m", 0)) > 0: # passeio público, com o portão virado para a rua
+		var gv := 0.0; var mn := 99; var dt := [Vector2(0, 1), Vector2(1, 0), Vector2(0, -1), Vector2(-1, 0)]
+		for g in 4: for d in range(1, 4): var q: Vector2 = c + dt[g] * (R + d * L - L * 0.5); if d < mn and via_nos.has(Mapa.quadra(Vector3(q.x, 0, q.y))): mn = d; gv = g * PI / 2
+		Passeio.faz(no, c, L * (2.0 if cel.size() > 1 else 1.0), gv, arv, id); return
 	if b.k in ["jardim", "pracinha", "parque", "parquelin"]:
 		for v in 4: var d := Vector2.from_angle(v * PI / 4); Cidade.faixa(m, "saibro" if Materiais.M.has("saibro") else "terra", c - d * R * 0.92, c + d * R * 0.92, 1.8, 0.07, Color(1.0, 0.94, 0.86))
 		Cidade.roda(m, "cais", c, minf(R * 0.4, 6.0), 0.1, Color.WHITE); m.T = Transform3D(Basis(), Vector3(c.x, Mapa.altura(c.x, c.y) + 0.1, c.y)); m.torno("cantaria", Vector3.ZERO, [Vector2(1.7, 0), Vector2(1.7, 0.55), Vector2(1.45, 0.55), Vector2(1.45, 0.3), Vector2(0.3, 0.3), Vector2(0.22, 1.5), Vector2(0.7, 1.7), Vector2(0, 1.75)], 16, Color("#e8dfd0")); m.T = Transform3D.IDENTITY

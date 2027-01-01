@@ -122,6 +122,15 @@ static func poste_antigo(m: Malha, p: Vector3) -> void:
 	m.torno("luz", p + Vector3(0, 3.42, 0), [Vector2(0.12, 0), Vector2(0.21, 0.5)], 6, Color.WHITE); m.torno("ferro", p + Vector3(0, 3.9, 0), [Vector2(0.27, 0), Vector2(0.25, 0.06), Vector2(0.1, 0.24), Vector2(0.04, 0.34), Vector2(0, 0.42)], 6, c)
 	for k in 6: var a := TAU * k / 6; m.barra("ferro", p + Vector3(cos(a) * 0.125, 3.42, sin(a) * 0.125), p + Vector3(cos(a) * 0.215, 3.92, sin(a) * 0.215), 0.02, c)
 
+static func poste_oleo(m: Malha, p: Vector3) -> void: # lampião a óleo: esteio de madeira, mão de ferro e lanterna quadrada pendurada
+	var t := Color(0.62, 0.48, 0.36); var c := Color("#26211c"); m.barra("tora", p - Vector3(0, 0.3, 0), p + Vector3(0, 3.5, 0), 0.19, t); m.barra("ferro", p + Vector3(0, 3.3, 0), p + Vector3(0.85, 3.3, 0), 0.05, c); m.barra("ferro", p + Vector3(0.06, 2.8, 0), p + Vector3(0.55, 3.28, 0), 0.035, c); m.barra("ferro", p + Vector3(0.75, 3.3, 0), p + Vector3(0.75, 3.08, 0), 0.025, c)
+	m.torno("ferro", p + Vector3(0.75, 2.9, 0), [Vector2(0.24, 0), Vector2(0.06, 0.16), Vector2(0, 0.2)], 4, c); m.torno("luz", p + Vector3(0.75, 2.52, 0), [Vector2(0.13, 0), Vector2(0.19, 0.38)], 4, Color.WHITE); m.torno("ferro", p + Vector3(0.75, 2.46, 0), [Vector2(0, 0), Vector2(0.15, 0), Vector2(0.15, 0.06)], 4, c)
+static func poste_gas(m: Malha, p: Vector3) -> void: # iluminação a gás: coluna de ferro trabalhada, travessa para a escada do acendedor e lanterna de vidro com chaminé
+	var c := Color("#1d3029"); m.torno("ferro", p, [Vector2(0.28, 0), Vector2(0.28, 0.16), Vector2(0.19, 0.24), Vector2(0.17, 0.85), Vector2(0.22, 0.92), Vector2(0.10, 1.05), Vector2(0.07, 1.5), Vector2(0.06, 3.3), Vector2(0.13, 3.38), Vector2(0.06, 3.48), Vector2(0.06, 3.72)], 12, c)
+	m.barra("ferro", p + Vector3(-0.5, 3.18, 0), p + Vector3(0.5, 3.18, 0), 0.045, c); for s in [-1, 1]: m.torno("ferro", p + Vector3(s * 0.52, 3.12, 0), [Vector2(0, 0), Vector2(0.055, 0.06), Vector2(0, 0.12)], 7, c); m.barra("ferro", p + Vector3(s * 0.34, 3.2, 0), p + Vector3(s * 0.06, 3.62, 0), 0.03, c)
+	m.torno("luz_gas", p + Vector3(0, 3.76, 0), [Vector2(0.14, 0), Vector2(0.28, 0.62)], 6, Color.WHITE); m.torno("ferro", p + Vector3(0, 4.36, 0), [Vector2(0.34, 0), Vector2(0.31, 0.07), Vector2(0.12, 0.27), Vector2(0.09, 0.42), Vector2(0.14, 0.46), Vector2(0, 0.6)], 6, c)
+	for k in 6: var a := TAU * k / 6; m.barra("ferro", p + Vector3(cos(a) * 0.145, 3.76, sin(a) * 0.145), p + Vector3(cos(a) * 0.285, 4.38, sin(a) * 0.285), 0.022, c)
+
 static func poste_novo(m: Malha, p: Vector3, d: Vector3) -> void:
 	var c := Color("#4a4f54"); m.torno("ferro", p, [Vector2(0.14, 0), Vector2(0.14, 0.5), Vector2(0.09, 0.55), Vector2(0.06, 7.4), Vector2(0, 7.42)], 10, c); m.barra("ferro", p + Vector3(0, 7.2, 0), p + Vector3(0, 7.7, 0) + d * 2.0, 0.08, c); m.barra("ferro", p + Vector3(0, 7.7, 0) + d * 1.9, p + Vector3(0, 7.75, 0) + d * 2.8, 0.26, c, 0.08); m.barra("luz", p + Vector3(0, 7.64, 0) + d * 2.0, p + Vector3(0, 7.69, 0) + d * 2.7, 0.2, Color.WHITE, 0.04)
 

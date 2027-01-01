@@ -2105,7 +2105,7 @@ const CONSUMO = [[1949, 0], [1955, .8], [1980, 1.1], [2001, 1.35], [2030, 1.55]]
 const LEVA = { terminal: 6000, bondes: 2500, metro: 7000, vlt: 6000, bici: 800 }, GERA = { usina: 14000, subest: 18000, eolico: 12000, solar: 9000 }, RENDE = { shopping: 42, edificio: 24, polotec: 62, estadio: 8 }, MORA = 600;
 const fx = k => !!S.fx && (S.fx[k] || 0) > S.tick, liga = (k, anos) => { S.fx[k] = S.tick + anos * 4; }, idosos = () => curva(IDOSOS, year());
 function transito() { // S.jam: 0 anda livre, 1 parou. S.cole: parte das viagens feita em transporte coletivo
-  S.jam = 0; S.cole = 0; if (year() < 1950 || S.pop < 1500) return; let vaga = 60; for (let i = 0; i < N; i++) { const r = S.road[i]; if (r > 2) vaga += r === 5 ? 4.5 : r === 4 ? 2.2 : .6; } for (const k in S.ave || {}) if (viaAve(+k)) vaga += 5.5; /* b.hs: avenida */ vaga += 700 * ativos('viaduto').length;
+  S.jam = 0; S.cole = 0; if (year() < 1950 || S.pop < 1500) return; let vaga = 60; for (let i = 0; i < N; i++) { const r = S.road[i]; if (r > 2) vaga += r === 5 ? 4.5 : r === 4 ? 2.2 : .6; } for (const k in S.ave || {}) if (viaAve(+k)) vaga += 5.5; /* b.hs: avenida */ vaga += 700 * ativos('viaduto').length + vagaVd();
   let v = 0; for (const k in LEVA) { const n = ativos(k).length; v += LEVA[k] * (k === 'metro' && n < 2 ? .25 * n : n); } v += levaCor(); S.cole = Math.min(.75, .8 * v * (1 + .12 * plt('passe')) / S.pop);
   const carros = (S.pop * curva(CARROS, year()) + 260 * ativos('edificio').length) * (1 - S.cole) * (S.leis.rodizio ? .82 : 1) * (fx('petroleo') ? .85 : 1); S.carros = Math.round(carros); S.jam = Math.max(0, Math.min(1, (carros / vaga - .35) / .9));
 }

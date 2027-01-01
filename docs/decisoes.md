@@ -115,8 +115,13 @@ João gostou dos gráficos e apontou problemas de interface e de terreno. Feito:
 - Navios inimigos e fortes da costa trocam tiros de canhão à vista do jogador. Os navios danificam o forte e matam parte da guarnição (João, 01/01/2027, 0.19). Forte com 100% de avaria vira ruína e pode ser reerguido.
 - A torre de vigia evolui com o tempo: arqueiros, mosqueteiros, atiradores, metralhadoras, posto de vigilância. Ela não perde mais a função com a idade.
 
+### 01/01/2027, versão 0.20
+- **Viaduto de avenida**, a partir de 1940: a avenida passa por cima do cruzamento, e a rua e as faixas de acesso ficam embaixo. Escolhe-se na ficha da avenida. Não convive com corredor de bonde ou ônibus.
+- **Passeio público** tem desenho próprio: gradil, portão, coreto, lago com ponte, palmeiras.
+- **Lampião a óleo** de madeira e **poste a gás** de ferro são diferentes.
+
 ### Depois
-Viadutos; faixa de grama entre calçada e rua nas arborizadas.
+Faixa de grama entre calçada e rua nas arborizadas.
 
 ## O que falta em relação ao plano
 - Do jogo original: animação de abertura e galeria de construções.

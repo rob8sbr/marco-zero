@@ -120,18 +120,28 @@ func _move(a: Dictionary, dt: float, fila: Dictionary) -> void:
 		if a.pos != Vector3.INF: return
 	var pa: Vector2 = cid.via_nos[a.a].p; var pb: Vector2 = cid.via_nos[a.b].p; var L := maxf(pa.distance_to(pb), 0.5); var v: float = a.v
 	if a.carro: # não encosta em quem vai na frente
-		for o in fila.get(Vector2i(a.a, a.b), []): if o != a and o.get("cor", false) == a.get("cor", false) and o.u > a.u and (o.u - a.u) * L < (12.0 if a.t == "onibus" or o.t == "onibus" else 7.5): v = minf(v, o.vv * 0.9)
-		if adj[a.b].size() > 2 and not a.get("cor", false) and (1.0 - a.u) * L < 6.0: v *= 0.55
+		for o in fila.get(Vector2i(a.a, a.b), []): if o != a and o.get("cor", false) == a.get("cor", false) and o.get("cima", false) == a.get("cima", false) and o.u > a.u and (o.u - a.u) * L < (12.0 if a.t == "onibus" or o.t == "onibus" else 7.5): v = minf(v, o.vv * 0.9)
+		if adj[a.b].size() > 2 and not a.get("cor", false) and not a.get("cima", false) and (1.0 - a.u) * L < 6.0: v *= 0.55
 	if a.get("cor", false) and cid.aves.has(a.a) and posmod(Mapa.X(a.a) if a.dv % 2 == 0 else Mapa.Y(a.a), 8) == 4 and a.u > 0.05 and a.get("pu", -1) != a.a: a.pu = a.a; a.para = 3.5 # parada
 	elif not a.carro and r.randf() < dt * 0.02: a.para = r.randf_range(2.0, 7.0)
 	a.vv = lerpf(a.vv, v, 1.0 - exp(-dt * 2.5)); a.u += a.vv * dt / L
 	if a.u >= 1.0: # escolhe a próxima rua
 		var ops := []; for j in adj.get(a.b, []): if j != a.a and (not a.carro or (roda_em(j) and not cid.contramao(a.b, j))): ops.append(j)
 		if a.get("cor", false): ops = _segue_corredor(a)
+		if a.get("cima", false): # em cima do viaduto só se segue em frente
+			var f: int = a.b + (a.b - a.a); if f in ops: ops = [f]
 		var n: int = a.a if ops.is_empty() else ops[r.randi() % ops.size()]; a.a = a.b; a.b = n; a.u = 0.0; pa = cid.via_nos[a.a].p; pb = cid.via_nos[a.b].p
 	var d := (pb - pa).normalized(); var s := Vector2(-d.y, d.x); var w: float = Cidade.LARG[mini(cid.via_nos[a.a].t, cid.via_nos[a.b].t)]; var fora: float = (-4.45 if a.get("cor", false) else (w * 0.25 if not cid.aves.has(a.a) else (w * 0.25 if a.fo > 0.55 else -w * 0.25))) if a.carro else (w / 2 + a.fo if w > 5.0 else w * 0.3 * a.fo); if not a.carro and cid.aves.has(a.a) and cid.via_nos.has(cid.aves[a.a].p): a.lado = 1.0 if s.dot(pa - cid.via_nos[cid.aves[a.a].p].p) > -0.1 else -1.0 # quem anda fica na calçada de fora
 	var p: Vector2 = pa.lerp(pb, a.u) + s * fora * a.lado; for q in Cidade.quinas: var dq: float = p.distance_to(q); if dq < 9.0: p += (Vector2(Mapa.meio(cid.centro).x, Mapa.meio(cid.centro).z) - q).normalized() * 1.9 * (1.0 - dq / 9.0) # esquina redonda da praça
-	var y := Mapa.sobre(p.x, p.y) + (0.13 if a.carro else 0.1); var alvo := Vector3(p.x, y, p.y)
+	var y := Mapa.sobre(p.x, p.y) + (0.13 if a.carro else 0.1)
+	if a.carro and not cid.elev_c.is_empty():
+		var vt: Dictionary = cid.elev_c.get(a.a, cid.elev_c.get(a.b, {})); var longo: bool = not vt.is_empty() and vt.f == 3 and (absf(d.x) > 0.9 if vt.h else absf(d.y) > 0.9) and (not vt.h and (pa.x < vt.m * Mapa.L) == (pb.x < vt.m * Mapa.L) or vt.h and (pa.y < vt.m * Mapa.L) == (pb.y < vt.m * Mapa.L))
+		if longo:
+			if a.get("ev", -1) != vt.id: a.ev = vt.id; a.cima = not cid.elev_c.has(a.a) and a.t in ["fordinho", "caminhao_velho", "carro0", "carro1", "carro2", "onibus", "caminhao"] and r.randf() < 0.8
+			var lad: float = signf((pa.y if vt.h else pa.x) - vt.m * Mapa.L); var eixo: float = p.x if vt.h else p.y; var fo: float = 2.35 if a.cima else 7.3
+			if eixo > Elevado.ini(vt) - 5.0 and eixo < Elevado.fim(vt) + 5.0: p = Elevado.ponto(vt, eixo, lad * fo); y = Elevado.alto(vt, eixo) + 0.02 if a.cima and eixo > Elevado.ini(vt) and eixo < Elevado.fim(vt) else Mapa.sobre(p.x, p.y) + 0.13
+		elif a.has("ev"): a.erase("ev"); a.cima = false
+	var alvo := Vector3(p.x, y, p.y)
 	if a.pos == Vector3.INF: a.pos = alvo; a.g = atan2(-d.y, d.x); return
 	var an: Vector3 = a.pos; a.pos = an.lerp(alvo, 1.0 - exp(-dt * (3.2 if a.carro else 2.2))); var m: Vector3 = a.pos - an
 	if Vector2(m.x, m.z).length() > 0.0015: a.g = lerp_angle(a.g, atan2(-m.z, m.x), 1.0 - exp(-dt * 6.0))

@@ -1,4 +1,4 @@
-# A partida jogável (versão 0.19)
+# A partida jogável (versão 0.20)
 
 O jogo tem duas partes que conversam por linhas de texto (JSON):
 
@@ -107,3 +107,8 @@ Prédios públicos, palacetes e prédios antigos em `jogo/publicos.gd`; obras, p
 - `bombardeia()` em `regras/tropa.js`, uma vez por semana: `b.av` vai de 0 a 100 e a guarnição perde gente. `podeF(b)` é a força de tiro que resta (avaria e gente) e entra em `vidaMar()` e `defMar()`. Com 100, `arruina()`.
 - `consertar(b)`: paga até metade do preço do forte, conforme a avaria, e a muralha se refaz aos poucos (`b.cv`); não funciona sob fogo.
 - A ficha leva `av` de 1 a 3 para o desenho (`Obras.avaria()`), e `andam()` traz na posição 13 os fortes sem gente, que não atiram.
+
+## Viaduto, passeio público e lampiões (0.20)
+- `regras/viaduto.js`: `S.vd`; `planoVd(i)` acha o cruzamento a até 8 quadras e exige 5 quadras de avenida de cada lado; cruzamentos próximos entram no mesmo viaduto. `vagaVd()` entra em `transito()`. `listaVd()` vai na chave `vdt`.
+- `jogo/elevado.gd` desenha e dá a altura (`alto()`); `cidade.gd` guarda `elev` e `elev_c` (quadra → viaduto); em `vida.gd`, `a.cima` diz se o carro sobe. Teste: `testes/viaduto.js`.
+- `jogo/passeio.gd`: jardim com `m` 1, portão virado para a via mais perto. `Ruas.poste_oleo()` e `poste_gas()` para `luz` 1 e 2; o material `luz_gas` acende esverdeado.
