@@ -14,7 +14,7 @@ func marcas(v: PackedByteArray, c: Array) -> void: # lente: um losango colorido 
 	if alf.get_parent() == null:
 		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; var e := SphereMesh.new(); e.radial_segments = 4; e.rings = 1; e.radius = 1.5; e.height = 3.8; var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.vertex_color_use_as_albedo = true; e.material = mt; mm.mesh = e; alf.multimesh = mm; alf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(alf)
 	var T := []
-	if v.size() == Mapa.W * Mapa.H: for id in jogo.cid.pred: var b: Dictionary = jogo.cid.pred[id]; var q := v[int(b.i)]; if q and b.k != "roca": T.append([Transform3D(Basis(), jogo.cid.lugar(b).t * Vector3(0, minf(jogo.cid.receita(b).h, 60.0) + 2.4, -3.5)), Color(c[mini(q, c.size()) - 1])])
+	if v.size() == Mapa.W * Mapa.H and not jogo.lente_chao(): for id in jogo.cid.pred: var b: Dictionary = jogo.cid.pred[id]; var q := v[int(b.i)]; if q and b.k != "roca": T.append([Transform3D(Basis(), jogo.cid.lugar(b).t * Vector3(0, minf(jogo.cid.receita(b).h, 60.0) + 2.4, -3.5)), Color(c[mini(q, c.size()) - 1])])
 	alf.multimesh.instance_count = T.size(); for i in T.size(): alf.multimesh.set_instance_transform(i, T[i][0]); alf.multimesh.set_instance_color(i, T[i][1].srgb_to_linear())
 func limpa() -> void: marcas(PackedByteArray(), []); some(); fila.mesh = null; n_fila = -1; pino = -1; ult_f = -1
 func some() -> void: casa.visible = false; faixa.visible = false; seta.visible = false; jogo.ui.etiqueta(""); raio = 0.0; motivo = ""; pediu = ""; onde_i = -1; sujo = true; jogo.mapa.valido = PackedByteArray(); jogo.mapa.aneis([]); jogo.suja_capa = true

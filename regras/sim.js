@@ -11,6 +11,7 @@ const Z = { NADA: 0, MORADIA: 1, COMERCIO: 2, LAVOURA: 3, MATA: 4, OFICIO: 6, CE
 // 'de' é o ano em que surge; 'ate' é o ano em que fica obsoleta e começa a virar patrimônio; 'suc' é no que pode ser convertida
 const PUB = {
   madeireira: { req: [], pop: 0, m: 2, n: 'Madeireira', cat: 'ini', c: 60, up: .6, r: 5, era: 1, d: 'Corta e serra a madeira da mata em volta. Sem madeira, as obras quase param' },
+  poco: { req: [], pop: 0, m: 2, n: 'Poço', cat: 'base', c: 24, up: .2, r: 5, era: 1, d: 'Água do lençol freático para as casas em volta. Só dá para abrir onde há água no subsolo' },
   chafariz: { req: [], pop: 0, m: 4, n: 'Chafariz', cat: 'base', c: 80, up: 1, r: 8, era: 1, de: 1532, d: 'Água limpa para as casas em volta' },
   capela: { req: [], pop: 0, m: 12, n: 'Capela', cat: 'tem', c: 150, up: 1, r: 13, era: 1, de: 1532, d: 'Atende a fé dos moradores' },
   feira: { req: ['chafariz'], pop: 60, m: 5, n: 'Feira', cat: 'base', c: 160, up: 1, r: 0, era: 1, de: 1532, d: 'Melhora o alimento e rende taxas' },
@@ -123,9 +124,9 @@ const PUB = {
   maternidade: { req: ['hospital', 'clinica'], pop: 0, m: 14, n: 'Maternidade', cat: 'sau', c: 440, up: 6, r: 17, era: 2, de: 1904, d: 'Partos seguros: atende a saúde e a cidade cresce mais' }
 };
 const CAT = { ini: 'Primeiros passos', base: 'Cidade', tem: 'Templos', par: 'Parques', gov: 'Governo', edu: 'Ensino e cultura', urb: 'Serviços', rur: 'Campo', est: 'Estoques', agu: 'Cheias e secas', seg: 'Segurança', sau: 'Saúde', cid: 'Metrópole', def: 'Fortes' };
-const INI = ['feitoria', 'casaforte', 'farinha', 'madeireira', 'torre', 'chafariz', 'pesca', 'ermida']; // o mínimo para um povoado, à mão desde a fundação
+const INI = ['feitoria', 'casaforte', 'farinha', 'madeireira', 'torre', 'poco', 'chafariz', 'pesca', 'ermida']; // o mínimo para um povoado, à mão desde a fundação
 // Famílias: construções que atendem à mesma necessidade
-const FE = ['ermida', 'capela', 'igreja', 'convento', 'catedral', 'colegio'], SEG = ['forte', 'fronteira', 'fortemar', 'barra', 'casaforte', 'bateria', 'torre', 'guarda', 'fortaleza', 'quartel', 'delegacia', 'posto'], SAU = ['alquimista', 'botica', 'hospital', 'clinica', 'maternidade', 'regional'], VERDE = ['pracinha', 'jardim', 'horto', 'parque', 'campo', 'bosque', 'parquelin'], AGUA = ['chafariz', 'lavadouro'], LUZ = ['lampiao', 'usina'], EDU = ['escola', 'liceu', 'universidade', 'convento', 'colegio'], CULT = ['teatro', 'biblioteca', 'museu', 'cinema', 'campo', 'estadio', 'shopping', 'tvtorre'];
+const FE = ['ermida', 'capela', 'igreja', 'convento', 'catedral', 'colegio'], SEG = ['forte', 'fronteira', 'fortemar', 'barra', 'casaforte', 'bateria', 'torre', 'guarda', 'fortaleza', 'quartel', 'delegacia', 'posto'], SAU = ['alquimista', 'botica', 'hospital', 'clinica', 'maternidade', 'regional'], VERDE = ['pracinha', 'jardim', 'horto', 'parque', 'campo', 'bosque', 'parquelin'], AGUA = ['poco', 'chafariz', 'lavadouro'], LUZ = ['lampiao', 'usina'], EDU = ['escola', 'liceu', 'universidade', 'convento', 'colegio'], CULT = ['teatro', 'biblioteca', 'museu', 'cinema', 'campo', 'estadio', 'shopping', 'tvtorre'];
 const ENSINO = 1827, CULTURA = 1850; // anos em que o povo passa a cobrar escola e cultura
 // Evoluções: a mesma construção sobe de nível no lugar. 'vel' = o serviço antigo perde alcance se não for modernizado
 const MOD = {
@@ -465,7 +466,7 @@ function novo(name, seed, w = 256, h = 176, estilo = '', nivel = 1, ritmo = 1, i
     const q = [S.center], seen = new Set(q); for (let k = 0; k < q.length; k++) around(q[k], 1, j => { if (!seen.has(j) && S.ter[j] >= 1 && S.ter[j] < 4) { seen.add(j); q.push(j); } });
     if (best > 2 && q.length > N * (estilo ? ESTILOS[estilo][2] : .38)) { if (estilo) MASSA = seen; break; }
   }
-  jazidas(); if (W > 64) { veios(); cardumes(); } aldeias(); MASSA = null; S.matO = S.mata.slice(); cardumesRio(); iniciaMundo(); needs(); if (S.ini < 1750) for (const a of S.ald) { a.p = Math.round(a.p * 1.7); a.rel = Math.min(55, Math.round(a.rel * .6 + 22)); } return S; // a cidade só começa quando o jogador escolhe o lugar
+  jazidas(); if (W > 64) { veios(); cardumes(); } aldeias(); MASSA = null; S.matO = S.mata.slice(); cardumesRio(); iniciaMundo(); needs(); if (S.ini < 1750) for (const a of S.ald) { a.p = Math.min(ALDMAX, Math.round(a.p * 1.25)); a.rel = Math.min(55, Math.round(a.rel * .6 + 22)); } return S; // a cidade só começa quando o jogador escolhe o lugar
 }
 // ---------- Fundação: um grupo de colonos acampa em volta do marco zero ----------
 const praca = i => S.pz && cheb(i, S.center) <= 1;
@@ -480,7 +481,7 @@ function podeFundar(i) {
 function avalia(i) { // o que o lugar oferece
   const cont = (r, f) => { let n = 0; around(i, r, j => { if (dist(i, j) <= r && f(j)) n++; }); return n; }, mar = (() => { let d = 99; around(i, 14, j => { if (S.ter[j] === T.MAR) d = Math.min(d, dist(i, j)); }); return d; })();
   const nav = (() => { const K = calado(); let m = 0; around(i, 8, j => { if (S.ter[j] === T.RIO && K[j] > m) m = K[j]; }); return m; })();
-  return { agua: S.fresh[i], mar, nav, peixe: S.card ? Math.min(99, ...S.card.map(c => dist(c.i, i))) : 99, fert: cont(7, j => S.fert[j] && S.ter[j] === T.CHAO), mata: cont(7, j => S.mata[j]), morro: cont(7, j => S.ter[j] >= T.MORRO), rec: [...new Set(S.rec.map((q, j) => known(q) && dist(i, j) < 12 ? q : 0).filter(Boolean))], ald: S.ald.slice().sort((a, b) => dist(a.i, i) - dist(b.i, i))[0] };
+  return { agua: S.fresh[i], mar, nav, peixe: S.card ? Math.min(99, ...S.card.map(c => dist(c.i, i))) : 99, fert: cont(7, j => fertil(j) && S.ter[j] === T.CHAO), lenc: cont(7, lencol), mata: cont(7, j => S.mata[j]), morro: cont(7, j => S.ter[j] >= T.MORRO), rec: [...new Set(S.rec.map((q, j) => known(q) && dist(i, j) < 12 ? q : 0).filter(Boolean))], ald: S.ald.slice().sort((a, b) => dist(a.i, i) - dist(b.i, i))[0] };
 }
 function fundar(c) {
   const e = podeFundar(c); if (e) return e; S.center = c; S.fund = 1; S.pz = 1; S.pn = 1; revela(c, 22); S.est.ali = 95; around(c, 3, j => { S.mata[j] = 0; }); around(c, 2, j => { S.road[j] = R.TERRA; }); S.anel = 1; S.matO = S.mata.slice(); // praça no meio, rua em volta e as tendas espalhadas em volta, com a praça livre
@@ -494,7 +495,7 @@ const ALD = ['Aldeia da Pedra Alta', 'Aldeia do Rio Manso', 'Aldeia das Três Pa
 function aldeias(evita) {
   S.esq = []; S.novas = 1; S.ald = []; S.al = new Array(N).fill(0); const n = Math.max(2, Math.round(N > 20000 ? (MASSA ? Math.min(N, MASSA.size * 1.5) : N) / (S.ini < 1750 ? 3100 : 4100) : N / 2300)) + ri(2), nm = ri(ALD.length);
   for (let k = 0; k < n; k++) { let best = -1, at = -1; for (let t = 0; t < 900; t++) { const i = ri(N), x = X(i), y = Y(i); if (x < 3 || y < 3 || x > W - 4 || y > H - 4 || dist(i, S.center) < 15 || (MASSA && !MASSA.has(i)) || S.ald.some(a => dist(a.i, i) < 17) || (evita && evita.some(b => dist(b.i, i) < 13))) continue; let ok = 0, m = 0; around(i, 1, j => { ok += S.ter[j] === T.CHAO && !S.rec[j] && !S.b[j] && !S.road[j]; }); if (ok < 9) continue; around(i, 4, j => { m += S.mata[j]; }); const v = m / 20 + (S.fresh[i] <= 5 ? 2 : 0) + rnd(); if (v > best) { best = v; at = i; } }
-    if (at < 0) continue; const id = S.ald.length + 1; S.ald.push({ id, n: ALD[(nm + k * 3) % ALD.length], i: at, p: 40 + ri(70), rel: Math.round(-28 + rnd() * 75), trt: 0, com: 0, t: -9, inv: 0 }); around(at, 1, j => { S.al[j] = id; S.mata[j] = 0; }); }
+    if (at < 0) continue; const id = S.ald.length + 1; S.ald.push({ id, n: ALD[(nm + k * 3) % ALD.length], i: at, p: ALDMIN + Math.round((ALDMAX - ALDMIN) * Math.pow(ri(1000) / 1000, 1.25)), rel: Math.round(-28 + rnd() * 75), trt: 0, com: 0, t: -9, inv: 0 }); around(at, 1, j => { S.al[j] = id; S.mata[j] = 0; }); }
 }
 const tratado = i => S.ald.find(a => a.trt && dist(a.i, i) <= TERRA_AL), humor = a => a.rel >= 35 ? 'amiga' : a.rel <= -35 ? 'hostil' : 'cautelosa';
 const aldQuote = k => ({ m: Math.round({ pre: 25, com: 15, trt: 70 }[k] * Math.max(1, price() * .8)) });
@@ -526,10 +527,10 @@ function invasor(t, a) {
   if (t === 'queixada' && !rs.length) t = 'onca'; const base = t === 'queixada' ? rs : t === 'ataque' && rs.length && rnd() < .4 ? rs : cs;
   if (de < 0) { const b = base[ri(base.length)]; let best = 99; for (let k = 0; k < 300; k++) { const r0 = 22, i = I(Math.max(0, Math.min(W - 1, X(b.i) + ri(2 * r0 + 1) - r0)), Math.max(0, Math.min(H - 1, Y(b.i) + ri(2 * r0 + 1) - r0))), d = dist(i, b.i); if (S.mata[i] && !S.muro[i] && !dentro(i) && d > 6 && d < best) { let m = 0; around(i, 1, j => { m += S.mata[j]; }); if (m >= 6) { best = d; de = i; } } } if (de < 0) return; alvo = b; }
   else alvo = base.slice().sort((p, q) => dist(p.i, de) + (dentro(p.i) ? 14 : 0) - dist(q.i, de) - (dentro(q.i) ? 14 : 0))[ri(Math.min(5, base.length))];
-  const p = route(de, alvo.i, 0, t === 'ataque' ? 9 : 5); if (!p || p.length < 3) return; const id = S.nf = (S.nf || 0) + 1; S.feras.push({ id, t, p, k: 0, g: 0, i: de, al: a ? a.id : 0, n: t === 'ataque' ? 6 + ri(8) : t === 'queixada' ? 6 : 1 }); log(t === 'ataque' ? `Guerreiros de ${a.n} se aproximam.` : t === 'onca' ? 'Uma onça foi vista saindo da mata.' : 'Um bando de queixadas vem da mata.', 'mau', de); if (a) encontra(a); const am = t === 'ataque' && S.ald.filter(q => q.ali && q !== a && dist(q.i, alvo.i) < 70)[0]; if (am) { const f = S.feras[S.feras.length - 1]; f.n = Math.max(3, Math.round(f.n * .6)); log(`${am.n}, aliada, embosca parte dos guerreiros no caminho.`, 'bom', am.i); } if (t === 'ataque') S.evt.push('ataque');
+  const p = route(de, alvo.i, 0, t === 'ataque' ? 9 : 5); if (!p || p.length < 3) return; const id = S.nf = (S.nf || 0) + 1; S.feras.push({ id, t, p, k: 0, g: 0, i: de, al: a ? a.id : 0, n: t === 'ataque' ? Math.max(4, Math.round(guerreiros(a) * (.55 + ri(8) * .05))) : t === 'queixada' ? 6 : 1 }); log(t === 'ataque' ? `Guerreiros de ${a.n} se aproximam.` : t === 'onca' ? 'Uma onça foi vista saindo da mata.' : 'Um bando de queixadas vem da mata.', 'mau', de); if (a) encontra(a); const am = t === 'ataque' && S.ald.filter(q => q.ali && q !== a && dist(q.i, alvo.i) < 70)[0]; if (am) { const f = S.feras[S.feras.length - 1]; f.n = Math.max(3, Math.round(f.n * .6)); log(`${am.n}, aliada, embosca parte dos guerreiros no caminho.`, 'bom', am.i); } if (t === 'ataque') S.evt.push('ataque');
 }
 // Quem recua volta andando por onde veio. Ninguém some no meio do mapa.
-const recua = (f, m, t = 'bom') => { f.volta = 1; f.luta = 0; log(m, t, f.i); if (f.al) { const a = S.ald.find(q => q.id === f.al); if (a) a.rel += 2; } };
+const recua = (f, m, t = 'bom') => { baixasA(f); f.volta = 1; f.luta = 0; log(m, t, f.i); if (f.al) { const a = S.ald.find(q => q.id === f.al); if (a) a.rel += 2; } };
 const velF = (f, r = passoAg()) => VEL[f.t] * r, VEL = { forca: .6, ataque: .6, onca: .8, queixada: .8 }, semanas = f => Math.max(1, Math.ceil((f.p.length - 2 - (f.g ?? f.k ?? 0)) / velF(f)) + (f.cer && f.cer < (f.cl || 6) ? (f.cl || 6) - f.cer : 0));
 const quem = f => { const a = S.ald.find(q => q.id === f.al); return eForca(f) ? feraN(f) + ({ bando: '', est: '' }[f.q] ?? '') : f.t === 'ataque' ? `Os guerreiros${a ? ' de ' + a.n : ''}` : f.t === 'onca' ? 'A onça' : 'O bando de queixadas'; }, plural = (f, a, b) => f.t === 'ataque' || eForca(f) ? a : b;
 function feras() { const n = Math.max(1, Math.ceil(passoAg() - .05)); for (let k = 0; k < n && S.feras.length; k++) ferasP(passoAg() / n, k); } // uma semana de movimento, em trechos curtos para ninguém pular um muro
@@ -539,7 +540,7 @@ function ferasP(ra, k0) {
     if (f.volta) { f.g -= 1.1 * ra; f.i = f.p[Math.max(0, Math.floor(f.g))]; if (f.g <= 0) f.fim = 1; continue; }
     if (f.luta) continue; // combate com a tropa: ninguém avança
     const at = f.t === 'ataque' || eForca(f), j = f.p[Math.min(Math.floor(f.g + velF(f, ra)), L - 1)], d = defesa(f.i);
-    if (at && d) { f.n -= d * (.3 + rnd() * .5) * (eForca(f) ? 1 + f.n0 * .045 : 1) * ra; if (!f.tiro) { f.tiro = 1; log(eForca(f) ? 'Os canhões e as torres abrem fogo sobre a tropa.' : 'Vigias atiram nos guerreiros que se aproximam.', '', f.i); } if (f.n <= f.n0 * .45) { recua(f, `${quem(f)} perdem gente para as torres e guardas e recuam.`); continue; } }
+    if (at && d) { f.n -= d * (.3 + rnd() * .5) * (1 + (eForca(f) ? f.n0 * .045 : Math.max(0, f.n0 - 10) * .03)) * ra; if (!f.tiro) { f.tiro = 1; log(eForca(f) ? 'Os canhões e as torres abrem fogo sobre a tropa.' : 'Vigias atiram nos guerreiros que se aproximam.', '', f.i); } if (f.n <= f.n0 * .45) { recua(f, `${quem(f)} perdem gente para as torres e guardas e recuam.`); continue; } }
     if (!at && ativos('caca').some(b => dist(b.i, f.i) <= 9) && rnd() < .45) { recua(f, `Caçadores espantam ${f.t === 'onca' ? 'a onça' : 'as queixadas'} de volta para a mata.`); continue; }
     if (!at && d && rnd() < d * .5) { recua(f, `${quem(f)} se assusta com a vigia e volta para a mata.`); continue; }
     const agua = !S.muro[j] && !S.muro[f.i] && dentro(j) && !dentro(f.i); // tenta entrar pela água ou serra que fecha o cerco
@@ -551,7 +552,7 @@ function ferasP(ra, k0) {
     f.volta = 1; const pega = h => dist(h.i, f.i) < 5 && (dentro(f.i) || !dentro(h.i)); /* de fora do cerco, só alcança quem está fora */ const casas = list('casa').filter(pega).sort((a, b) => dist(a.i, f.i) - dist(b.i, f.i)), rocas = list('roca').filter(pega); if (eForca(f)) { tomaCidade(f, casas, rocas); continue; }
     if (f.t === 'onca') { const h = casas[0]; if (h) { h.p = Math.max(1, h.p - 1); bump(-1.5); log('Onça ataca perto das casas: uma pessoa morre.', 'mau', h.i); } }
     if (f.t === 'queixada') { const q = rocas.slice(0, 1 + ri(2)); q.forEach(kill); S.est.ali = Math.max(0, (S.est.ali || 0) - 15); if (q.length) log(`Queixadas destroem ${q.length} ${q.length > 1 ? 'roças' : 'roça'}.`, 'mau', f.i); }
-    if (at) { const q = casas.slice(0, 1 + ri(Math.max(1, Math.min(3, Math.ceil(f.n / 4))))); let m = 0; q.forEach(h => { m += 1 + ri(2); S.disp += fam(h) * .8; kill(h); }); rocas.slice(0, 2).forEach(kill); bump(-5); const a = S.ald.find(z => z.id === f.al); if (a) a.rel += 7; log(`Ataque à borda da cidade: ${m} ${m === 1 ? 'morto' : 'mortos'} e ${q.length} ${q.length === 1 ? 'casa queimada' : 'casas queimadas'}.`, 'mau', f.i); needs(); }
+    if (at) { baixasA(f); const q = casas.slice(0, 1 + ri(Math.max(1, Math.min(Math.max(3, Math.round(list('casa').length * .2)), Math.ceil(f.n / 5))))); let m = 0; q.forEach(h => { m += 1 + ri(2); S.disp += fam(h) * .8; kill(h); }); rocas.slice(0, 2).forEach(kill); bump(-5); const a = S.ald.find(z => z.id === f.al); if (a) a.rel += 7; log(`Ataque à borda da cidade: ${m} ${m === 1 ? 'morto' : 'mortos'} e ${q.length} ${q.length === 1 ? 'casa queimada' : 'casas queimadas'}.`, 'mau', f.i); needs(); }
   }
   if (S.feras.some(f => f.fim)) S.feras = S.feras.filter(f => !f.fim);
 }
@@ -572,7 +573,7 @@ function enviarTropa(id) {
 }
 function milicia(id) {
   const f = alvoVivo(id); if (!f) return 'A ameaça já passou.'; if (S.esq.some(x => x.mil && x.f === id && !x.volta)) return 'Já há moradores a caminho.'; const h = nearest(f.p[f.p.length - 1], list('casa').filter(q => q.p > 2)); if (!h) return 'Não há moradores para formar uma milícia.';
-  const e = pay(cacaQuote()); if (e) return e; const n = 5 + Math.min(eForca(f) ? 32 : 9, Math.floor(S.pop / 60)); S.esq.push({ id: S.nf = (S.nf || 0) + 1, f: id, mil: 1, i: h.i, bi: h.i, n, n0: n, q: .75 }); log(`${n} moradores se armam e vão ao encontro da ameaça.`, '', h.i); return '';
+  const e = pay(cacaQuote()); if (e) return e; const n = 5 + Math.min(eForca(f) ? 32 : 45, Math.floor(S.pop / (eForca(f) ? 60 : 9))); S.esq.push({ id: S.nf = (S.nf || 0) + 1, f: id, mil: 1, i: h.i, bi: h.i, n, n0: n, q: .75 }); log(`${n} moradores se armam e vão ao encontro da ameaça.`, '', h.i); return '';
 }
 function recolher2(id) { const x = S.esq.filter(q => q.f === id && !q.volta); if (!x.length) return 'Não há tropa em marcha.'; x.forEach(q => { q.volta = 1; }); return ''; }
 function volta(x) { x.volta = 1; x.luta = 0; const d = Math.round(x.n0 - x.n), hs = list('casa').slice(0, 30); if (d > 0) hs.forEach(h => { h.p = Math.max(1, h.p - d / hs.length); }); return d; }
@@ -599,7 +600,7 @@ function esquadras() {
 }
 // ---------- Expedição armada: possível, cara e lembrada por todos ----------
 const expQuote = () => ({ m: Math.round(180 * Math.max(1, price() * .8)) });
-const expForca = a => Math.max(.12, Math.min(.8, .2 + tropa() * .085 - a.p / 420));
+const expForca = a => Math.max(.12, Math.min(.8, .25 + tropa() * .085 - guerreiros(a) / 95));
 function expFalta(a) { return a.trt ? 'Há um tratado com esta aldeia.' : a.rel > -35 ? 'Só contra uma aldeia hostil.' : tropa() < 2 ? 'Exige quartel, castelo-fortaleza ou duas casas da guarda.' : S.exp.length ? 'Já há uma expedição a caminho.' : S.tick - (S.expT || -99) < 8 ? 'A tropa ainda se recompõe da última expedição.' : ''; }
 function expedicao(id) {
   const a = S.ald.find(q => q.id === id); if (!a) return 'Esta aldeia já partiu.'; const f = expFalta(a); if (f) return f;
@@ -1091,6 +1092,7 @@ const cheio = k => PUB[k].max && todos(k).filter(b => !b.h).length >= PUB[k].max
 function canBuild(k, i) {
   if (!sabe(i)) return 'Terra desconhecida. Mande uma expedição antes de construir aqui.';
   const p = PUB[k]; if (p.via) return 'Isto é uma melhoria da rua: use Vias.'; if (p.ate && year() >= p.ate) return 'Isso já é coisa do passado.'; const fl = falta(k); if (fl) return `Bloqueado. Falta: ${fl}.`; if (p.max && cheio(k)) return 'O limite desta construção já foi atingido.';
+  if (k === 'poco' && !lencol(i)) return 'Aqui não há lençol freático. Abra o poço numa área azul.';
   if (k === 'captacao' && !(S.fresh[i] <= 5)) return 'Precisa ficar a até 5 quadras de um rio ou lagoa.';
   if (k === 'caca') { if (S.leis.matas) return 'A lei de Proteção das matas proíbe novas cabanas de caça.'; if (mataCaca(i) < 10) return 'Precisa ficar perto da mata, onde há bichos.'; }
   if (k === 'madeireira') { if (S.leis.matas) return 'A lei de Proteção das matas proíbe novas madeireiras.'; if (matasDe(i) < 8) return 'Precisa ficar perto da mata.'; }
@@ -1417,13 +1419,13 @@ function fazendas() {
 const fazDe = i => fazendas().get(i), cultDe = i => { const f = fazDe(i); return f ? f.cul || 'ali' : null; }, terrasF = b => [...fazendas()].filter(q => q[1] === b).map(q => q[0]), rocasF = b => list('roca').filter(o => fazDe(o.i) === b);
 const bracos = () => Math.min(1, S.pop / 5.5 / Math.max(1, list('roca').length));
 function rendeFaz(b) { // por trimestre, em unidades do que se planta; alimento é contado em rocas()
-  const k = b.cul || 'ali', l = rocasF(b), br = bracos() * (S.seca > 0 ? .6 : 1); if (k !== 'caf' && k !== 'acu') return 0; if (k === 'caf') return l.reduce((a, o) => a + .32 * (nivelR(o) ? RURAL[nivelR(o)].m : 1), 0) * curva(QCAF, year()) * br; const eg = ativos('engenho'); return l.reduce((a, o) => a + (eg.some(e => dist(e.i, o.i) <= alc(e)) ? .45 : .12) * (nivelR(o) ? RURAL[nivelR(o)].m : 1), 0) * br;
+  const k = b.cul || 'ali', l = rocasF(b), br = bracos() * (S.seca > 0 ? .6 : 1); if (k !== 'caf' && k !== 'acu') return 0; if (k === 'caf') return l.reduce((a, o) => a + .32 * fatorT(o.i, k, b) * (nivelR(o) ? RURAL[nivelR(o)].m : 1), 0) * curva(QCAF, year()) * br; const eg = ativos('engenho'); return l.reduce((a, o) => a + (eg.some(e => dist(e.i, o.i) <= alc(e)) ? .45 : .12) * fatorT(o.i, k, b) * (nivelR(o) ? RURAL[nivelR(o)].m : 1), 0) * br;
 }
 function cultiva(id, k) { const b = S.B[id], c = CULTIVO[k]; if (!b || b.k !== 'fazenda' || !c) return ''; if (c.de && year() < c.de) return `Só a partir de ${c.de}.`; if ((b.cul || 'ali') === k) return ''; b.cul = k; SFR = null; log(`Uma fazenda passa a plantar ${c.n.toLowerCase()}.`, '', b.i); return ''; }
 let SFR = null; // rendimento de cada roça, refeito por trimestre
 function rocas() {
   if (SFR && SFR.S === S && SFR.t === S.tick && SFR.n === S.next) return SFR; const eng = [0, 1].map(m => mascara(ativos('engenho').filter(b => (b.m || 0) === m).map(b => [b.i, alc(b)]))), acu = mascara(ativos('acude').map(b => [b.i, alc(b)])), M = new Map(); let soma = 0;
-  for (const b of list('roca')) { const d = nivelR(b), cu = cultDe(b.i), v = (cu ? COMIDA[cu] || 0 : S.zone[b.i] === Z.LAVOURA ? 1 : .7) * (d ? RURAL[d].m : 1) * (eng[1][b.i] ? 1.35 : eng[0][b.i] ? 1.2 : 1) * (S.seca > 0 ? Math.min(1, .6 + .14 * d + (acu[b.i] ? .22 : 0)) : 1) * (b.mal > S.tick ? b.mf ?? .15 : 1) * Math.max(.8, escoa(b.i, 'ali')); M.set(b.id, v); soma += v; }
+  for (const b of list('roca')) { const d = nivelR(b), cu = cultDe(b.i), v = (cu ? (COMIDA[cu] || 0) * fatorT(b.i, cu, fazDe(b.i)) : S.zone[b.i] === Z.LAVOURA ? 1 : .7) * (d ? RURAL[d].m : 1) * (eng[1][b.i] ? 1.35 : eng[0][b.i] ? 1.2 : 1) * (S.seca > 0 ? Math.min(1, .6 + .14 * d + (acu[b.i] ? .22 : 0)) : 1) * (b.mal > S.tick ? b.mf ?? .15 : 1) * Math.max(.8, escoa(b.i, 'ali')); M.set(b.id, v); soma += v; }
   return SFR = { S, t: S.tick, n: S.next, M, med: M.size ? Math.max(.12, soma / M.size) : S.seca > 0 ? .6 : 1, soma };
 }
 const safra = () => safraB() * rocas().med, colhe = b => safraB() * (rocas().M.get(b.id) ?? 1);
@@ -1746,7 +1748,7 @@ function migrar() { // partidas salvas em versões anteriores
 let OBRA_LIVRE = false; const obraLivre = v => { OBRA_LIVRE = v; }; // só para testes: ergue sem gastar material
 const MATOBRA = { // o começo da cidade, em unidades de estoque
   feitoria: { mad: 9 }, casaforte: { mad: 9, ped: 5 }, farinha: { mad: 6 }, curral: { mad: 6 }, rancho: { mad: 11, arg: 3 }, estaleiro: { mad: 18, fer: 3 }, bateria: { ped: 13, fer: 4, mad: 3 },
-  madeireira: { mad: 6 }, ermida: { mad: 5, arg: 2 }, caca: { mad: 5 }, pesca: { mad: 6 }, torre: { mad: 6, ped: 4 }, chafariz: { ped: 6 }, fossa: { ped: 2 }, capela: { mad: 7, ped: 5, arg: 5 }, feira: { mad: 9, arg: 3 }, jardim: { ped: 3, mad: 2 }, pracinha: { ped: 2 }, camara: { mad: 8, ped: 9, arg: 8 }, guarda: { mad: 6, ped: 7 }, celeiro: { mad: 9, arg: 3 }, armazem: { mad: 12, arg: 6 }, lavadouro: { ped: 6, mad: 3 }, fluvial: { mad: 14, ped: 5 }, porto: { mad: 20, ped: 14, fer: 3 }, fortaleza: { ped: 24, mad: 10, fer: 4 }, cemiterio: { ped: 4 }, estacao: { mad: 16, ped: 14, arg: 16, fer: 16 }, bondes: { mad: 8, ped: 8, arg: 10, fer: 14 }, usina: { arg: 24, ped: 14, fer: 16 }
+  madeireira: { mad: 6 }, ermida: { mad: 5, arg: 2 }, caca: { mad: 5 }, pesca: { mad: 6 }, torre: { mad: 6, ped: 4 }, poco: { ped: 2, mad: 1 }, chafariz: { ped: 6 }, fossa: { ped: 2 }, capela: { mad: 7, ped: 5, arg: 5 }, feira: { mad: 9, arg: 3 }, jardim: { ped: 3, mad: 2 }, pracinha: { ped: 2 }, camara: { mad: 8, ped: 9, arg: 8 }, guarda: { mad: 6, ped: 7 }, celeiro: { mad: 9, arg: 3 }, armazem: { mad: 12, arg: 6 }, lavadouro: { ped: 6, mad: 3 }, fluvial: { mad: 14, ped: 5 }, porto: { mad: 20, ped: 14, fer: 3 }, fortaleza: { ped: 24, mad: 10, fer: 4 }, cemiterio: { ped: 4 }, estacao: { mad: 16, ped: 14, arg: 16, fer: 16 }, bondes: { mad: 8, ped: 8, arg: 10, fer: 14 }, usina: { arg: 24, ped: 14, fer: 16 }
 }, PESO_CAT = { tem: { ped: 1.5 }, seg: { ped: 1.5, fer: 1.6 }, est: { mad: 1.6 }, rur: { mad: 1.6, ped: .5 }, par: { mad: .5, arg: .3, ped: .5, fer: .2, aco: 0 }, agu: { ped: 1.6, mad: .5 }, sau: { arg: 1.3 }, edu: { arg: 1.2 } };
 function mistura(c, cat) { // o que se usa em cada época: madeira e pedra, depois tijolo e ferro, por fim aço
   const y = year(), M = y < 1845 ? { mad: .42, ped: .33, arg: .25 } : y < 1925 ? { mad: .26, ped: .24, arg: .38, fer: .12 } : { mad: .1, ped: .32, arg: .3, fer: .1, aco: .18 }, U = Math.max(6, Math.min(90, 7 + c / 15)), W0 = PESO_CAT[cat] || {}, o = {}; for (const k in M) { const v = Math.round(U * M[k] * (W0[k] ?? 1)); if (v > 0) o[k] = v; } return o;
@@ -1966,23 +1968,23 @@ function diplomacia(k, id) {
 function acabaGuerra(g, v) { S.gue = S.gue.filter(q => q !== g); S.ban = S.ban.filter(b => !b.g || b.g !== g.id || (b.volta = 1)); S.rix[par(g.a, g.b)] = v ? -25 : 15; }
 function bandos() { for (const b of S.ban) { b.g0 = b.gg; if (b.volta) { b.gg -= 1.1 * passoAg(); if (b.gg <= 0) b.fim = 1; } else { b.gg = Math.min(b.p.length - 1, b.gg + .8 * passoAg()); if (b.gg >= b.p.length - 2) batalha(b); } b.i = b.p[Math.max(0, Math.round(b.gg))]; } if (S.ban.some(b => b.fim)) S.ban = S.ban.filter(b => !b.fim); }
 function batalha(b) {
-  b.volta = 1; const a = aldId(b.de), d = aldId(b.al), g = S.gue.find(q => q.id === b.g); if (!a || !d || !g) return; const fa = b.n * (a.per === 'guerreira' ? 1.35 : 1) * (g.aj === a.id ? 1.6 : 1) * (.6 + rn2() * .8), fd = Math.min(16, d.p * .16) * (d.per === 'guerreira' ? 1.35 : 1) * (g.aj === d.id ? 1.6 : 1) * (.7 + rn2() * .8), v = fa > fd, pd = Math.round(2 + (v ? .11 : .04) * d.p), pa = Math.round(1 + b.n * (v ? .2 : .5));
+  b.volta = 1; const a = aldId(b.de), d = aldId(b.al), g = S.gue.find(q => q.id === b.g); if (!a || !d || !g) return; const gd = guerreiros(d); const fa = b.n * (a.per === 'guerreira' ? 1.35 : 1) * (g.aj === a.id ? 1.6 : 1) * (.6 + rn2() * .8), fd = gd * .6 * (d.per === 'guerreira' ? 1.35 : 1) * (g.aj === d.id ? 1.6 : 1) * (.7 + rn2() * .8), v = fa > fd, pd = Math.round(2 + (v ? .07 : .03) * d.p), pa = Math.round(1 + b.n * (v ? .2 : .5));
   d.p = Math.max(8, d.p - pd); a.p = Math.max(8, a.p - pa); b.n = Math.max(2, b.n - pa); b.luta = 6; g.f += v === (g.a === a.id) ? 1 : -1; if (a.con || d.con) log(`${a.con ? a.n : 'Uma aldeia distante'} ataca ${d.con ? d.n : 'outra aldeia'}${v ? ' e vence' : ', mas é repelida'}.`, 'mau', d.i);
-  if (v && d.con && S.fund && dist(d.i, S.center) < 70 && d.rel > -20 && rn2() < .4 && vezGrave() && manda(d, 'ref')) fezAld(1); if (Math.abs(g.f) >= 3 || d.p < 15) { const [w, l] = (g.f > 0) === (g.a === a.id) ? [a, d] : [d, a]; acabaGuerra(g, 1); if (l.p < 20 && S.ald.length > 2) { l.foi = 1; w.p += Math.round(l.p * .5); around(l.i, 1, j => { S.al[j] = 0; }); if (l.con || w.con) log(`${l.n} abandona suas terras. Parte das famílias se junta a ${w.n}.`, 'mau', l.i); } else if (w.con || l.con) log(`${w.n} vence a guerra contra ${l.n}.`, '', w.i); }
+  if (v && d.con && S.fund && dist(d.i, S.center) < 70 && d.rel > -20 && rn2() < .4 && vezGrave() && manda(d, 'ref')) fezAld(1); if (Math.abs(g.f) >= 3 || d.p < 40) { const [w, l] = (g.f > 0) === (g.a === a.id) ? [a, d] : [d, a]; acabaGuerra(g, 1); if (l.p < 55 && S.ald.length > 2) { l.foi = 1; w.p += Math.round(l.p * .5); around(l.i, 1, j => { S.al[j] = 0; }); if (l.con || w.con) log(`${l.n} abandona suas terras. Parte das famílias se junta a ${w.n}.`, 'mau', l.i); } else if (w.con || l.con) log(`${w.n} vence a guerra contra ${l.n}.`, '', w.i); }
 }
 function povos() { // a cada trimestre
   for (const b of Object.values(S.B)) if (!b.vi) { b.vi = 1; revela(b.i, VISTA + (b.k === 'torre' ? 7 : 0)); } if (S.fund) achaPerto(null);
   const A = S.ald; for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) { const a = A[i], b = A[j], k = par(a.id, b.id); S.rix[k] = Math.max(-100, Math.min(100, rixa(a, b) + (rn2() - .52) * 7)); if (S.tick > 8 && S.rix[k] < -52 && dist(a.i, b.i) < 90 && !guerraDe(a.id) && !guerraDe(b.id) && S.gue.length < 2 && rn2() < .016) { S.gue.push({ id: S.nf = (S.nf || 0) + 1, a: a.id, b: b.id, t: S.tick, f: 0 }); if (a.con || b.con) log(`Guerra entre ${a.con ? a.n : 'uma aldeia desconhecida'} e ${b.con ? b.n : 'uma aldeia desconhecida'}.`, 'mau', (a.con ? a : b).i); } }
-  for (const g of S.gue.slice()) { const a = aldId(g.a), b = aldId(g.b); if (!a || !b) { acabaGuerra(g, 1); continue; } if (S.tick - g.t > 16) { acabaGuerra(g, 0); if (a.con || b.con) log(`${a.n} e ${b.n}, cansadas da guerra, fazem as pazes.`, 'bom', a.i); continue; } if (!S.ban.some(q => q.g === g.id) && rn2() < .5) { const [de, al] = rn2() < .5 ? [a, b] : [b, a], p = route(de.i, al.i, 0, 10); if (p && p.length > 4) S.ban.push({ id: S.nf = (S.nf || 0) + 1, g: g.id, de: de.id, al: al.id, p, gg: 0, g0: 0, i: de.i, n: Math.max(4, Math.min(16, Math.round(de.p * .16))) }); } }
+  for (const g of S.gue.slice()) { const a = aldId(g.a), b = aldId(g.b); if (!a || !b) { acabaGuerra(g, 1); continue; } if (S.tick - g.t > 16) { acabaGuerra(g, 0); if (a.con || b.con) log(`${a.n} e ${b.n}, cansadas da guerra, fazem as pazes.`, 'bom', a.i); continue; } if (!S.ban.some(q => q.g === g.id) && rn2() < .5) { const [de, al] = rn2() < .5 ? [a, b] : [b, a], p = route(de.i, al.i, 0, 10); if (p && p.length > 4) S.ban.push({ id: S.nf = (S.nf || 0) + 1, g: g.id, de: de.id, al: al.id, p, gg: 0, g0: 0, i: de.i, n: Math.max(4, Math.round(guerreiros(de) * .6)) }); } }
   S.ald = S.ald.filter(a => !a.foi); if (!S.fund || S.tick < 4) return;
-  for (const a of S.ald) { if (a.rel < 45) a.rel += .4 * nLoc('pedra'); if (a.p < 110 && !guerraDe(a.id)) a.p += a.p * .004; if (a.ali && a.rel < 10) { a.ali = 0; log(`${a.n} rompe a aliança.`, 'mau', a.i); } if (a.prom) { if (a.inv > a.promN + 3) { a.prom = 0; rel(a, -26); log(`A cidade quebra a promessa feita a ${a.n}.`, 'mau', a.i); } else if (S.tick > a.prom) { a.prom = 0; rel(a, 8); log(`A cidade cumpriu a palavra dada a ${a.n}.`, 'bom', a.i); } } }
+  for (const a of S.ald) { if (a.rel < 45) a.rel += .4 * nLoc('pedra'); if (a.p < ALDMAX && !guerraDe(a.id)) a.p += a.p * .004; if (a.ali && a.rel < 10) { a.ali = 0; log(`${a.n} rompe a aliança.`, 'mau', a.i); } if (a.prom) { if (a.inv > a.promN + 3) { a.prom = 0; rel(a, -26); log(`A cidade quebra a promessa feita a ${a.n}.`, 'mau', a.i); } else if (S.tick > a.prom) { a.prom = 0; rel(a, 8); log(`A cidade cumpriu a palavra dada a ${a.n}.`, 'bom', a.i); } } }
   if (S.emi.length || !vezAld()) return; const gv = vezGrave(), l = S.ald.filter(a => S.tick - (a.eT || 0) > 7 && dist(a.i, S.center) < 95).sort((a, b) => dist(a.i, S.center) - dist(b.i, S.center));
   for (const a of l) { const d = dist(a.i, S.center); if (!a.con) { if (d < 62 && rn2() < .035 + (S.pop > 120 ? .03 : 0)) { manda(a, 'con'); return; } continue; }
     const r = rn2(), k = Math.max(1, price() * .8), g = guerraDe(a.id); if (gv && g && !g.pediu && (a.ali || a.rel > 25) && r < .5) { g.pediu = 1; manda(a, 'soc', { m: Math.round(30 * k), c: Math.round(18 * Math.min(5, Math.max(1, S.pop / 150))) }); return; }
     if (gv && a.inv > 5 && a.rel <= -22 && !(a.medo > S.tick) && r < .16) { manda(a, 'ult', { m: Math.round((25 + a.inv) * k) }); return; } if (gv && a.inv > 4 && a.rel > -35 && !a.prom && r < .13) { manda(a, 'pro', { m: Math.round((18 + a.inv * .8) * k) }); return; }
     if (gv && a.rel >= 55 && !a.ali && (a.com || a.trt) && r < .07) { manda(a, 'ali'); return; } if (a.rel >= 30 && r < .1) { manda(a, 'pre', { of: { da: [a.of, 12 + r2i(16)] } }); return; } if (a.rel > -15 && r > (a.per === 'comerciante' ? .86 : .93)) { manda(a, 'tro', { of: oferta(a) }); return; } }
 }
-function migraMundo() { // partidas de antes do mapa a descobrir: o que a cidade alcança já é conhecido
+function migraMundo() { migraAld(); migraTerra(); // partidas de antes do mapa a descobrir: o que a cidade alcança já é conhecido
   if (!S.des) { iniciaMundo(); S.des.fill(W > 64 ? 0 : 1); if (S.fund) revela(S.center, 34); for (const b of Object.values(S.B)) { b.vi = 1; revela(b.i, hash(b.id, 5) < .3 || b.c ? 22 : 10); } for (const a of S.ald) { a.con = 1; revela(a.i, 6); } for (const o of S.loc) if (S.des[o.i]) o.a = year(); }
   for (const k of ['exr', 'loc', 'emi', 'ban', 'gue']) S[k] = S[k] || []; if (!S.bal) baleias(); if (!S.recB) desceMinas(); if (!S.fazV) S.fazV = 'antiga'; S.rix = S.rix || {}; S.exN = S.exN || 0; S.ald.forEach(tracos);
 }

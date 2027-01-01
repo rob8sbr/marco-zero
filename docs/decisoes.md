@@ -99,6 +99,13 @@ João gostou dos gráficos e apontou problemas de interface e de terreno. Feito:
 - **Porto fluvial** com plataforma de madeira sobre palafitas ao longo do prédio.
 - **Igrejas** com o corpo encostado na fachada, sem vão no lado sem torre.
 
+### 01/01/2027, versão 0.16
+- **Poço** desde o início, só onde há lençol freático.
+- **Solo**: cada cultura tem a sua região; cores no mapa ao escolher poço ou lavoura. Roça de colono não depende de terra fértil.
+- **Aldeias** de 50 a 300 moradores, com 10 a 20% de guerreiros conforme a índole.
+- **Missionários** saem da capela; a tribo aceita ou reage. Catequizada, vira comunidade não urbanizada em volta de uma ermida.
+- **Pasto** cercado, com porteira.
+
 ### Depois
 Viadutos; faixa de grama entre calçada e rua nas arborizadas.
 

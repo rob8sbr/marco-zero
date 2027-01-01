@@ -2264,6 +2264,17 @@
 "telha"
 ]
 },
+"poco": {
+"f": "obra_de_pedra",
+"p": [
+"pedra",
+"cantaria"
+],
+"c": [
+"telha",
+"pedra"
+]
+},
 "chafariz": {
 "f": "obra_de_pedra",
 "p": [

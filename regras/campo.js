@@ -9,4 +9,4 @@ function rendeCria(b) { const k = criaDe(b); let x = CRIA[k].v; if (k === 'por' 
 function mudaCria(b, k) { if (!CRIA[k] || criaDe(b) === k) return ''; const e = pay({ m: Math.round(8 * price()) }); if (e) return e; b.cri = k; log(`O curral passa a criar ${CRIA[k].n.toLowerCase()}.`, 'bom', b.i); return ''; }
 function fichaCria(b) { if (b.k !== 'curral' || b.ob) return ''; const k = criaDe(b); return `<p>Cria <b>${CRIA[k].n.toLowerCase()}</b> e alimenta ${rendeCria(b)} pessoas. Vacas precisam de pasto: escolha na sede de uma fazenda.</p>` + Object.keys(CRIA).filter(q => q !== k).map(q => opB('cri' + q, `Trocar por ${CRIA[q].n.toLowerCase()}`, { m: Math.round(8 * price()) }, CRIA[q].d)).join(''); }
 var COMIDA = { ali: 1.5, mil: 1.65, pas: 1.05 }; // quanto cada cultura de fazenda alimenta, em relação à roça simples
-function rendeSoja(b) { return b.cul === 'soja' ? rocasF(b).length * bracos() * .62 * price() * (S.seca > 0 ? .6 : 1) : 0; } // contos por trimestre
+function rendeSoja(b) { return b.cul === 'soja' ? rocasF(b).reduce((a, o) => a + fatorT(o.i, 'soja', b), 0) * bracos() * .62 * price() * (S.seca > 0 ? .6 : 1) : 0; } // contos por trimestre

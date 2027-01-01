@@ -712,6 +712,21 @@ static func _alquimista(x: Dictionary) -> void: # casa torta, torrinha, chaminé
 			Casas.planta(x, Vector3(-x.W * 0.4 + k * 0.7, 0.05, -0.8), 0.6)
 
 # ================================================================ água e feira
+static func _poco(x: Dictionary) -> void: # boca de pedra, sarilho com corda e balde, telhadinho; do século XX em diante, bomba de ferro
+	var m: Malha = x.m; var t0 := m.T; m.T = t0 * Transform3D(Basis(), Vector3(0, 0, -x.P * 0.5)); var s: int = x.d.semente; var ped := Color([0xd8d0c0ff, 0xc9b79cff, 0xbfc0baff][s % 3]); var n := 10 if x.lg else 26
+	m.torno("paralelo" if x.ano > 1800 else "terra", Vector3(0, -0.05, 0), [Vector2(3.0, 0), Vector2(2.9, 0.14), Vector2(0, 0.14)], n, Color(0.95, 0.9, 0.84)); m.torno("pedra", Vector3.ZERO, [Vector2(1.18, 0), Vector2(1.14, 0.88), Vector2(1.24, 0.92), Vector2(1.24, 1.06), Vector2(0.86, 1.06), Vector2(0.84, 0.3)], n, ped); m.torno("espelho", Vector3(0, 0.42, 0), [Vector2(0.86, 0), Vector2(0, 0.001)], n, Color(0.35, 0.45, 0.5))
+	for e in [-1.0, 1.0]: m.barra("tora", Vector3(e * 1.06, 0.0, 0), Vector3(e * 1.06, 2.35, 0), 0.17, Color(0.62, 0.48, 0.36)); m.barra("tora", Vector3(e * 1.06, 1.75, 0), Vector3(e * 0.55, 2.3, 0), 0.10, Color(0.62, 0.48, 0.36))
+	m.barra("tora", Vector3(-1.3, 2.32, 0), Vector3(1.3, 2.32, 0), 0.13, Color(0.6, 0.46, 0.34)); m.barra("tora", Vector3(-1.22, 1.72, 0), Vector3(1.22, 1.72, 0), 0.20, Color(0.7, 0.55, 0.42)) # sarilho
+	var pal: bool = s % 2 == 0 and int(x.ano) < 1850; var mt := "palha" if pal else "telha"
+	for l in [1.0, -1.0]: m.quad(mt, Vector3(-1.55 * l, 2.2, 1.05 * l), Vector3(1.55 * l, 2.2, 1.05 * l), Vector3(1.55 * l, 3.05, 0), Vector3(-1.55 * l, 3.05, 0), Color(0.95, 0.9, 0.85)); m.quad("tabua", Vector3(1.55 * l, 2.17, 1.05 * l), Vector3(-1.55 * l, 2.17, 1.05 * l), Vector3(-1.55 * l, 3.02, 0), Vector3(1.55 * l, 3.02, 0), Color(0.6, 0.5, 0.4))
+	for l in [1.0, -1.0]: m.barra("tabua", Vector3(-1.55, 2.18, 1.03 * l), Vector3(1.55, 2.18, 1.03 * l), 0.08, TM); for z in [1.5, -1.5]: m.barra("tabua", Vector3(z, 2.2, 1.05 * l), Vector3(z, 3.04, 0), 0.09, TM)
+	m.barra("tabua", Vector3(-1.58, 3.08, 0), Vector3(1.58, 3.08, 0), 0.14, TM); m.barra("tora", Vector3(0.1, 1.64, 0), Vector3(0.1, 1.24, 0), 0.03, Color("#cdb98a"))
+	if not x.lg:
+		for k in 5: m.barra("tora", Vector3(0.02 + k * 0.05, 1.62, 0.02), Vector3(0.02 + k * 0.05, 1.83, 0.02), 0.045, Color("#cdb98a")) # voltas da corda
+		m.barra("ferro", Vector3(1.22, 1.72, 0), Vector3(1.38, 1.72, 0), 0.05, FERRO); m.barra("ferro", Vector3(1.38, 1.72, 0), Vector3(1.38, 1.36, 0.18), 0.05, FERRO); m.barra("tabua", Vector3(1.38, 1.36, 0.18), Vector3(1.62, 1.36, 0.18), 0.06, TM) # manivela
+		for q in [Vector3(0.1, 0.96, 0), Vector3(-0.72, 1.06, 0.72), Vector3(1.7, 0.1, 1.3)]: m.torno("tabua", q, [Vector2(0.15, 0), Vector2(0.20, 0.3), Vector2(0.17, 0.3), Vector2(0.14, 0.08), Vector2(0, 0.08)], 10, Color(1.5, 1.25, 0.95)); m.torno("ferro", q + Vector3(0, 0.2, 0), [Vector2(0.192, 0), Vector2(0.196, 0.04)], 10, FERRO)
+		for k in 3: m.torno("barro" if Materiais.M.has("barro") else "terra", Vector3(-1.9 + k * 0.42, 0.1, 1.4 - k * 0.2), [Vector2(0.10, 0), Vector2(0.20, 0.18), Vector2(0.17, 0.34), Vector2(0.08, 0.42), Vector2(0.11, 0.5), Vector2(0, 0.5)], 10, Color("#b4683f")) # potes
+	m.T = t0
 static func _chafariz(x: Dictionary) -> void:
 	var c := Vector3(0, 0, -x.P * 0.5); piso(x, "paralelo", Vector3(0, 0, -0.3), x.W - 1.6, x.P - 0.6); var t0 = x.m.T; x.m.T = t0 * Transform3D(Basis(), c)
 	if x.nv == 0 and int(x.d.semente) % 2: Praca._bebedouro(x.m)

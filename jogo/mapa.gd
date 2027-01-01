@@ -9,7 +9,7 @@ static var ter := PackedByteArray()
 static var alt := PackedFloat32Array() # uma altura a cada 3 m
 static var GW := 0
 static var GH := 0
-var mat := ShaderMaterial.new(); var agua := ShaderMaterial.new(); var sab := PackedByteArray(); var cor_img: Image; var cor_tex: ImageTexture; var zona := PackedByteArray(); var previa := {}; var mostra_zona := false; var mostra_vale := true; var previa_cor := Color.WHITE; var valido := PackedByteArray(); var lente_m := PackedByteArray(); var lente_c := []
+var mat := ShaderMaterial.new(); var agua := ShaderMaterial.new(); var sab := PackedByteArray(); var cor_img: Image; var cor_tex: ImageTexture; var zona := PackedByteArray(); var previa := {}; var mostra_zona := false; var mostra_vale := true; var lente_so := false; var previa_cor := Color.WHITE; var valido := PackedByteArray(); var lente_m := PackedByteArray(); var lente_c := []
 
 static func X(i: int) -> int: return i % W
 static func Y(i: int) -> int: return i / W
@@ -159,10 +159,14 @@ func pinta() -> void: # cores por quadra; alfa 1 = terra desconhecida
 	for i in W * H:
 		if not sab[i]: base[i * 4 + 3] = 255; continue
 		var c: Color
-		if mostra_zona and zona[i] and COR_Z.has(zona[i]) and not tl: c = Color(COR_Z[zona[i]], 0.40)
+		if mostra_zona and zona[i] and COR_Z.has(zona[i]) and (not tl or lente_so): c = Color(COR_Z[zona[i]], 0.40)
 		elif tv and valido[i] and mostra_vale: c = Color(0.25, 0.80, 0.42, 0.40)
 		elif tl:
 			if not lente_m[i]: continue
+			if lente_m[i] & 64: # lençol freático por baixo: o desenho do chão põe os pontos
+				var q := lente_m[i] & 63; var j := i * 4; if q: c = Color(lente_c[q - 1], 1.0); base[j] = c.r8; base[j + 1] = c.g8; base[j + 2] = c.b8; base[j + 3] = 112
+				else: base[j + 3] = 120
+				continue
 			c = Color(lente_c[mini(lente_m[i], lente_c.size()) - 1], 0.40)
 		else: continue
 		var k := i * 4; base[k] = c.r8; base[k + 1] = c.g8; base[k + 2] = c.b8; base[k + 3] = c.a8

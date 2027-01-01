@@ -130,7 +130,7 @@ _p('porto fluvial pesca estaleiro armazem silo celeiro bondes coleta matadouro u
 _p('estacao terminal metro vlt aeroporto', 'transporte', 'tijolo_velho parede vidro_alto', 'metal zinco concreto')
 _p('viaduto subest eolico solar tvtorre esgoto eta reservat recicla captacao', 'engenharia', 'concreto metal parede', 'concreto metal')
 _p('madeireira caca feitoria farinha rancho curral engenho fazenda alquimista', 'rural', 'tabua taipa pedra reboco_rustico', 'palha telha')
-_p('chafariz lavadouro fossa sumidouro acude feira', 'obra_de_pedra', 'pedra cantaria', 'telha pedra')
+_p('poco chafariz lavadouro fossa sumidouro acude feira', 'obra_de_pedra', 'pedra cantaria', 'telha pedra')
 _p('estadio campo', 'esporte', 'concreto parede', 'metal grama')
 _p('jardim pracinha horto parque bosque parquelin bici', 'area_verde', 'cantaria madeira', 'grama')
 _p('lampiao rede encan', 'rede_de_rua', 'metal', 'metal')

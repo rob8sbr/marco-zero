@@ -13,7 +13,7 @@ func limpa() -> void:
 	espera()
 	for c in get_children(): if c != selos: c.queue_free()
 	bandos.limpa(); santo = {}; monturo = {}; santo_n = []
-	pred = {}; blocos = {}; via_nos = {}; via_m = {}; mata_m = {}; gente = {}; capim = {}; ocupa = {}; mata_suja = {}; via_suja = {}; verdes = {}; ald_n = []; praca_n = null; praca_nv = 0; roca_m = {}; roca_s = {}; clareira = {}; mata = PackedByteArray(); sab = PackedByteArray(); mostra_selos(); lampadas = []
+	pred = {}; blocos = {}; via_nos = {}; via_m = {}; mata_m = {}; gente = {}; capim = {}; ocupa = {}; mata_suja = {}; via_suja = {}; verdes = {}; ald_n = []; com_n = []; praca_n = null; praca_nv = 0; roca_m = {}; roca_s = {}; clareira = {}; mata = PackedByteArray(); sab = PackedByteArray(); mostra_selos(); lampadas = []
 	if arv.is_empty(): prepara()
 func espera() -> void:
 	for t in tarefas: WorkerThreadPool.wait_for_task_completion(t.id)
@@ -76,6 +76,8 @@ func recebe(m: Dictionary) -> void:
 	for b in m.get("B", []): _tira(int(b.id)); _poe(b)
 	if m.has("B") or m.has("fora"): mostra_selos()
 	ano = int(m.ano); if m.has("B") or m.has("fora") or m.has("vias"): uso_sujo = true
+	if m.has("alds"): aldeias(m.alds)
+	if m.has("com"): comunidades(m.com)
 	if m.has("sab"): for a in ald_n: a[1].visible = sab[a[0]] > 0
 	_santo(m); _anda(m.get("an", []))
 
@@ -147,13 +149,14 @@ func _tira(id: int) -> void:
 	if not pred.has(id): return
 	var b: Dictionary = pred[id]; for j in b.get("c", [b.i]): if ocupa.get(int(j)) == id: ocupa.erase(int(j))
 	var k := bl(int(b.i)); if blocos.has(k): blocos[k].ids.erase(id)
-	_suja(k); pred.erase(id)
+	_suja(k); pred.erase(id); if b.k == "roca": _viz_roca(int(b.i))
 	if verdes.has(id): verdes[id].queue_free(); verdes.erase(id)
 func _poe(b: Dictionary) -> void:
 	var id := int(b.id); pred[id] = b
 	for j in b.get("c", [b.i]): ocupa[int(j)] = id; _solta_capim(int(j))
 	var k := bl(int(b.i)); if not blocos.has(k): blocos[k] = {ids = [], v = 0, feito = {}, nos = {}}
 	blocos[k].ids.append(id); _suja(k); _verde(b)
+	if b.k == "roca": _viz_roca(int(b.i))
 	if b.k == "casa": mata_suja[Vector2i(Mapa.X(int(b.i)) / 16, Mapa.Y(int(b.i)) / 16)] = true
 func _suja(k: Vector2i) -> void: if blocos.has(k): blocos[k].v += 1; roca_s[k] = true
 
@@ -305,6 +308,50 @@ func _rocas(k: Vector2i) -> void:
 	for c in D: for q in [[2, 0.0, 78.0], [1, 78.0, 250.0], [0, 250.0, 0.0]]:
 		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = roca(c[0], c[1], q[0]); mm.instance_count = D[c].size(); for i in D[c].size(): mm.set_instance_transform(i, D[c][i])
 		var n := MultiMeshInstance3D.new(); n.multimesh = mm; n.visibility_range_begin = q[1]; n.visibility_range_end = q[2]; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if q[0] == 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n); roca_m[k].append(n)
+	_cerca(k)
+
+# ---------------------------------------------------------------- cerca do pasto: só na borda do conjunto, com uma porteira para a rua
+func _pas(i: int) -> bool: return ocupa.has(i) and pred.has(ocupa[i]) and pred[ocupa[i]].get("cul", "") == "pas"
+func _viz_roca(i: int) -> void: # a cerca do pedaço vizinho do mapa também muda
+	for d in [1, -1, Mapa.W, -Mapa.W]: var k := bl(i + d); if k != bl(i) and blocos.has(k): roca_s[k] = true
+func _porteira(i0: int, visto: Dictionary) -> Array: # [quadra, lado] do melhor lugar para a porteira deste pasto
+	var g := [i0]; visto[i0] = true; var n := 0; var me := [-1, Vector2i.ZERO]; var nota := -INF
+	while n < g.size():
+		var i: int = g[n]; n += 1
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var j: int = i + d.x + d.y * Mapa.W
+			if _pas(j): if not visto.has(j): visto[j] = true; g.append(j)
+			else:
+				var v := -float(i % 97) * 0.001; for q in [1, 2, 3]: if via_nos.has(i + (d.x + d.y * Mapa.W) * q): v += 4.0 - q; break
+				if ocupa.has(j) and pred[ocupa[j]].k == "fazenda": v += 2.0
+				if v > nota: nota = v; me = [i, d]
+	return me
+func _cerca(k: Vector2i) -> void:
+	var cel := []; for id in blocos[k].ids: var b: Dictionary = pred[id]; if b.k == "roca" and b.get("cul", "") == "pas": cel.append(int(b.i))
+	if cel.is_empty(): return
+	var visto := {}; var por := {}; for i in cel: if not visto.has(i): var q := _porteira(i, visto); por[q[0]] = q[1]
+	var m := Malha.new(); var arame := ano >= 1890; var pau := Color(0.66, 0.56, 0.46); var mat := "tora" if not arame else "madeira"
+	for i in cel:
+		var o := Mapa.meio(i)
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			if _pas(i + d.x + d.y * Mapa.W): continue
+			var s := Vector2i(-d.y, d.x); var P := func(a: float, y: float) -> Vector3: var x: float = o.x + d.x * 5.6 + s.x * a; var z: float = o.z + d.y * 5.6 + s.y * a; return Vector3(x, Mapa.altura(x, z) + y, z)
+			var fim := []
+			for l in [-1, 1]: var v: int = i + (s.x + s.y * Mapa.W) * l; fim.append((5.6 if not _pas(v) else (6.4 if _pas(v + d.x + d.y * Mapa.W) else 6.0)) * l)
+			var porta: bool = por.has(i) and por[i] == d; var n := 4; var w: float = (fim[1] - fim[0]) / n
+			for e in n + 1:
+				if porta and e == 2: continue
+				var mo: bool = porta and e in [1, 3]; var a: float = fim[0] + w * e; m.barra(mat, P.call(a, -0.4), P.call(a, 1.62 if mo else 1.28), 0.26 if mo else 0.15, pau)
+			for e in n:
+				if porta and e in [1, 2]: continue
+				var a0: float = fim[0] + w * e
+				for h in ([0.35, 0.62, 0.89, 1.14] if arame else [0.42, 0.78, 1.12]): m.barra("ferro" if arame else mat, P.call(a0, h), P.call(a0 + w, h), 0.022 if arame else 0.10, Color("#8d9396") if arame else pau * 1.08)
+			if porta: # porteira de tábuas, entreaberta
+				var a0: float = fim[0] + w + 0.15; var g0: Vector3 = P.call(a0, 0.0); var dir := (Vector3(s.x, 0, s.y) * 0.86 + Vector3(d.x, 0, d.y) * 0.5).normalized(); var L2 := w * 2.0 - 0.5; var cp := Color(0.86, 0.72, 0.56)
+				for h in [0.3, 0.58, 0.86, 1.14, 1.38]: m.barra("tabua", g0 + Vector3(0, h, 0), g0 + dir * L2 + Vector3(0, h, 0), 0.10, cp)
+				for u in [0.0, 1.0]: m.barra("tabua", g0 + dir * L2 * u + Vector3(0, 0.22, 0), g0 + dir * L2 * u + Vector3(0, 1.48, 0), 0.12, cp)
+				m.barra("tabua", g0 + Vector3(0, 1.38, 0), g0 + dir * L2 + Vector3(0, 0.3, 0), 0.09, cp)
+	var n := MeshInstance3D.new(); n.mesh = m.pronta(Materiais.de); n.visibility_range_end = 480.0; add_child(n); roca_m[k].append(n)
 
 # ---------------------------------------------------------------- ruas
 func _trechos(k: Vector2i) -> Array:
@@ -581,7 +628,7 @@ func _mata(k: Vector2i) -> void:
 	for c in D:
 		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.instance_count = D[c].size(); for i in D[c].size(): mm.set_instance_transform(i, D[c][i])
 		for g in ([[0, 0.0, 190.0], [1, 190.0, 620.0]] if c[1] == 0 else [[1, 620.0, 0.0]]):
-			var m2 := mm if g[0] == 1 else mm.duplicate() as MultiMesh; m2.mesh = arv[c[0]][g[0]]; var n := MultiMeshInstance3D.new(); n.multimesh = m2; n.visibility_range_begin = g[1]; n.visibility_range_end = g[2]; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if g[0] == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n); mata_m[k].append(n)
+			var m2 := mm if g[0] == 1 else mm.duplicate() as MultiMesh; m2.mesh = arv[c[0]][g[0]]; var n := MultiMeshInstance3D.new(); n.multimesh = m2; n.visibility_range_begin = g[1]; n.visibility_range_end = g[2]; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if g[0] == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.visible = copa; add_child(n); mata_m[k].append(n)
 
 # ---------------------------------------------------------------- capim só em volta da câmera
 func _solta_capim(i: int) -> void:
@@ -648,17 +695,31 @@ func _santo(m: Dictionary) -> void:
 	for q in [[chao, 1100.0], [cv, 420.0]]: if not q[0].sup.is_empty(): var n := MeshInstance3D.new(); n.mesh = q[0].pronta(Materiais.de); n.visibility_range_end = 0.0; add_child(n); santo_n.append(n)
 
 # ---------------------------------------------------------------- aldeias, áreas verdes, escolha com o cursor
+var copa := true
+func copas(v: bool) -> void: # as árvores saem da frente enquanto se escolhe terra ou água
+	if v == copa: return
+	copa = v; for k in mata_m: for n in mata_m[k]: n.visible = v
 var ald_n := []
-func aldeias(l: Array, _al: PackedByteArray) -> void:
+func aldeias(l: Array) -> void: # [id, quadra, nome, moradores]: uma oca para cada quinze a vinte pessoas, em rodas em volta do terreiro
+	for a in ald_n: a[1].queue_free()
 	ald_n = []
 	for a in l:
-		var m := Malha.new(); var r := RandomNumberGenerator.new(); r.seed = int(a.i); var c := Mapa.meio(int(a.i)); var n := clampi(int(a.p) / 12, 4, 9)
+		var i := int(a[1]); var m := Malha.new(); var r := RandomNumberGenerator.new(); r.seed = i; var c := Mapa.meio(i); var n := clampi(roundi(float(a[3]) / 17.0), 4, 18); var fora := mini(n, 11); var q := 0
 		for k in n:
-			var an := TAU * k / n; var p := c + Vector3(cos(an), 0, sin(an)) * (7.5 + n * 0.9); p.y = Mapa.altura(p.x, p.z) - 0.2
+			var roda := k >= fora; var nr := n - fora if roda else fora; var an := TAU * (k - (fora if roda else 0)) / nr + (0.3 if roda else 0.0); var p := c + Vector3(cos(an), 0, sin(an)) * ((8.5 if roda else 10.0 + fora * 0.62) + r.randf_range(-0.5, 0.5)); p.y = Mapa.altura(p.x, p.z) - 0.2
 			if Mapa.tipo(p.x, p.z) < 2: continue
-			var s := r.randf_range(2.3, 3.3); m.T = Transform3D(Basis(Vector3.UP, -an).scaled(Vector3(1.0, 1.0, 1.6)), p); m.torno("palha", Vector3.ZERO, [Vector2(s, 0), Vector2(s * 0.96, s * 0.45), Vector2(s * 0.72, s * 0.95), Vector2(s * 0.36, s * 1.28), Vector2(0, s * 1.4)], 14, Color(0.92, 0.86, 0.76))
-		m.T = Transform3D.IDENTITY; var mi := MeshInstance3D.new(); if not m.sup.is_empty(): mi.mesh = m.pronta(Materiais.de)
-		var t := Label3D.new(); t.text = a.n; t.billboard = BaseMaterial3D.BILLBOARD_ENABLED; t.fixed_size = true; t.pixel_size = 0.0007; t.font_size = 26; t.outline_size = 10; t.no_depth_test = true; t.position = c + Vector3(0, 9, 0); mi.add_child(t); t.top_level = true; add_child(mi); mi.visible = false; ald_n.append([int(a.i), mi])
+			q += 1; var s := r.randf_range(2.2, 3.1) * (0.85 if roda else 1.0); m.T = Transform3D(Basis(Vector3.UP, -an).scaled(Vector3(1.0, 1.0, 1.55)), p); m.torno("palha", Vector3.ZERO, [Vector2(s, 0), Vector2(s * 0.96, s * 0.45), Vector2(s * 0.72, s * 0.95), Vector2(s * 0.36, s * 1.28), Vector2(0, s * 1.4)], 14, Color(0.92, 0.86, 0.76) * r.randf_range(0.86, 1.04))
+			m.T = Transform3D(Basis(Vector3.UP, -an), p); m.caixa("madeira", Vector3(-s * 0.93, 0.15, 0), Vector3(0.34, 1.35, 0.95), Color(0.22, 0.16, 0.12)) # entrada voltada para o terreiro
+		m.T = Transform3D.IDENTITY; var po := c; po.y = Mapa.altura(c.x, c.z); for k in 5: var an := k * 1.257; m.barra("tora", po + Vector3(cos(an) * 0.75, 0.05, sin(an) * 0.75), po + Vector3(-cos(an) * 0.08, 0.5, -sin(an) * 0.08), 0.15, Color(0.45, 0.34, 0.26)) # fogueira
+		for k in 9: var an := k * 0.698; Vida.pedra(m, "pedra", po + Vector3(cos(an) * 1.15, 0.02, sin(an) * 1.15), Vector3(0.3, 0.22, 0.3), i + k, Color(0.8, 0.77, 0.74))
+		var mi := MeshInstance3D.new(); mi.mesh = m.pronta(Materiais.de)
+		var t := _nome(str(a[2]), c + Vector3(0, 9, 0)); mi.add_child(t); t.top_level = true; add_child(mi); mi.visible = sab.size() > i and sab[i] > 0; ald_n.append([i, mi])
+var com_n := []
+func comunidades(l: Array) -> void: # nome das comunidades rurais e das que nasceram em volta de uma ermida
+	for n in com_n: n.queue_free()
+	com_n = []
+	for a in l: var c := Mapa.meio(int(a[0])); c.y = Mapa.altura(c.x, c.z); var t := _nome(str(a[1]), c + Vector3(0, 11.0, 0)); t.modulate = Color("#fff0c4"); t.visibility_range_end = 900.0; add_child(t); com_n.append(t)
+func _nome(x: String, p: Vector3) -> Label3D: var t := Label3D.new(); t.text = x; t.billboard = BaseMaterial3D.BILLBOARD_ENABLED; t.fixed_size = true; t.pixel_size = 0.0007; t.font_size = 26; t.outline_size = 10; t.no_depth_test = true; t.position = p; return t
 
 const VERDES := {"jardim": 5, "pracinha": 2, "parque": 14, "bosque": 5, "horto": 16, "parquelin": 9}
 var verdes := {}

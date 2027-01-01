@@ -3,7 +3,7 @@ extends Node3D
 ## Grupos com nome que atravessam o mapa: tropa, milícia, invasores, guerreiros, bichos do mato, expedições, visitantes, protestos e ocupação.
 ## A posição vem das regras a cada semana; aqui o grupo anda no ritmo certo até ela, com as pernas mexendo.
 var cid: Cidade; var ano := 1750; var G := {}; var figuras := {}
-const NOMES := {"fera": {"onca": "Onça", "queixada": "Bando de queixadas", "ataque": "Guerreiros", "forca": "Invasores"}, "tropa": {"": "Tropa"}, "expedicao": {"": "Expedição"}, "visita": {"": "Visitantes"}, "marcha": {"": "Tropa em marcha"}}
+const NOMES := {"fera": {"onca": "Onça", "queixada": "Bando de queixadas", "ataque": "Guerreiros", "forca": "Invasores"}, "tropa": {"": "Tropa"}, "expedicao": {"": "Expedição"}, "visita": {"": "Visitantes"}, "missao": {"": "Missionários"}, "marcha": {"": "Tropa em marcha"}}
 const PELE := ["#8f5f42", "#c08a66", "#5a3826"]; const QUADRIL := 0.9
 func limpa() -> void:
 	for k in G: G[k].n.queue_free()
@@ -19,6 +19,7 @@ static func _gente(m: Malha, d: Dictionary) -> void: # olhando para +x. Pernas c
 		Bichos._t(m, [Vector3(0, 1.40, s * 0.18), Vector3(0.02, 1.12, s * 0.27), mao], [0.065, 0.055, 0.04], pele if d.get("nu", false) else cam, 6); Bichos._t(m, [mao, mao + Vector3(0.03, -0.07, 0)], [0.042, 0.03], pele, 5)
 	Bichos._t(m, [Vector3(0, 0.84, 0), Vector3(0, 1.0, 0), Vector3(0.01, 1.28, 0), Vector3(0, 1.42, 0), Vector3(0, 1.49, 0)], [0.17, 0.155, 0.19, 0.16, 0.06], pele if d.get("nu", false) else cam, 9)
 	Bichos._t(m, [Vector3(0.01, 1.46, 0), Vector3(0.02, 1.54, 0), Vector3(0.02, 1.64, 0), Vector3(0.01, 1.73, 0), Vector3(0, 1.77, 0)], [0.055, 0.075, 0.10, 0.075, 0.01], pele, 8); Bichos._t(m, [Vector3(-0.03, 1.55, 0), Vector3(-0.03, 1.66, 0), Vector3(-0.02, 1.75, 0), Vector3(-0.02, 1.785, 0)], [0.07, 0.108, 0.08, 0.01], Color("#17100b"), 8)
+	if d.get("batina", false): Bichos._t(m, [Vector3(0, 0.10, 0), Vector3(0, 0.5, 0), Vector3(0, 0.98, 0)], [0.27, 0.22, 0.165], cam, 12, 0.5); Bichos._t(m, [Vector3(0, 0.96, 0), Vector3(0, 1.01, 0)], [0.172, 0.168], Color("#d8cfb8"), 10); Bichos._f(m, Vector3(0.178, 1.16, 0.02), Vector3(0.178, 1.16, -0.02), Vector3(0.186, 1.34, -0.02), Vector3(0.186, 1.34, 0.02), Color("#d8b04a")); Bichos._f(m, Vector3(0.184, 1.26, 0.06), Vector3(0.184, 1.26, -0.06), Vector3(0.186, 1.295, -0.06), Vector3(0.186, 1.295, 0.06), Color("#d8b04a")) # batina, cordão e cruz
 	if d.has("cinto"): # correias cruzadas e cinturão
 		var ci := Color(d.cinto); Bichos._t(m, [Vector3(0, 0.93, 0), Vector3(0, 0.99, 0)], [0.172, 0.166], ci, 9)
 		for s in [-1, 1]: Bichos._f(m, Vector3(0.175, 1.0, s * 0.10), Vector3(0.175, 1.0, s * 0.05), Vector3(0.175, 1.38, -s * 0.13), Vector3(0.175, 1.38, -s * 0.08), ci)
@@ -52,6 +53,7 @@ func _traje(t: String, tipo: String, cor: Array, v: int) -> Dictionary: # v = 0,
 		if ano < 1889: return {pele = p, camisa = "#1f3560", calca = "#dcd6c6", cinto = "#efe8d8", chapeu = "barretina", arma = "fuzil", pluma = "#e0b43a"}
 		if ano < 1935: return {pele = p, camisa = "#8a7a52", calca = "#8a7a52", cinto = "#5b3a20", chapeu = "quepe", arma = "fuzil"}
 		return {pele = p, camisa = "#56603c", calca = "#4c5536", cinto = "#33301f", chapeu = "capacete", arma = "arma"}
+	if t == "missao": return [{pele = p, camisa = "#2a2220", calca = "#2a2220", arma = "cajado", chapeu = "couro", batina = true}, {pele = p, camisa = "#5d4633", calca = "#5d4633", arma = "", batina = true}, {pele = "#a5683f", camisa = "#d9cdb0", calca = "#8a7a62", arma = "", mochila = true}][v]
 	if t == "expedicao": return {pele = p, camisa = ["#c9b48a", "#8a7a52", "#d9cdb0"][v], calca = "#5b4632", chapeu = "palha", arma = ["cajado", "arma", "foice"][v], mochila = true}
 	return {pele = p, camisa = civil, calca = ["#4a4238", "#2e3440", "#6d5f48"][v], chapeu = "palha" if ano < 1920 and v != 1 else "", arma = ["placa", "", "placa"][v] if ano > 1850 else ["foice", "", "cajado"][v], pano = ["#f2ede0", "#f2ede0", "#c8372a"][v]}
 func _malha(t: String, tipo: String, cor: Array, v: int) -> ArrayMesh:
@@ -65,10 +67,10 @@ func _malha(t: String, tipo: String, cor: Array, v: int) -> ArrayMesh:
 
 # ---------------------------------------------------------------- grupos
 func _novo(a: Array) -> Dictionary:
-	var t := str(a[1]); var tipo := str(a[2]); var n := clampi(int(a[3]), 1, 40); var cor: Array = a[8] if a.size() > 8 else []; var no := Node3D.new(); add_child(no); var bicho := t == "fera" and tipo in ["onca", "queixada"]; var r := RandomNumberGenerator.new(); r.seed = hash(str(a[0])); var L := []
+	var t := str(a[1]); var tipo := str(a[2]); var n := clampi(int(a[3]), 1, 60); var cor: Array = a[8] if a.size() > 8 else []; var no := Node3D.new(); add_child(no); var bicho := t == "fera" and tipo in ["onca", "queixada"]; var r := RandomNumberGenerator.new(); r.seed = hash(str(a[0])); var L := []
 	for i in n: # lugar de cada um, em relação ao meio do grupo
 		var o: Vector2
-		if t in ["protesto", "ocupa"]: o = Vector2.from_angle(i * 2.4) * (0.75 * sqrt(i + 0.5) * (1.0 if t == "protesto" else 1.9))
+		if t in ["protesto", "ocupa"] or tipo == "fica": o = Vector2.from_angle(i * 2.4) * (0.75 * sqrt(i + 0.5) * (1.0 if t == "protesto" else 1.9))
 		elif bicho: o = Vector2(-i * 0.9 + r.randf_range(-0.4, 0.4), r.randf_range(-1.6, 1.6) if n > 1 else 0.0)
 		elif t in ["tropa", "marcha"] and not cor.has("mil") or tipo == "forca": var fl := 2 if n < 9 else 3; o = Vector2(-(i / fl) * 1.35 + n / fl * 0.6, (i % fl - (fl - 1) / 2.0) * 1.05)
 		else: o = Vector2(-(i / 2) * 1.25 + n * 0.3 + r.randf_range(-0.3, 0.3), (i % 2 - 0.5) * 1.3 + r.randf_range(-0.3, 0.3))
@@ -79,6 +81,7 @@ func _novo(a: Array) -> Dictionary:
 	var ca := []
 	if not bicho and t not in ["protesto", "ocupa"]:
 		for k in ceili(n / 5.0): var cm := Malha.new(); Ruas.canoa(cm, Vector3.ZERO, 0.0, 6.4); var c := MeshInstance3D.new(); c.mesh = cm.pronta(Materiais.de); c.visible = false; c.top_level = true; no.add_child(c); ca.append(c)
+	if tipo == "fica": var cm := Malha.new(); cm.barra("tora", Vector3(0, -0.3, -2.2), Vector3(0, 3.6, -2.2), 0.24, Color(0.62, 0.48, 0.36)); cm.barra("tora", Vector3(-0.95, 2.7, -2.2), Vector3(0.95, 2.7, -2.2), 0.2, Color(0.62, 0.48, 0.36)); var cz := MeshInstance3D.new(); cz.mesh = cm.pronta(Materiais.de); no.add_child(cz) # cruz de madeira no terreiro
 	if t == "ocupa": var bm := Malha.new(); bm.torno("ferro", Vector3.ZERO, [Vector2(0.09, 0), Vector2(0.06, 8.6), Vector2(0, 8.7)], 7, Color("#6a5238")); for f in [[0, 7.0], [1, 7.5], [2, 8.0]]: for s in [1.0, -1.0]: bm.quad("cal", Vector3(0.06, f[1], 0.01 * s), Vector3(2.3 * s, f[1], 0.01 * s) if s > 0 else Vector3(2.3, f[1], -0.01), Vector3(2.3, f[1] + 0.5, 0.01 * s), Vector3(0.06, f[1] + 0.5, 0.01 * s), Color(cor[f[0]] if cor.size() > 2 else "#c8301c")); var b := MeshInstance3D.new(); b.mesh = bm.pronta(Materiais.de); no.add_child(b)
 	var x := Label3D.new(); x.billboard = BaseMaterial3D.BILLBOARD_ENABLED; x.fixed_size = true; x.pixel_size = 0.0007; x.font_size = 26; x.outline_size = 10; x.position.y = 9.6 if t == "ocupa" else 4.0; x.no_depth_test = true; no.add_child(x)
 	if t == "fera" or t == "ocupa": x.modulate = Color("#ffc9b4")
@@ -88,7 +91,7 @@ func atualiza(l: Array) -> void:
 	var vi := {}
 	for a in l:
 		if a[1] == "nau": continue
-		var k: String = str(a[0]); vi[k] = true; var p := Vector2(float(a[4]), float(a[5])) * Mapa.L; var n := clampi(int(a[3]), 1, 40)
+		var k: String = str(a[0]); vi[k] = true; var p := Vector2(float(a[4]), float(a[5])) * Mapa.L; var n := clampi(int(a[3]), 1, 60)
 		if G.has(k) and (G[k].q != n or G[k].t != a[1]): var an: Dictionary = G[k]; an.n.queue_free(); var nv := _novo(a); nv.p = an.p; nv.g = an.g; nv.v = an.v; nv.a = an.a; nv.ms = an.ms; G[k] = nv
 		elif not G.has(k): G[k] = _novo(a)
 		var g: Dictionary = G[k]; var d: Dictionary = NOMES.get(a[1], {}); g.x.text = str(a[6]) if a.size() > 6 and a[6] != "" else d.get(a[2], d.get("", str(a[1]))); var ag := Time.get_ticks_msec()

@@ -13,4 +13,5 @@ function rotuloT(x) { const f = S.feras.find(q => q.id === x.f), n = Math.max(1,
 const rotuloF = f => { const n = Math.max(1, Math.round(f.n)); return feraN(f) + (f.t === 'onca' || f.t === 'queixada' ? '' : `: ${n}`) + (f.luta ? '\nem combate' : f.cer ? '\ncerco à cidade' : f.volta ? '\nvão embora' : ''); };
 function parados() { // multidões na rua e tropa de ocupação
   const o = []; for (const g of S.opo || []) if (g.es > 1 && g.i >= 0) o.push(['opo' + g.t, 'protesto', g.es === 3 ? 'revolta' : '', g.es === 3 ? 34 : 20, X(g.i) + .5, Y(g.i) + .5, `${OPO[g.t].n}\n${g.es === 3 ? 'em revolta' : 'em protesto'}`, '', []]);
+  for (const x of S.mis || []) if (x.f === 'fica') { const a = aldId(x.al); if (a) o.push(['mis' + x.id, 'missao', 'fica', 3, X(a.i) + .5, Y(a.i) + 1.7, `Missão: ${Math.round(x.con)}%`, '', []]); }
   if (S.ocup) o.push(['ocupa', 'ocupa', S.ocup.q, Math.min(24, Math.max(8, Math.round(S.ocup.n / 2))), X(S.center) + 1.6, Y(S.center) + 1.6, 'Cidade ocupada', '', S.ocup.q === 'est' && PARC[S.ocup.de] ? [PARC[S.ocup.de].cor[0], '#efe8d8', PARC[S.ocup.de].cor[1]] : (FORCAS[S.ocup.q] || FORCAS.reb).c]); return o; }

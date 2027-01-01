@@ -77,7 +77,13 @@ func _mm(t: String) -> MultiMesh:
 
 # ---------------------------------------------------------------- onde cada um vive
 func _livre(p: Vector3) -> bool: var i := Mapa.quadra(p); return i >= 0 and not cid.ocupa.has(i) and i < cid.sab.size() and cid.sab[i] > 0 and Mapa.tipo(p.x, p.z) >= 2 and cid.via_livre(p) and not cid.santo.has(i) and not cid.monturo.has(i) and not (cid.praca and p.distance_to(Mapa.meio(cid.centro)) < 21.0)
+func e_pasto(i: int) -> bool: return cid.ocupa.has(i) and cid.pred[cid.ocupa[i]].get("cul", "") == "pas"
+func _livre_t(t: String, p: Vector3) -> bool: # vaca não atravessa a cerca do pasto
+	if t != "boi": return _livre(p)
+	for d in [Vector3(1.3, 0, 1.3), Vector3(-1.3, 0, 1.3), Vector3(1.3, 0, -1.3), Vector3(-1.3, 0, -1.3)]: if not e_pasto(Mapa.quadra(p + d)): return false
+	return true
 func _serve(t: String, i: int) -> bool:
+	if t == "boi": return i >= 0 and i < cid.sab.size() and cid.sab[i] > 0 and e_pasto(i)
 	if i < 0 or i >= cid.sab.size() or not cid.sab[i] or cid.ocupa.has(i) or cid.via_nos.has(i) or cid.santo.has(i) or cid.monturo.has(i): return false
 	var W := Mapa.W; var ma := i < cid.mata.size() and cid.mata[i] > 0; var c := 0; var a := 0; var q := 0; var urb := 0
 	for y in range(-2, 3): for x in range(-2, 3):
@@ -87,15 +93,11 @@ func _serve(t: String, i: int) -> bool:
 		if cid.ocupa.has(j): var b: Dictionary = cid.pred[cid.ocupa[j]]; c += 1; urb += 1 if int(b.get("l", 1)) > 2 else 0
 	if Mapa.ter[i] != 2: return false
 	match T[t].onde:
-		"pasto" when t == "boi": return _pasto_perto(i) # vaca só onde há pasto de fazenda
 		"pasto": return not ma and c <= 3 and a == 0 and ano < 1980 and (c > 0 or q < 6)
 		"casa": return not ma and c >= 1 and c <= 9 and urb == 0 and ano < 1945
 		"rua": return not ma and c >= 2
 		"beira": return a > 0 and a < 16 and c < 4
 		"mata": return q > 5 and c == 0 and not ma
-	return false
-func _pasto_perto(i: int) -> bool:
-	for y in range(-3, 4): for x in range(-3, 4): var j := i + y * Mapa.W + x; if cid.ocupa.has(j) and cid.pred[cid.ocupa[j]].get("cul", "") == "pas": return true
 	return false
 func _busca(foco: Vector3) -> void: # um grupo novo por vez, fora do centro da tela
 	var K := T.keys(); var t: String = K[r.randi() % K.size()]; if ano > 1930 and t in ["veado", "anta"] and r.randf() < 0.8: return
@@ -105,7 +107,7 @@ func _busca(foco: Vector3) -> void: # um grupo novo por vez, fora do centro da t
 		var g: Array = T[t].grupo; var o := Mapa.meio(i)
 		if L.any(func(b): return b.o.distance_to(o) < (24.0 if t != "cao" else 9.0)): continue
 		for k in r.randi_range(g[0], g[1]):
-			var q := o + Vector3(r.randf_range(-5, 5), 0, r.randf_range(-5, 5)); if not _livre(q): continue
+			var q := o + Vector3(r.randf_range(-5, 5), 0, r.randf_range(-5, 5)); if not _livre_t(t, q): continue
 			var c := Color(CORES[t][r.randi() % CORES[t].size()] if t != "garca" else "#f4f3ee").srgb_to_linear(); L.append({t = t, p = q, o = o, g = r.randf() * TAU, alvo = q, para = r.randf() * 5.0, c = c, f = r.randf(), an = 0.0, e = r.randf_range(0.88, 1.1)})
 		return
 
@@ -130,10 +132,11 @@ func _pasta(b: Dictionary, dt: float) -> void: # anda um pouco, para, pasta
 	if b.para > 0.0: b.para -= dt; b.an = move_toward(b.an, 0.0, dt * 3.0); return
 	var d := Vector2(b.alvo.x - b.p.x, b.alvo.z - b.p.z); var v: float = T[b.t].v
 	if d.length() < 0.35:
-		var a := r.randf() * TAU; var q: Vector3 = b.o + Vector3(cos(a), 0, sin(a)) * r.randf_range(1.0, 9.0 if b.t != "cao" else 22.0); b.para = r.randf_range(2.0, 11.0) if b.t not in ["cao", "galinha"] else r.randf_range(0.4, 4.0); if _livre(q): b.alvo = q
+		var a := r.randf() * TAU; var q: Vector3 = b.o + Vector3(cos(a), 0, sin(a)) * r.randf_range(1.0, 9.0 if b.t != "cao" else 22.0); b.para = r.randf_range(2.0, 11.0) if b.t not in ["cao", "galinha"] else r.randf_range(0.4, 4.0); if _livre_t(b.t, q): b.alvo = q
 		return
 	b.an = move_toward(b.an, 1.0, dt * 3.0); var g := atan2(-d.y, d.x); b.g = lerp_angle(b.g, g, 1.0 - exp(-dt * 3.0)); var p: Vector3 = b.p + Vector3(cos(b.g), 0, -sin(b.g)) * v * dt * b.an
-	if not _livre(p): b.alvo = b.p; b.para = 1.0; return
+	if not _livre_t(b.t, p): b.alvo = b.p; b.para = 1.0; if b.t == "boi" and not e_pasto(Mapa.quadra(b.p)): b.o = Vector3(1e6, 0, 0) # o pasto virou outra coisa
+	if b.para == 1.0: return
 	p.y = Mapa.altura(p.x, p.z) - 0.02; b.p = p
 
 # ---------------------------------------------------------------- aves

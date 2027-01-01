@@ -52,7 +52,8 @@ void fragment() {
 		// névoa com borda macia
 		vec2 cv = texture(campo, (p + (vec2(textureLod(ruido_tex, p / 210.0, 0.0).r, textureLod(ruido_tex, p / 190.0 + 0.37, 0.0).r) - 0.5) * 30.0) / tam).rg; nevoa = smoothstep(0.05, 0.5, cv.r) * smoothstep(0.22, 0.62, cv.g); // mesma forma da névoa de cima (nevoa.gdshader)
 vec2 pz = (p + vec2(f - 0.5, g - 0.5) * 1.2) / 3.0 - 0.5; ivec2 iz = ivec2(floor(pz)); vec2 fz = fract(pz); vec4 kl = mix(mix(cor_de(iz), cor_de(iz + ivec2(1, 0)), fz.x), mix(cor_de(iz + ivec2(0, 1)), cor_de(iz + ivec2(1, 1)), fz.x), fz.y); // mancha contínua: cantos redondos e só um contorno por fora
-		if (kl.a > 0.02 && nevoa < 0.5) { float w = clamp(kl.a / 0.4, 0.0, 1.0); vec3 kc = k.a > 0.02 && k.a < 0.9 ? k.rgb : kl.rgb / max(w, 0.2); float dentro = smoothstep(0.42, 0.52, w), beira = dentro * (1.0 - smoothstep(0.55, 0.72, w)); c = mix(c, kc, dentro * 0.42 + beira * 0.38); }
+		if (kl.a > 0.02 && nevoa < 0.5) { float w = clamp(kl.a / 0.4, 0.0, 1.0); vec3 kc = k.a > 0.02 && k.a < 0.9 ? k.rgb : kl.rgb / max(w, 0.2); float dentro = smoothstep(0.42, 0.52, w), beira = dentro * (1.0 - smoothstep(0.55, 0.72, w)); bool so = k.a > 0.455 && k.a < 0.5; if (!so) c = mix(c, kc, dentro * 0.42 + beira * 0.38); }
+		if (k.a > 0.425 && k.a < 0.5 && nevoa < 0.5) { float r = length(fract(p / 6.0) - 0.5) * 6.0, af = clamp(fwidth(p.x) * 1.5, 0.15, 2.0); c = mix(c, vec3(0.03, 0.22, 0.75), 0.85 * (1.0 - smoothstep(0.95, 0.95 + af, r))); } // lençol freático: pontos azuis
 	}
 	float soma = 0.0, linha = 0.0, novo = 0.0, ln = 0.0;
 	for (int q = 0; q < n_aneis; q++) { float D = distance(p, aneis[q].xy) - aneis[q].z, L = 1.0 - smoothstep(0.5, 1.1 + d * 0.004, abs(D)), I = step(D, 0.0); if (aneis[q].w > 0.5) { novo = max(novo, I); ln = max(ln, L); } else { soma = max(soma, I); linha = max(linha, L * (1.0 - step(0.0, -1.0))); } }

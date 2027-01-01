@@ -1,6 +1,6 @@
 extends Node3D
 ## Marco Zero: a partida. Junta as regras (programa ao lado), o mundo e o painel.
-const VERSAO := "0.15"
+const VERSAO := "0.16"
 var regras := Regras.new(); var mapa := Mapa.new(); var cid := Cidade.new(); var amb: Ambiente; var cam: CameraLivre; var ui := Painel.new()
 var tempo_faz := Tempo.new(); var nevoa := Nevoa.new(); var graf := Graficos.new(); var fundo := Fundo.new(); var pedras := Pedras.new(); var coloca := Colocar.new(); var suja_prev := false; var lente_v := ""; var t_lente := 0; var pinado := -1; var som := Som.new(); var obrando := ""; var bichos := Bichos.new(); var vel := 0; var vel_antes := 1; var tempo := 0.0; var espera_passo := false; var sem := 2500.0; var fundada := false; var nome := ""; var ferr := "ver"; var tem_linha := false; var zsub := ""; var ancora := -1; var ini_arr := -1; var ponto := -1; var risca_n := 0; var risca_ult := []; var risca_espera := false; var pini := Vector2.ZERO; var arrasta := false; var esc_i := -1; var em_jogo := false; var passa := false; var salva_como := ""; var depois := Callable(); var ultimo_auto := 0; var estilos := {}; var menu: Control; var carga_t := ""; var escolha := {}; var medindo := false; var over := ""; var rel: Label; var regua: HSlider; var teste := false; var ultimo := {}; var suja_capa := false; var pan := Vector2.ZERO; var pan_on := false; var dir_salvos := "user://salvos"; var vida := Vida.new(); var vivo := true; var base_sombra := 130.0
 
@@ -27,7 +27,7 @@ func _chegou(m: Dictionary) -> void:
 			if m.f != ferr: zona_f = m.f == "zona"
 			if m.f != ferr or m.sub != zsub: coloca.giro = 0; coloca.fim = -1; coloca.sujo = true
 			ferr = m.f; tem_linha = m.linha > 0; zsub = m.sub; cam.ferramenta = ferr != "ver" and ferr != "expl"; ancora = -1; ini_arr = -1; m.dica = "" if ferr == "ver" and fundada else m.dica; ui.bandeja(m); _previa([]); coloca.faixa.visible = false; coloca.seta.visible = false; ui.etiqueta(""); if ferr != "obra" or zsub == "": coloca.casa.visible = false
-			_zonas()
+			_lente_a(str(m.get("lt", ""))); _zonas()
 		"risca":
 			risca_espera = false
 			if int(m.n) != risca_n or not cam.ferramenta: return
@@ -45,7 +45,7 @@ func _chegou(m: Dictionary) -> void:
 		"salvo": _salvo(m.s)
 
 func _mundo(m: Dictionary) -> void:
-	em_jogo = false; fundada = false; ultimo = {}; esc_i = -1; cid.limpa(); vida.limpa(); bichos.limpa(); fundo.limpa(); mapa.cria(m); nevoa.cria(); pedras.cria(); mapa.valido = PackedByteArray(); mapa.lente_m = PackedByteArray(); pinado = -1; coloca.limpa(); lente_v = ""; ui.legenda({"l": []}); ui.lente.select(0 if ui.lente.item_count else -1); cid.aldeias(m.ald, Marshalls.base64_to_raw(m.al)); ui.fecha_janela(); ui.fecha_aba(); ui.ficha.visible = false
+	em_jogo = false; fundada = false; ultimo = {}; esc_i = -1; cid.limpa(); vida.limpa(); bichos.limpa(); fundo.limpa(); mapa.cria(m); nevoa.cria(); pedras.cria(); mapa.valido = PackedByteArray(); mapa.lente_m = PackedByteArray(); pinado = -1; coloca.limpa(); lente_v = ""; ui.legenda({"l": []}); ui.lente.select(0 if ui.lente.item_count else -1); ui.fecha_janela(); ui.fecha_aba(); ui.ficha.visible = false
 func _estado(m: Dictionary) -> void:
 	espera_passo = false; ultimo = m; som.clima = int(m.get("cl", 0)); if som.alvo_m == "" or not em_jogo or som.nivel > int(m.get("pn", 1)): som.nivel = int(m.get("pn", 1))
 	if obrando != "": som.toca(obrando); obrando = ""
@@ -151,10 +151,18 @@ func _vista_mini() -> Array: # o pedaço de chão que a câmera enxerga
 		var a := cam.project_ray_origin(q * t); var d := cam.project_ray_normal(q * t); var k := minf(a.y / -d.y, 1400.0) if d.y < -0.02 else 1400.0; var p := a + d * k; o.append(Vector2(p.x, p.z) / n)
 	return o
 func _lente(m: Dictionary) -> void:
+	if str(m.get("v", "")) != (lente_v if lente_v != "" else lente_a): return
 	mapa.lente_m = Marshalls.base64_to_raw(m.m) if m.l.size() else PackedByteArray(); mapa.lente_c = m.l.map(func(q): return Color(q[0])); coloca.marcas(mapa.lente_m, m.l.map(func(q): return q[0])); suja_capa = true; if ui.has_method("legenda"): ui.legenda(m)
 var ver_zona := false; var zona_f := false # zonas à vista: ligadas pelo jogador, ou enquanto a ferramenta Zonas está em uso
 func _ve_zona() -> bool: return ver_zona or zona_f
-func _zonas() -> void: var v := ver_zona or zona_f; mapa.mostra_zona = v; mapa.mostra_vale = v or ferr != "zona"; suja_capa = true; ui.zonas(v and lente_v == "")
+func lente_chao() -> bool: var q := lente_v if lente_v != "" else lente_a; return q == "poco" or q.begins_with("terra")
+var lente_a := "" # lente que liga sozinha com poço, lavoura e sede de fazenda
+func _lente_a(q: String) -> void:
+	if q == lente_a: return
+	lente_a = q; if lente_v != "": return # a que o jogador escolheu manda
+	if q == "": mapa.lente_m = PackedByteArray(); ui.legenda({"l": []})
+	else: manda({"c": "lente", "v": q})
+func _zonas() -> void: var v := ver_zona or zona_f; cid.copas(not lente_chao()); mapa.mostra_zona = v; mapa.mostra_vale = (v or ferr != "zona") and lente_a == ""; mapa.lente_so = lente_a != ""; suja_capa = true; ui.zonas(v and lente_v == "" and lente_a == "")
 func troca_zonas() -> void:
 	var v := not (ver_zona or zona_f); ver_zona = v; zona_f = v and ferr == "zona"; if v and lente_v != "": lente_v = ""; mapa.lente_m = PackedByteArray(); coloca.marcas(mapa.lente_m, []); ui.lente.select(0)
 	_zonas(); grava_opcoes(); ui.diz("Zonas à vista." if v else "Zonas escondidas.", 2.0)
@@ -232,7 +240,7 @@ func _pediu(o: String, v: Variant) -> void:
 		"vai_mapa": var q: Vector2 = v * Vector2(Mapa.W, Mapa.H) * Mapa.L; cam.alvo = Vector3(q.x, maxf(Mapa.altura(q.x, q.y), 0.0) + 1.5, q.y)
 		"lente":
 			lente_v = v; mapa.lente_m = PackedByteArray(); coloca.marcas(mapa.lente_m, []); _zonas()
-			if v == "": ui.legenda({"l": []}); _zonas()
+			if v == "": ui.legenda({"l": []}); _zonas(); if lente_a != "": manda({"c": "lente", "v": lente_a})
 			else: manda({"c": "lente", "v": v})
 		"praca":
 			if not fundada: return
@@ -294,7 +302,7 @@ func ajuda() -> void:
 	ui.pergunta("Como jogar", "\n".join(PackedStringArray([
 		"\u0001Funde.\u0002 Leve o marco zero com o mouse até uma área verde e clique. Água, mata e terra fértil por perto ajudam.",
 		"\u0001Abra vias.\u0002 Em Vias, clique onde a rua começa e onde termina. Continue clicando para seguir; o botão direito termina.",
-		"\u0001Marque zonas.\u0002 Moradia, comércio e lavoura, perto das vias. As pessoas constroem sozinhas.",
+		"\u0001Marque zonas.\u0002 Moradia, comércio e lavoura, perto das vias. As pessoas constroem sozinhas. Ao escolher lavoura, as cores mostram para que cada terra serve; os pontos azuis são o lençol freático, onde dá para abrir poço.",
 		"\u0001Junte materiais.\u0002 Uma madeireira perto da mata troca as barracas por cabanas. Com rua e chafariz, surgem as casas.",
 		"\u0001Construa.\u0002 Escolha um prédio: o verde mostra onde ele cabe e o círculo mostra até onde ele atende. R gira.",
 		"\u0001Ouça o povo.\u0002 “O povo pede” diz o que falta. As lentes, acima do minimapa, mostram onde. Z mostra ou esconde as zonas.",

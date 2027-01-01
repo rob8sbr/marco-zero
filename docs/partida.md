@@ -1,4 +1,4 @@
-# A partida jogável (versão 0.15)
+# A partida jogável (versão 0.16)
 
 O jogo tem duas partes que conversam por linhas de texto (JSON):
 
@@ -80,3 +80,12 @@ Prédios públicos, palacetes e prédios antigos em `jogo/publicos.gd`; obras, p
 - `regras/santo.js`: `S.cov` guarda o ano de cada cova; `jogo/campo_santo.gd` desenha cemitério e depósito de lixo.
 - Porto fluvial: `_deque()` em `cidade.gd` acha o lado do rio; `Obras._palafita()` desenha a plataforma.
 - Conferir: `testes/santo.js`.
+
+## Terra, água, aldeias e missões (0.16)
+- `regras/terra.js`: `solo()` tira da semente e do relevo, sem guardar na partida, a terra boa para cada cultura e o lençol freático. `COTA_T` é a parte do mapa que serve para cada um; `TERRA_B`, quanto a fazenda rende em terra boa e fraca. Roça de colono não depende disso. Fazenda de antes da 0.16 leva `b.tv` e não perde.
+- Lentes `poco`, `terra` e `terra:<cultura>`. `lenteAuto()` liga sozinha com poço, lavoura e sede de fazenda; as copas somem (`cid.copas()`). Bit 64 da máscara: pontos azuis no chão.
+- `poco`: raio 5, só sobre o lençol, sem exigências.
+- `regras/missao.js`: aldeias de 50 a 300 moradores; `guerreiros(a)` de 10 a 20%, conforme `agressiva(a)`; `a.bx` são as baixas que se recompõem. `tregua()` oferece presentes a quem vem atacar.
+- Missões em `S.mis`: `ida`, `fica` (`con` de 0 a 100), `volta`. `recep(a)` é a chance de aceitar. `converte()` troca a aldeia por ermida, casas rurais e roças, e entra em `S.rurais` com `mi`.
+- Cerca do pasto: `_cerca()` em `cidade.gd`, madeira até 1890 e arame depois; a vaca não sai (`_livre_t`).
+- Conferir: `testes/terra.js`.
