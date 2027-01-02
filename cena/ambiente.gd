@@ -7,6 +7,7 @@ var espelho := SubViewport.new(); var cam_e := Camera3D.new(); var env_e := Envi
 const H := [0.0, 4.8, 5.8, 6.8, 9.0, 12.0, 15.5, 17.2, 18.2, 19.2, 24.0]
 const ZEN := ["#0f1b36", "#142244", "#2b4470", "#3f6ea5", "#2f69b0", "#2a64b0", "#2f69ae", "#3c639c", "#33416f", "#17244a", "#0f1b36"]
 const HOR := ["#25365a", "#2c3c66", "#c58f74", "#d9c4a8", "#b9cedd", "#b4cce0", "#bccddb", "#dcbf99", "#cf8460", "#3a4470", "#25365a"]
+const SOL_J := ["#8fa6d9", "#8fa6d9", "#ff935a", "#ffc48a", "#ffe6c0", "#ffecce", "#ffe0b4", "#ffbd7c", "#ff8248", "#8fa6d9", "#8fa6d9"] # sol do jogo, mais quente
 const SOL := ["#8fa6d9", "#8fa6d9", "#ff9a5c", "#ffd0a0", "#fff0dc", "#fff6ea", "#ffeed4", "#ffcb94", "#ff8a4c", "#8fa6d9", "#8fa6d9"]
 const ENE := [0.30, 0.30, 0.5, 1.4, 2.3, 2.5, 2.4, 2.0, 0.6, 0.30, 0.30]
 
@@ -40,12 +41,14 @@ func na(T: Array, h: float) -> Variant:
 
 func aplica() -> void:
 	var a := (hora - 6.0) / 12.0 * PI; var ds := Vector3(-cos(a) * 0.85 * -1.0, sin(a), 0.42 + 0.12 * sin(a)).normalized() # nasce a leste, passa pelo norte da cena e se põe a oeste
-	ds.x = cos(a) * 0.9; ds = ds.normalized(); var lua := Vector3(-0.45, 0.62, 0.5).normalized(); noite = clampf(1.0 - smoothstep(-0.10, 0.10, ds.y), 0.0, 1.0); var d := ds if ds.y > -0.06 else lua; if d == ds: d.y = maxf(d.y, 0.05)
-	sol.look_at_from_position(d.normalized() * 50.0, Vector3.ZERO); var nu := nublado; var es := (1.0 - nu * 0.75) if nu > 0.45 else 1.0 - nu * 0.12; var cs: Color = na(SOL, hora)
-	sol.light_color = cs; sol.light_energy = na(ENE, hora) * lerpf(es, 0.12, smoothstep(0.6, 1.0, nu)); sol.shadow_opacity = lerpf(1.0, 0.6, nu)
+	ds.x = cos(a) * 0.9; if simples: ds.y *= 0.72 # no jogo o sol anda mais baixo: sombra comprida dá volume à cidade vista do alto
+	ds = ds.normalized(); var lua := Vector3(-0.45, 0.62, 0.5).normalized(); noite = clampf(1.0 - smoothstep(-0.10, 0.10, ds.y), 0.0, 1.0); var d := ds if ds.y > -0.06 else lua; if d == ds: d.y = maxf(d.y, 0.05)
+	sol.look_at_from_position(d.normalized() * 50.0, Vector3.ZERO); var nu := nublado; var es := (1.0 - nu * 0.75) if nu > 0.45 else 1.0 - nu * 0.12; var cs: Color = na(SOL_J if simples else SOL, hora)
+	sol.light_color = cs; sol.light_energy = na(ENE, hora) * (1.34 if simples else 1.0) * lerpf(es, 0.12, smoothstep(0.6, 1.0, nu)); sol.shadow_opacity = lerpf(1.0, 0.6, nu)
 	var hz: Color = na(HOR, hora); var zn: Color = na(ZEN, hora)
 	ceu.set_shader_parameter("sol_dir", ds); ceu.set_shader_parameter("lua_dir", lua); ceu.set_shader_parameter("sol_cor", cs if noite < 0.5 else Color("#26304a")); ceu.set_shader_parameter("zenite", zn); ceu.set_shader_parameter("horizonte", hz); ceu.set_shader_parameter("nublado", nu); ceu.set_shader_parameter("clarao", cs * (1.0 - noite)); ceu.set_shader_parameter("brilho", lerpf(1.0, 0.72, smoothstep(0.5, 1.0, nu)))
 	for e in [env, env_e]: e.fog_light_color = hz.lerp(Color(0.62, 0.66, 0.70) * (1.0 - noite * 0.93), nu * 0.7); e.fog_light_energy = lerpf(0.9, 0.55, noite); e.fog_density = lerpf(0.0002 if simples else 0.00035, (0.0022 if simples else 0.0062) * longe, chuva)
+	if simples: env.ambient_light_energy = lerpf(lerpf(0.50, 0.80, smoothstep(0.4, 0.9, nu)), 0.85, noite); env.adjustment_contrast = lerpf(1.20, 1.10, maxf(nu, noite)); env.adjustment_saturation = lerpf(1.05, 1.02, nu)
 	if simples: agua.set_shader_parameter("horizonte", hz); agua.set_shader_parameter("zenite", zn)
 	agua.set_shader_parameter("ceu", hz.lerp(zn, 0.4).srgb_to_linear()); agua.set_shader_parameter("sol", (1.0 - noite) * (1.0 - nu)); RenderingServer.global_shader_parameter_set("noite", noite); RenderingServer.global_shader_parameter_set("vento_forca", vento); RenderingServer.global_shader_parameter_set("molhado", molhado)
 	var ac := smoothstep(0.35, 0.8, maxf(noite, (nu - 0.75) * 2.6)); Materiais.acende(ac)

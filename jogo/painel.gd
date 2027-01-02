@@ -261,7 +261,7 @@ func mostra_lado(m: Dictionary) -> void:
 		if s.tt != "": var t := rot(s.tt, 20, Color("#1d3f86")); lado_v.add_child(t); lado_v.add_child(HSeparator.new())
 		enche(lado_v, s, "lado")
 	lado.visible = true; await get_tree().process_frame; lado_r.scroll_vertical = y
-var curta := false; var ult_band := {}
+var curta := false; var vez_via := 0; var ult_band := {}
 func encolhe(sim: bool) -> void: # bandeja recolhida: só o que foi escolhido, com "Trocar"
 	if ult_band.is_empty() or curta == sim: return
 	curta = sim; bandeja(ult_band)
@@ -274,6 +274,12 @@ func bandeja(m: Dictionary) -> void:
 	var pos := 0; var velha: Node = band_v.get_node_or_null("rolo"); if velha and not ult_band.is_empty() and ult_band.get("cat") == m.cat: pos = velha.scroll_horizontal
 	ult_band = m; band_v.custom_minimum_size.x = 0.0 if curta or m.f != "obra" else minf(LARGA, _cabe()); limpa(band_v); band.visible = not m.bt.is_empty(); pista(m.dica)
 	if not band.visible: return
+	if curta and m.f == "via": # escolhido o tipo de via, o menu some e sobra a vista. Tocar em Vias abre de novo
+		band.visible = false; var q := ""; for b in m.bt: if b.on > 0 and q == "": q = b.t
+		pista("%s. Clique onde começa e onde termina. Para trocar, toque em Vias." % q); var vez := Time.get_ticks_msec(); vez_via = vez
+		await get_tree().create_timer(6.0).timeout
+		if vez_via == vez and curta and ult_band.get("f") == "via": dica.visible = false
+		return
 	if curta:
 		var l := linha(10); band_v.add_child(l); var n := []; var img := ""
 		for b in m.bt: if b.on > 0 and not b.ds.has("c"): n.append(b.t); if img == "": img = str(b.ds.get("s", "z" + str(b.ds.get("z1", ""))))

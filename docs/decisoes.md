@@ -129,6 +129,15 @@ Atualizações: João pediu que venham como atualização, sem apagar pastas. Ca
 ### Comparação com Cities: Skylines II (proposta, ainda sem aprovação)
 João mandou duas capturas e pediu onde o nosso é pior, sem refazer nada. Ordem proposta: luz e cores; lotes completos; ruas (faixas, setas, desgaste, carros parados); arbustos; telhados e vidros. Só começa com a aprovação dele e com prévia.
 
+### Pedidos de 2 de janeiro de 2027
+- Luz e lotes completos: aprovado começar. Lote completo só em construção de 1780 em diante.
+- Barco de pesca só vai a cardume depois do cais de pescadores; casinha de colono só tem canoa pequena, na margem.
+- Construção do começo da colônia tem de parecer do começo; o cais de pescadores melhora junto com a cidade.
+- Grupo novo de construções, Logística: do rancho de mulas ao galpão logístico.
+- Construções espontâneas e vendas com identidade: pescador, lavrador, artesão; bar, armarinho, loja de comida.
+- Depois de escolher o tipo de via, o menu some.
+- Escola não tem raio de ação: tem vagas. Cerca de 20% da população está sempre em idade escolar.
+
 ## O que falta em relação ao plano
 - Etapa 6: cidades na nuvem e certificado da Apple (só se for distribuir).
 - Provas nos computadores: RTX 3080 (nunca aberto no Windows), M5, e uma partida longa jogada por João.

@@ -4,6 +4,7 @@ class_name Ranchos
 const TERRA := Color(0.72, 0.60, 0.48)
 static func de(b: Dictionary, tam: Vector2) -> Dictionary:
 	var r := RandomNumberGenerator.new(); r.seed = int(b.id) * 97 + 13; var et := int(b.et); var d := {et = et, sem = r.randi() % 100000, v = r.randi() % 4, venda = b.k != "casa"}
+	if b.has("pal") and et == 2: d.v = d.v % 2 # povoado dos primeiros tempos: só palha
 	d.w = r.randf_range([3.4, 4.6, 5.4][et], [4.4, 6.2, 7.6][et]); d.p = r.randf_range([3.0, 3.8, 4.4][et], [3.8, 4.8, 5.8][et]); d.h = r.randf_range([1.95, 2.0, 2.3][et], [2.5, 2.3, 2.7][et]); d.w = minf(d.w, tam.x); d.p = minf(d.p, tam.y); d.x = r.randf_range(-1.2, 1.2) if et < 2 else 0.0; d.giro = r.randf_range(-0.5, 0.5) if et == 0 else r.randf_range(-0.10, 0.10)
 	return {classe = Ranchos, d = d, w = d.w, p = d.p, h = d.h * 1.8}
 

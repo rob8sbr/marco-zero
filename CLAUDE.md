@@ -48,3 +48,6 @@
 - Instaladores em `ferramentas/instalador`, feitos por `gera.sh`; não há como abri-los aqui, só conferir o conteúdo.
 - Atualizações: toda versão nova sai também como `.mzu` pequeno, feito por `gera.sh` a partir de `ferramentas/base.json` (não apague). João não deve precisar reinstalar. `inicio.gd`, `atualiza.gd` e `project.godot` só mudam com instalação completa.
 - Roça e cerca de pasto passam por `_campo(i)` para não invadir rua.
+- Povoado dos primeiros tempos é de palha, pau e barro (`rs`, `jogo/colonia.gd`), por decisão do João: nada de caiado, vidraça ou chaminé de tijolo antes da praça de pedra.
+- Barco só com dono: cardume é do cais de pescadores, casinha de colono fica na margem.
+- Em GDScript, guardar algo depois de `if a: x; if b: y; z` numa linha só deixa `z` dentro do `if b`. Foi assim que a frota do reino sumiu (0.18 a 0.21).

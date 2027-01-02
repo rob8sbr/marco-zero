@@ -1,4 +1,4 @@
-# A partida jogável (versão 0.21)
+# A partida jogável (versão 0.22)
 
 O jogo tem duas partes que conversam por linhas de texto (JSON):
 
@@ -122,3 +122,10 @@ Prédios públicos, palacetes e prédios antigos em `jogo/publicos.gd`; obras, p
 - Atualização pequena (`.mzu`): `jogo/inicio.gd` é a primeira cena; `jogo/atualiza.gd` confere, guarda em `user://atualizacao` e abre o pacote por cima da instalação, que nunca é alterada. As regras novas vão por `REGRAS_JS`: o programa das regras lê esse arquivo no lugar do que traz dentro (`monta.js`). Se a atualização abrir duas vezes sem chegar ao menu, o jogo volta à versão instalada.
 - `ferramentas/base.json` lista o que a última instalação completa contém. `gera.sh` com versão mais nova faz `MarcoZero-Atualizacao-X.mzu` só com o que mudou desde ela (sempre acumulado: basta a última). `config/version` da instalação é a base. Mudança em `inicio.gd`, `atualiza.gd`, `project.godot` ou no Godot exige instalação completa.
 - Roça e rua: `_campo(i)` em `jogo/cidade.gd` recua a roça e a cerca do pasto quando a via, com a calçada, entra na quadra. Antes, cerca de 1 em cada 10 roças pisava em rua.
+
+## Primeiros tempos, barcos e luz (0.22)
+- Marca `rs` (`rustico()` em `servidor2.js`): com a praça no largo de terra e antes de 1600, casa, venda e oficina nascem de pau, barro e palha (`jogo/colonia.gd`) e assim ficam até serem reformadas. Cobre também os anos em que `casas.js` não tem modelo. O cais de pescadores segue o nível da praça (`nc`): palha, tábua crua, pintado, entreposto.
+- `jogo/oficio.gd`: objetos de cada ofício. `tp` diz a oficina; `pe` a casinha de pescador; `ru` a casa de lavrador. Pescador e lavrador mostram isso em qualquer época.
+- Barcos (`bichos.gd`): só existem com dono. Cais de pescadores vai ao cardume; casinha de colono tem uma canoa na margem; porto e porto fluvial têm os seus. Nas regras, a casinha não gasta cardume (`pescaCab`).
+- Luz do jogo em `ambiente.gd` (`simples`): sol mais quente e mais baixo, ambiente menor, contraste maior. Telhado tem uma cor por prédio (`TELHAS`), igual de perto e de longe.
+- `jogo/quintal.gd` (lotes completos) está pronto pela metade e desligado em `Cidade.LOTES`.

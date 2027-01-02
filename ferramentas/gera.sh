@@ -10,7 +10,7 @@ xvfb-run -a "$GODOT" --path . --audio-driver Dummy --import > import.log 2>&1 ||
 if grep -E 'SCRIPT ERROR|SHADER ERROR|Error parsing' import.log; then exit 1; fi
 W=$(mktemp -d); "$GODOT" --headless --path . --export-release Windows "$W/MarcoZero.exe" > win.log 2>&1; "$GODOT" --headless --path . --export-release Mac "$W/mac.zip" > mac.log 2>&1
 test -s "$W/MarcoZero.exe" && test -s "$W/mac.zip"; cd "$W"; rm -f "$S"/MarcoZero-*.zip; mkdir -p "Marco Zero"; mv MarcoZero.exe "Marco Zero/"; cp "$S"/regras-windows-x64-baseline.exe "Marco Zero/regras.exe"; zip -qr -6 "$S/MarcoZero-Windows.zip" "Marco Zero"
-V=$(sed -n 's/^const VERSAO := "\(.*\)"/\1/p' "$P/jogo/jogo.gd"); rm -f "$S"/MarcoZero-Instalador-*.exe "$S"/MarcoZero-Mac-*.dmg
+V=$(sed -n 's/^const VERSAO := "\(.*\)"/\1/p' "$P/jogo/jogo.gd"); rm -f "$S"/MarcoZero-Instalador-"$V".exe "$S"/MarcoZero-Mac-"$V".dmg
 (cd "$P/ferramentas/instalador"; makensis -V2 -INPUTCHARSET UTF8 -DVERSAO="$V" "-DORIGEM=$W/Marco Zero" "-DSAIDA=$S/MarcoZero-Instalador-$V.exe" windows.nsi)
 unzip -qo mac.zip; cp "$S/regras-darwin-arm64" "Marco Zero.app/Contents/MacOS/regras"; chmod +x "Marco Zero.app/Contents/MacOS/regras"; "$RCODESIGN" sign "Marco Zero.app" > sign.log 2>&1; zip -qry -6 "$S/MarcoZero-Mac.zip" "Marco Zero.app"; python3 "$P/ferramentas/instalador/dmg.py" "$W/Marco Zero.app" "$S/MarcoZero-Mac-$V.dmg"; 
 # A versão anotada em ferramentas/base.json é a da última instalação completa. Versão seguinte sai também como atualização pequena (.mzu). Para recomeçar de uma instalação nova, apague base.json.

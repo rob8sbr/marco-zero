@@ -33,7 +33,9 @@ void fragment() {
 	float pedra = smoothstep(0.80, 0.62, n0.y + (f - 0.5) * 0.2) * smoothstep(6.0, 18.0, mundo.y);
 	vec2 u = p / 3.5, U = p / 26.0;
 	vec3 gr = mix(texture(grama_cor, u).rgb, texture(grama_cor, U).rgb, 0.35 + longe * 0.5) * mix(0.70, 1.20, nuvem(p * 0.02 + 9.0)) * mix(vec3(1.0), vec3(1.18, 1.03, 0.70), g * 0.8);
-	vec3 c = mix(gr, texture(terra_cor, u).rgb, barro);
+	// manchas grandes de capim: viçoso e escuro, comum, e queimado de sol
+	float mg = nuvem(p * 0.011 + 3.0), mm = nuvem(p * 0.034 + 17.0); gr *= mix(vec3(0.60, 0.76, 0.56), vec3(0.92, 0.90, 0.72), smoothstep(0.30, 0.66, mg * 0.65 + mm * 0.35)); gr = mix(gr, gr * vec3(1.22, 1.02, 0.66), smoothstep(0.60, 0.78, mm) * 0.7);
+	vec3 c = mix(gr, texture(terra_cor, u).rgb * vec3(0.90, 0.84, 0.78), barro);
 	vec3 n = mix(texture(grama_normal, u).rgb, texture(terra_normal, u).rgb, barro);
 	c = mix(c, texture(rocha_cor, p / 9.0).rgb * 1.7, pedra); n = mix(n, texture(rocha_normal, p / 9.0).rgb, pedra);
 	c = mix(c, texture(piso_cor, p / 3.0).rgb * vec3(0.60, 0.575, 0.53) * (0.82 + 0.36 * g), smoothstep(0.25, 0.6, us.g + (f - 0.5) * 0.25) * (1.0 - areia));

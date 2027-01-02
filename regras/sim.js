@@ -437,9 +437,9 @@ function pesqueiro(b) {
   let o = null; for (const z of r.l) { const c = S.card[z.k], val = Math.exp(-Math.max(0, z.d - 2) / 9) * (1 - .75 * sujoEm(c.i)) * c.v * (.76 + c.t * .12); if (!o || val > o.val) o = { c, d: z.d, p: z.p, val }; } return o;
 }
 const fartura = b => { if (!S.card) return 1; const o = pesqueiro(b); return .4 + (o ? 1.1 * o.val : 0); }; // 0,4 longe de tudo; 1,5 em cima de um cardume cheio
-const pescaCab = b => (aguaPerto(b.i) === 2 ? 11 : 7) * fartura(b);
+const pescaCab = b => (aguaPerto(b.i) === 2 ? 11 : 7) * .8; // b.hs: a casinha do colono pesca de canoa na margem e não chega aos cardumes; estes são dos cais de pescadores
 function pescaria() {
-  if (!S.card) return; for (const c of S.card) c.e = 0; for (const b of ativos('pesca')) { const o = pesqueiro(b); if (o) o.c.e += peixe(b); } for (const b of cabanas()) if (!b.ob) { const o = pesqueiro(b); if (o) o.c.e += pescaCab(b); }
+  if (!S.card) return; for (const c of S.card) c.e = 0; for (const b of ativos('pesca')) { const o = pesqueiro(b); if (o) o.c.e += peixe(b); }
   for (const c of S.card) { c.v = Math.round(Math.max(.05, Math.min(1, c.v + .06 * (1 + .5 * nLoc('ninhal')) * (1 - c.v) * (c.v + .15) - c.e * .00022 / c.t - .035 * sujoEm(c.i))) * 1000) / 1000; c.e = Math.round(c.e); if (c.v < .35 && c.e > 5 && !c.av) { c.av = 1; log('Um cardume está acabando de tanta pesca. Os barcos voltam mais vazios.', 'mau', c.i); } else if (c.v > .7) c.av = 0; }
 }
 // Jazidas: manchas de 5 a 9 casas, cada mineral no terreno que lhe convém

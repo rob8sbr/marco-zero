@@ -207,16 +207,19 @@ func _tipos() -> Array:
 func _grande() -> String: return "caravela" if ano < 1600 else ("nau" if ano < 1780 else ("escuna" if ano < 1880 else ("vapor" if ano < 1955 else "cargueiro")))
 func _barcos(foco: Vector3, dt: float) -> void:
 	if t_b <= 0.0:
-		t_b = 1.0; var pts := []
-		for id in cid.pred: if cid.pred[id].k in ["porto", "fluvial", "pesca"]: pts.append(cid.pred[id])
-		var K := []
-		for b in barcos:
-			if b.p.distance_to(foco) < 700.0 and (b.t in _tipos() or b.t == _grande()): K.append(b)
+		t_b = 1.0; var donos := {}; var novo := []
+		for id in cid.pred:
+			var q: Dictionary = cid.pred[id]; if q.ob > 0: continue
+			if q.k in ["porto", "fluvial", "pesca"] or q.has("pe"): donos[int(id)] = q
+		for b in barcos: # o barco some com o dono, com a época ou com a distância
+			if donos.has(b.dono) and b.p.distance_to(foco) < 700.0 and (b.t in _tipos() or b.t == _grande() or b.faz == "margem"): novo.append(b)
 			else: b.n.queue_free()
-		barcos = K
-		var gr := barcos.filter(func(b): return b.gr).size()
-		if gr < 2 and pts.any(func(b): return b.k == "porto"): _solta(pts.filter(func(b): return b.k == "porto")[0], _grande(), true)
-		if barcos.size() - gr < 6 and cid.pred.size() > 6: _solta(pts[r.randi() % pts.size()] if not pts.is_empty() and r.randf() < 0.85 else {}, _tipos()[r.randi() % 3], false, foco)
+		barcos = novo; var n := {}; for b in barcos: n[b.dono] = n.get(b.dono, 0) + 1
+		var ids := donos.keys(); ids.shuffle()
+		for id in ids: # só há barco de quem tem onde atracar. Cardume é do cais de pescadores; a casinha do colono só tem uma canoa, na margem
+			var q: Dictionary = donos[id]; var o := Mapa.meio(int(q.i)); if o.distance_to(foco) > 480.0 or barcos.size() > 16: continue
+			var faz: String = "margem" if q.has("pe") else ("cardume" if q.k == "pesca" else ("carga" if q.k == "porto" else "rio")); if n.get(id, 0) >= {"margem": 1, "cardume": 3, "carga": 2, "rio": 1}[faz]: continue
+			_solta(q, int(id), "canoa" if faz == "margem" else (_grande() if faz == "carga" else _tipos()[1 + r.randi() % 2]), faz); break
 	for b in barcos:
 		var d := Vector2(b.alvo.x - b.p.x, b.alvo.z - b.p.z); b.u += dt
 		if b.para > 0.0: b.para -= dt; b.vv = move_toward(b.vv, 0.0, dt * 0.5)
@@ -225,15 +228,15 @@ func _barcos(foco: Vector3, dt: float) -> void:
 		var p: Vector3 = b.p + Vector3(cos(b.g), 0, -sin(b.g)) * b.vv * dt; if _largo(p, b.R * 0.6): b.p = p
 		elif b.para <= 0.0: b.para = 3.0; b.vv = 0.0; _rumo(b)
 		var s: float = 0.4 if b.gr else 1.0; b.n.transform = Transform3D(Basis(Vector3.UP, b.g) * Basis(Vector3.RIGHT, sin(b.u * 0.9) * 0.035 * s) * Basis(Vector3.BACK, sin(b.u * 0.63) * 0.02 * s), b.p + Vector3(0, sin(b.u * 1.1) * 0.06, 0))
-func _solta(pr: Dictionary, t: String, gr: bool, foco := Vector3.ZERO) -> void:
-	var o := Mapa.meio(int(pr.i)) if pr.has("i") else foco; var R: float = {"caravela": 13.0, "nau": 17.0, "escuna": 15.0, "vapor": 25.0, "cargueiro": 36.0, "saveiro": 7.0, "pesqueiro": 7.5, "lancha": 6.0, "canoa": 4.0}[t]
+func _solta(pr: Dictionary, dono: int, t: String, faz_: String) -> void:
+	var gr := faz_ == "carga"; var perto := 30.0 if faz_ == "margem" else 190.0; var o := Mapa.meio(int(pr.i)); var R: float = {"caravela": 13.0, "nau": 17.0, "escuna": 15.0, "vapor": 25.0, "cargueiro": 36.0, "saveiro": 7.0, "pesqueiro": 7.5, "lancha": 6.0, "canoa": 3.0 if faz_ == "margem" else 4.0}[t]
 	for v in 30:
-		var a := r.randf() * TAU; var p := o + Vector3(cos(a), 0, sin(a)) * r.randf_range(8.0, 190.0); p.y = 0; if Mapa.quadra(p) < 0 or not _largo(p, R) or not _largo(p, R * 0.5): continue
+		var a := r.randf() * TAU; var p := o + Vector3(cos(a), 0, sin(a)) * r.randf_range(8.0, perto); p.y = 0; if Mapa.quadra(p) < 0 or not _largo(p, R) or not _largo(p, R * 0.5): continue
 		if barcos.any(func(b): return b.p.distance_to(p) < b.R + R): continue
-		var n := MeshInstance3D.new(); n.mesh = _malha(t); n.visibility_range_end = 900.0 if gr else 380.0; add_child(n); var b := {n = n, t = t, gr = gr, p = p, o = p, casa = p, alvo = p, g = r.randf() * TAU, para = 0.0, R = R, v = 2.6 if gr else (3.2 if t == "lancha" else 1.2), vv = 0.0, u = r.randf() * 20.0}; barcos.append(b); _rumo(b); return
+		var n := MeshInstance3D.new(); n.mesh = _malha(t); n.visibility_range_end = 900.0 if gr else 380.0; add_child(n); var b := {n = n, dono = dono, faz = faz_, terra = o, t = t, gr = gr, p = p, o = p, casa = p, alvo = p, g = r.randf() * TAU, para = 0.0, R = R, v = 2.6 if gr else (3.2 if t == "lancha" else (1.2 if t != "canoa" else 0.7)), vv = 0.0, u = r.randf() * 20.0}; barcos.append(b); _rumo(b); return
 var pesq := [] # cardumes de pesca, vindos das regras: posições
 func _pesqueiro(b: Dictionary) -> bool: # vai ao cardume mais próximo, fica pescando e volta para a margem
-	if b.gr or pesq.is_empty(): return false
+	if b.faz != "cardume" or pesq.is_empty(): return false
 	var o: Vector3 = b.casa; var alvo := Vector3.INF
 	if b.get("pesca", false): b.pesca = false; alvo = o
 	else:
@@ -246,12 +249,20 @@ func _pesqueiro(b: Dictionary) -> bool: # vai ao cardume mais próximo, fica pes
 		var q: Vector3 = b.p.lerp(alvo, r.randf_range(0.2, 0.8)) + Vector3(r.randf_range(-90, 90), 0, r.randf_range(-90, 90)); q.y = 0
 		if _reta(b, q) and q.distance_to(alvo) < b.p.distance_to(alvo) + 40.0: b.alvo = q; b.pesca = not b.pesca; return true
 	b.pesca = false; return false
+func _beira(p: Vector3) -> bool: # água com margem a até 15 m
+	for k in 8: if Mapa.altura(p.x + cos(k * TAU / 8) * 15.0, p.z + sin(k * TAU / 8) * 15.0) > 0.3: return true
+	return false
 func _reta(b: Dictionary, q: Vector3) -> bool:
 	if Mapa.quadra(q) < 0: return false
 	var n := int(b.p.distance_to(q) / 7.0)
 	for k in n + 1: if not _largo(b.p.lerp(q, float(k) / maxi(n, 1)), b.R * 0.8): return false
 	return true
 func _rumo(b: Dictionary) -> void:
+	if b.faz == "margem": # a canoa do colono fica perto de casa, com terra por perto
+		for v in 24:
+			var a := r.randf() * TAU; var q: Vector3 = b.terra + Vector3(cos(a), 0, sin(a)) * r.randf_range(8, 42); q.y = 0
+			if _beira(q) and _reta(b, q): b.alvo = q; b.pesca = true; return
+		b.para = 20.0; return
 	if _pesqueiro(b): return
 	for v in 16:
 		var a := r.randf() * TAU; var q: Vector3 = b.p + Vector3(cos(a), 0, sin(a)) * r.randf_range(20, 130); q.y = 0; var n := int(b.p.distance_to(q) / 8.0); var ok := Mapa.quadra(q) >= 0

@@ -13,7 +13,10 @@ func _tipo(br: String, t: String) -> String:
 	return "caravela" if br == "corsario" else "nau"
 func _malha(t: String, br: String, guerra: bool) -> ArrayMesh:
 	var k := "%s|%s|%s" % [t, br, guerra]
-	if not figuras.has(k): var m := Navios.faz(t, br); if guerra: Navios.canhoes(m, t); figuras[k] = m.pronta(Materiais.de)
+	if not figuras.has(k): # em linhas separadas: numa linha só, guardar o desenho ficava dentro do "if guerra"
+		var m := Navios.faz(t, br)
+		if guerra: Navios.canhoes(m, t)
+		figuras[k] = m.pronta(Materiais.de)
 	return figuras[k]
 func _torres(mi: MeshInstance3D) -> Array:
 	if not figuras.has("torre"): figuras["torre"] = Navios.torre().pronta(Materiais.de)

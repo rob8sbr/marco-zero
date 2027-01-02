@@ -264,7 +264,7 @@ static func rede(x: Dictionary, a: Vector3, b: Vector3) -> void: # rede de pesca
 static func _pesca(x: Dictionary) -> void:
 	_trap(x)
 	var W: float = x.W; var P: float = x.P; piso(x, "areia", Vector3.ZERO, W, P)
-	if x.nv == 0: rodape(x, Vector3(-W * 0.16, 0.2, -P * 0.34), W * 0.6, P * 0.42); bl(x, Vector3(-W * 0.16, 0.4, -P * 0.42), W * 0.52, P * 0.32, 2.6, ["jpj", "j", ".", "j"], {par = "tabua_pintada", c = Color(Casas.cor(x.r, ["#5b9ab0", "#d9b45a", "#c9765a", "#7fa37a"])), antiga = false}); tel(x, Vector3(-W * 0.16, 3.0, -P * 0.42), W * 0.52, P * 0.32, "duas"); rede(x, Vector3(W * 0.2, 2.0, -1.2), Vector3(W * 0.46, 2.0, -1.2)); x.m.caixa("tabua", Vector3(W * 0.26, 0.1, -P * 0.74), Vector3(1.8, 0.2, P * 0.6), T); Ruas.canoa(x.m, Vector3(W * 0.40, 0.2, -P * 0.42), 1.3, 4.6, Color("#3f7a94"))
+	if x.nv == 0: rodape(x, Vector3(-W * 0.16, 0.2, -P * 0.34), W * 0.6, P * 0.42); bl(x, Vector3(-W * 0.16, 0.4, -P * 0.42), W * 0.52, P * 0.32, 2.6, ["jpj", "j", ".", "j"], {par = "tabua_pintada" if int(x.d.get("nc", 3)) > 2 else "tabua", c = Color(Casas.cor(x.r, ["#5b9ab0", "#d9b45a", "#c9765a", "#7fa37a"])) if int(x.d.get("nc", 3)) > 2 else Color.WHITE, antiga = false}); tel(x, Vector3(-W * 0.16, 3.0, -P * 0.42), W * 0.52, P * 0.32, "duas"); rede(x, Vector3(W * 0.2, 2.0, -1.2), Vector3(W * 0.46, 2.0, -1.2)); x.m.caixa("tabua", Vector3(W * 0.26, 0.1, -P * 0.74), Vector3(1.8, 0.2, P * 0.6), T); Ruas.canoa(x.m, Vector3(W * 0.40, 0.2, -P * 0.42), 1.3, 4.6, Color("#3f7a94"))
 	else: Publicos.base(x, Vector3(0, 0, -0.8), W - 1.6, P * 0.56, 0.5); bl(x, Vector3(0, 0, -0.8), W - 1.6, P * 0.56, 4.0, ["AAAA", "j", "gjg", "j"], {par = "tijolo_velho", c = Color.WHITE, fundo = 1.8}); tel(x, Vector3(0, 4.0, -0.8), W - 1.6, P * 0.56, "duas"); x.m.caixa("tabua", Vector3(0, 0.0, -P * 0.82), Vector3(W * 0.9, 0.3, P * 0.32), T); rede(x, Vector3(-W * 0.4, 2.3, -P * 0.8), Vector3(-W * 0.12, 2.3, -P * 0.8)); Publicos.letreiro(x, Vector3(0, 3.5, -0.66), 3.6, 0.45, Color("#23506a"))
 	if not x.lg: for k in 5: var q := Vector3(W * (0.06 + 0.07 * k) - 1.0, 0.3 if x.nv else 0.05, -P * 0.62 if x.nv else -P * 0.2); x.m.torno("tabua", q, [Vector2(0.26, 0), Vector2(0.34, 0.3), Vector2(0.3, 0.3), Vector2(0.26, 0.16), Vector2(0, 0.16)], 8, Color(1.7, 1.45, 1.1)); x.m.caixa("cal", q + Vector3(0, 0.17, 0), Vector3(0.36, 0.08, 0.3), Color("#a9bcc0"))
 static func _trap(x: Dictionary) -> void: # trapiche de tábuas sobre estacas, com canoas amarradas
@@ -658,7 +658,7 @@ static func _feitoria(x: Dictionary) -> void: # paliçada, casa de pedra e pau-b
 	piso(x, "terra", Vector3.ZERO, x.W, x.P); var X: float = x.W / 2 - 0.5; for s in [-1, 1]: paus(x, Vector3(s * 2.2, 0, -0.5), Vector3(s * X, 0, -0.5)); paus(x, Vector3(s * X, 0, -0.5), Vector3(s * X, 0, -x.P + 0.5)); x.m.barra("tabua", Vector3(s * 2.2, 0, -0.5), Vector3(s * 2.2, 4.6, -0.5), 0.36, T)
 	paus(x, Vector3(-X, 0, -x.P + 0.5), Vector3(X, 0, -x.P + 0.5))
 	x.m.barra("tabua", Vector3(-2.6, 4.4, -0.5), Vector3(2.6, 4.4, -0.5), 0.34, T)
-	galp(x, Vector3(-x.W * 0.20, 0, -x.P * 0.36), x.W * 0.44, x.P * 0.42, 3.6, ["xgx", "x", ".", "x"], {par = "pedra", c = Color.WHITE, teto = "duas", cob = "palha"})
+	galp(x, Vector3(-x.W * 0.20, 0, -x.P * 0.36), x.W * 0.44, x.P * 0.42, 3.6, ["xgx", "x", ".", "x"], {par = "tabua", c = Color.WHITE, teto = "duas", cob = "palha"})
 	telheiro(x, Vector3(x.W * 0.26, 0, -x.P * 0.46), x.W * 0.34, x.P * 0.38, 3.0, 3, {cob = "palha"})
 	var t0 = x.m.T
 	for k in 3:

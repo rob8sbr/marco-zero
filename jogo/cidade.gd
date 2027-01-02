@@ -167,13 +167,13 @@ func _tira(id: int) -> void:
 	if not pred.has(id): return
 	var b: Dictionary = pred[id]; for j in b.get("c", [b.i]): if ocupa.get(int(j)) == id: ocupa.erase(int(j))
 	var k := bl(int(b.i)); if blocos.has(k): blocos[k].ids.erase(id)
-	_suja(k); pred.erase(id); if b.k == "roca": _viz_roca(int(b.i))
+	_suja(k); pred.erase(id); _suja_quintal(int(b.i)); if b.k == "roca": _viz_roca(int(b.i))
 	if verdes.has(id): verdes[id].queue_free(); verdes.erase(id)
 func _poe(b: Dictionary) -> void:
 	var id := int(b.id); pred[id] = b
 	for j in b.get("c", [b.i]): ocupa[int(j)] = id; _solta_capim(int(j))
 	var k := bl(int(b.i)); if not blocos.has(k): blocos[k] = {ids = [], v = 0, feito = {}, nos = {}}
-	blocos[k].ids.append(id); _suja(k); _verde(b)
+	blocos[k].ids.append(id); _suja(k); _suja_quintal(int(b.i)); _verde(b)
 	if b.k == "roca": _viz_roca(int(b.i))
 	if b.k == "casa": mata_suja[Vector2i(Mapa.X(int(b.i)) / 16, Mapa.Y(int(b.i)) / 16)] = true
 func _suja(k: Vector2i) -> void: if blocos.has(k): blocos[k].v += 1; roca_s[k] = true
@@ -241,16 +241,43 @@ static func borda(m: Malha, T: Transform3D, w: float, p: float, sem: int, lg: bo
 			var c := Color(q[3], q[3], q[3], clampf(q[2], 0, 1)) if not piso else Color(q[3], q[3], q[3]); s.v.append(v); s.n.append((T.basis * Vector3(d.x, 2.6, d.y)).normalized()); s.c.append(c); s.t.append_array([1.0, 0.0, 0.0, 1.0]); s.uv.append(Vector2(v.x, v.z))
 	for r in 3: for i in N: var a := k0 + r * N + i; var b := k0 + r * N + (i + 1) % N; s.i.append_array([a, b, b + N, a, b + N, a + N])
 
+const TELHAS := [Color(1.0, 0.92, 0.84), Color(1.12, 0.98, 0.86), Color(0.80, 0.74, 0.70), Color(0.60, 0.60, 0.56), Color(0.94, 0.72, 0.60), Color(1.02, 1.02, 0.94), Color(0.72, 0.62, 0.55), Color(0.86, 0.84, 0.74)] # telha nova, queimada, com limo, desbotada: uma cor por prédio
+static func _tinge(m: Malha, k: String, de: int, c: Color) -> void:
+	if not m.sup.has(k): return
+	var s: Malha.Sup = m.sup[k]; for i in range(de, s.c.size()): var x := s.c[i]; s.c[i] = Color(x.r * c.r, x.g * c.g, x.b * c.b, x.a)
 static func ergue(m: Malha, L2: Array, nivel: int) -> void: # nivel 2 perto, 1 longe, 0 caixa
-	for q in L2:
-		m.T = q.t
-		var r: Dictionary = q.r
-		if q.ob: Comum.obra(m, minf(r.w, 30.0), minf(r.p, 24.0), clampf(r.h * 0.6, 2.5, 14.0), q.id); continue
-		if nivel == 0 and r.classe != Publicos and r.classe != Ranchos: Familias.simples(m, r, q.mod); continue
-		var d: Dictionary = r.d.duplicate(true); if nivel == 1: d.longe = true; d.sombra = true
-		if nivel == 0: d.longe = true; d.caixao = true
-		m.caixa("pedra", Vector3(0, -2.6, -r.p / 2 + 0.05), Vector3(r.w * 0.98, 2.62, r.p * 0.97), Color.WHITE, "fdet"); r.classe.constroi(m, d); borda(m, q.t, r.w, r.p, q.id, nivel < 2, q.get("piso", false)) if nivel else null
+	for q in L2: var n1: int = m.sup["telha"].c.size() if m.sup.has("telha") else 0; var n2: int = m.sup["telha_solta"].c.size() if m.sup.has("telha_solta") else 0; _ergue(m, q, nivel); var c: Color = TELHAS[int(absf(sin(float(q.id) * 12.9898)) * 9973.0) % TELHAS.size()]; _tinge(m, "telha", n1, c * Color(0.60, 0.70, 0.78)); _tinge(m, "telha_solta", n2, c)
+static func _ergue(m: Malha, q: Dictionary, nivel: int) -> void:
+	m.T = q.t
+	var r: Dictionary = q.r
+	if q.ob: Comum.obra(m, minf(r.w, 30.0), minf(r.p, 24.0), clampf(r.h * 0.6, 2.5, 14.0), q.id); return
+	if nivel == 0 and r.classe != Publicos and r.classe != Ranchos and r.classe != Colonia: Familias.simples(m, r, q.mod); return
+	var d: Dictionary = r.d.duplicate(true); if nivel == 1: d.longe = true; d.sombra = true
+	if nivel == 0: d.longe = true; d.caixao = true
+	m.caixa("pedra", Vector3(0, -2.6, -r.p / 2 + 0.05), Vector3(r.w * 0.98, 2.62, r.p * 0.97), Color.WHITE, "fdet"); r.classe.constroi(m, d)
+	if nivel and q.tp != "": var rn := RandomNumberGenerator.new(); rn.seed = int(q.id) * 17; m.T = q.t; Oficio.coisas(m, q.tp, minf(r.w, 10.4), r.p, rn, nivel < 2) # quem vive da pesca ou da roça mostra isso no terreiro
+	m.T = q.t; borda(m, q.t, r.w, r.p, q.id, nivel < 2, q.get("piso", false)) if nivel else null
 
+const LOTES := false # quintais completos: em obras, à espera da prévia
+func _mora(i: int) -> Dictionary: # casa ou loja que tem quintal
+	if not LOTES or not ocupa.has(i): return {}
+	var b: Dictionary = pred[ocupa[i]]; return b if b.k in ["casa", "venda"] and not b.has("c") and not b.has("et") and b.ob == 0 and int(b.y) >= Quintal.DESDE else {}
+func _em_volta(k: Vector2i) -> Dictionary: # o que o quintal das casas deste bloco precisa saber: vizinhos, quadras livres e ruas
+	var v := {casas = [], livre = {}, ruas = []}; var W := Mapa.W; var tem := false
+	for id in blocos[k].ids: if not _mora(int(pred[id].i)).is_empty(): tem = true; break
+	if not tem: return v
+	for y in range(k.y * B - 2, k.y * B + B + 2): for x in range(k.x * B - 2, k.x * B + B + 2):
+		if x < 1 or y < 1 or x >= W - 1 or y >= Mapa.H - 1: continue
+		var i := y * W + x; var b := _mora(i)
+		if not b.is_empty():
+			var q := receita(b); var l: Dictionary = lugar(b); var so := 0; for d in [1, -1, W, -W]: if ocupa.has(i + d): so += 1
+			var rd := int(b.get("rd", 1 if int(b.get("l", 1)) > 2 else 0)); v.casas.append({id = int(b.id), i = i, t = l.t, w = float(q.w), p = float(q.p), k = b.k, l = int(b.get("l", 1)), y = int(b.y), rd = rd, meu = bl(i) == k, lado = 5.0 if so == 0 else 1.6, fundo = [8.0, 12.0, 12.0][rd]})
+		elif via_nos.has(i): for j in via_nos[i].a: if via_nos.has(int(j)): v.ruas.append([via_nos[i].p, via_nos[int(j)].p, LARG[mini(via_nos[i].t, via_nos[int(j)].t)] / 2 + ((2.5 if arb.has(i) else 1.7) if via_nos[i].t > 3 else 0.3)])
+		elif not ocupa.has(i) and Mapa.ter[i] == 2 and sab[i] and not mata[i] and not muro[i] and not dq[i] and not fossos.has(i) and not santo.has(i) and not monturo.has(i) and not clareira.has(i) and not (praca and maxi(absi(x - Mapa.X(centro)), absi(y - Mapa.Y(centro))) < 3): v.livre[i] = true
+	return v
+func _suja_quintal(i: int) -> void: # o que muda numa quadra mexe no quintal das casas em volta, às vezes em outro bloco
+	var k0 := bl(i); var f := {}
+	for y in range(-2, 3): for x in range(-2, 3): var j := i + y * Mapa.W + x; var k := bl(j); if k != k0 and not f.has(k) and not _mora(j).is_empty(): f[k] = true; _suja(k)
 func _lista(k: Vector2i) -> Array:
 	var o := []
 	for id in blocos[k].ids:
@@ -259,7 +286,7 @@ func _lista(k: Vector2i) -> Array:
 		if b.k in ["jardim", "pracinha", "parque", "bosque", "horto", "parquelin", "lampiao", "rede", "encan"]: continue # áreas verdes: ver _verdes
 		if b.k == "pesca" and not b.has("trap"): b.trap = true; var rc := receita(b); rc.d.trap = _trapiche(lugar(b).t, lugar(b).tam)
 		if b.k == "fluvial" and not b.has("trap"): b.trap = true; var rf := receita(b); rf.d.deque = _deque(lugar(b).t, lugar(b).tam)
-		o.append({k = b.k, t = lugar(b).t, r = receita(b), ob = b.ob > 0, id = id, mod = int(b.y) > 1938, piso = int(b.y) >= 1900 and int(b.get("l", 1)) > 2})
+		o.append({tp = "" if b.k != "casa" or b.has("rs") else ("pesca" if b.has("pe") else ("roca" if b.has("ru") else "")), k = b.k, t = lugar(b).t, r = receita(b), ob = b.ob > 0, id = id, mod = int(b.y) > 1938, piso = int(b.y) >= 1900 and int(b.get("l", 1)) > 2})
 	return o
 
 # ---------------------------------------------------------------- a cada quadro: refaz o que mudou, começando pelo mais perto
@@ -290,7 +317,7 @@ func _proxima() -> bool:
 	if alvo.is_empty(): return false
 	ultima = str(alvo)
 	match alvo[0]:
-		"bloco": var k: Vector2i = alvo[1]; var q: int = alvo[2]; var l := _lista(k); var m := Malha.new(); tarefas.append({nome = [k, q], v = blocos[k].v, m = m, id = WorkerThreadPool.add_task(func(): Cidade.ergue(m, l, q)), fim = _bloco_pronto})
+		"bloco": var k: Vector2i = alvo[1]; var q: int = alvo[2]; var l := _lista(k); var viz := _em_volta(k); var m := Malha.new(); tarefas.append({nome = [k, q], v = blocos[k].v, m = m, id = WorkerThreadPool.add_task(func(): Cidade.ergue(m, l, q); Quintal.faz(m, viz, q)), fim = _bloco_pronto})
 		"via": var k: Vector2i = alvo[1]; via_suja.erase(k); var l := _trechos(k); var m := Malha.new(); tarefas.append({nome = ["via", k], k = k, m = m, id = WorkerThreadPool.add_task(func(): Cidade.ruas(m, l)), fim = _via_pronta})
 		"mata": var k: Vector2i = alvo[1]; mata_suja.erase(k); _mata(k)
 	return true
