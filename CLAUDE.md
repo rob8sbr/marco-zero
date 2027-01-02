@@ -46,3 +46,5 @@
 - Galeria em `jogo/galeria.gd`; modelo novo em `casas.js` exige refazer `interface/modelos/` (cena `fotos_modelos` do estúdio).
 - Filme de abertura: `ferramentas/filme/faz.sh` grava de novo (mais de uma hora sem placa de vídeo). `ANOS` em `abertura.gd` e em `grava.gd` têm de ser iguais.
 - Instaladores em `ferramentas/instalador`, feitos por `gera.sh`; não há como abri-los aqui, só conferir o conteúdo.
+- Atualizações: toda versão nova sai também como `.mzu` pequeno, feito por `gera.sh` a partir de `ferramentas/base.json` (não apague). João não deve precisar reinstalar. `inicio.gd`, `atualiza.gd` e `project.godot` só mudam com instalação completa.
+- Roça e cerca de pasto passam por `_campo(i)` para não invadir rua.

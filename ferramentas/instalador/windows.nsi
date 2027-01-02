@@ -50,6 +50,10 @@ Section "Marco Zero"
   WriteRegStr HKCU "${REG}" "UninstallString" '"$INSTDIR\Desinstalar.exe"'
   WriteRegDWORD HKCU "${REG}" "NoModify" 1
   WriteRegDWORD HKCU "${REG}" "NoRepair" 1
+  WriteRegStr HKCU "Software\Classes\.mzu" "" "MarcoZero.Atualizacao"
+  WriteRegStr HKCU "Software\Classes\MarcoZero.Atualizacao" "" "Atualização do Marco Zero"
+  WriteRegStr HKCU "Software\Classes\MarcoZero.Atualizacao\DefaultIcon" "" "$INSTDIR\icone.ico"
+  WriteRegStr HKCU "Software\Classes\MarcoZero.Atualizacao\shell\open\command" "" '"$INSTDIR\MarcoZero.exe" -- "%1"'
   ${GetSize} "$INSTDIR" "/S=0K" $0 $1 $2
   IntFmt $0 "0x%08X" $0
   WriteRegDWORD HKCU "${REG}" "EstimatedSize" "$0"
@@ -63,6 +67,8 @@ Section "Uninstall"
   RMDir "$INSTDIR"
   Delete "$SMPROGRAMS\Marco Zero.lnk"
   Delete "$DESKTOP\Marco Zero.lnk"
+  DeleteRegKey HKCU "Software\Classes\.mzu"
+  DeleteRegKey HKCU "Software\Classes\MarcoZero.Atualizacao"
   DeleteRegKey HKCU "${REG}"
   DeleteRegKey HKCU "Software\Marco Zero"
 SectionEnd

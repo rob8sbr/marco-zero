@@ -318,14 +318,27 @@ var roca_m := {}; var roca_s := {}; static var ROCA := {}
 static func roca(t: String, v: int, nv: int) -> ArrayMesh:
 	var k := [t, v, nv]; if not ROCA.has(k): ROCA[k] = Lavouras.malha(t, v, nv).pronta(Materiais.de)
 	return ROCA[k]
+func _campo(i: int) -> Array: # até onde a roça ou o pasto desta quadra pode ir: x0, z0, x1, z1 a partir do meio. Rua larga, torta ou com calçada toma um pedaço
+	var c := Mapa.meio(i); var R := [-6.0, -6.0, 6.0, 6.0]; var o := Vector2(c.x, c.z)
+	for y in range(-1, 2): for x in range(-1, 2):
+		var j := i + y * Mapa.W + x; if not via_nos.has(j): continue
+		for v in via_viz.get(j, []):
+			var t: int = mini(via_nos[j].t, via_nos[v].t); var h: float = LARG[t] / 2 + (0.2 if t < 3 else (0.7 if t == 3 else (2.55 if arb.has(j) and arb.has(v) else 1.75))); var a: Vector2 = via_nos[j].p - o; var b: Vector2 = via_nos[v].p - o; var n := 1 + int(a.distance_to(b) / 1.5)
+			for e in n + 1:
+				var p := a.lerp(b, e / float(n)); if p.x + h <= R[0] or p.x - h >= R[2] or p.y + h <= R[1] or p.y - h >= R[3]: continue
+				var perde := [p.x + h - R[0], p.y + h - R[1], R[2] - p.x + h, R[3] - p.y + h]; var q := 0 # recua o lado que perde menos
+				for g in range(1, 4): if perde[g] < perde[q]: q = g
+				R[q] = [p.x + h, p.y + h, p.x - h, p.y - h][q]
+	return R
 func _rocas(k: Vector2i) -> void:
 	for n in roca_m.get(k, []): n.queue_free()
 	roca_m[k] = []; if not blocos.has(k): return
 	var D := {}
 	for id in blocos[k].ids:
 		var b: Dictionary = pred[id]; if b.k != "roca": continue
-		var i := int(b.i); var p := Mapa.meio(i); var e := 5.0; var n := Vector3(Mapa.altura(p.x - e, p.z) - Mapa.altura(p.x + e, p.z), 2 * e, Mapa.altura(p.x, p.z - e) - Mapa.altura(p.x, p.z + e)).normalized(); var talhao := (Mapa.X(i) / 5) * 31 + Mapa.Y(i) / 4 * 17
-		var c := [Lavouras.tipo(b.get("cul", "ali"), talhao), i % 2]; var T := Transform3D(Basis(Quaternion(Vector3.UP, n)) * Basis(Vector3.UP, PI / 2 * (talhao % 2) + PI * (i % 3 / 2)), p + Vector3(0, 0.04, 0)); if not D.has(c): D[c] = []
+		var i := int(b.i); var p := Mapa.meio(i); var e := 5.0; var R := _campo(i); if R[2] - R[0] < 3.6 or R[3] - R[1] < 3.6: continue # sobra estreita fica em grama
+		var cx: float = p.x + (R[0] + R[2]) / 2; var cz: float = p.z + (R[1] + R[3]) / 2; var n := Vector3(Mapa.altura(p.x - e, p.z) - Mapa.altura(p.x + e, p.z), 2 * e, Mapa.altura(p.x, p.z - e) - Mapa.altura(p.x, p.z + e)).normalized(); var talhao := (Mapa.X(i) / 5) * 31 + Mapa.Y(i) / 4 * 17
+		var c := [Lavouras.tipo(b.get("cul", "ali"), talhao), i % 2]; var T := Transform3D(Basis(Quaternion(Vector3.UP, n)) * Basis.from_scale(Vector3((R[2] - R[0]) / 12.0, 1, (R[3] - R[1]) / 12.0)) * Basis(Vector3.UP, PI / 2 * (talhao % 2) + PI * (i % 3 / 2)), Vector3(cx, Mapa.altura(cx, cz) + 0.04, cz)); if not D.has(c): D[c] = []
 		D[c].append(T)
 	for c in D: for q in [[2, 0.0, 78.0], [1, 78.0, 250.0], [0, 250.0, 0.0]]:
 		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = roca(c[0], c[1], q[0]); mm.instance_count = D[c].size(); for i in D[c].size(): mm.set_instance_transform(i, D[c][i])
@@ -354,10 +367,10 @@ func _cerca(k: Vector2i) -> void:
 	var visto := {}; var por := {}; for i in cel: if not visto.has(i): var q := _porteira(i, visto); por[q[0]] = q[1]
 	var m := Malha.new(); var arame := ano >= 1890; var pau := Color(0.66, 0.56, 0.46); var mat := "tora" if not arame else "madeira"
 	for i in cel:
-		var o := Mapa.meio(i)
+		var o := Mapa.meio(i); var R := _campo(i); var K := [R[0] + 0.3 if R[0] > -5.9 else -9.0, R[1] + 0.3 if R[1] > -5.9 else -9.0, R[2] - 0.3 if R[2] < 5.9 else 9.0, R[3] - 0.3 if R[3] < 5.9 else 9.0]; if R[2] - R[0] < 3.6 or R[3] - R[1] < 3.6: continue
 		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 			if _pas(i + d.x + d.y * Mapa.W): continue
-			var s := Vector2i(-d.y, d.x); var P := func(a: float, y: float) -> Vector3: var x: float = o.x + d.x * 5.6 + s.x * a; var z: float = o.z + d.y * 5.6 + s.y * a; return Vector3(x, Mapa.altura(x, z) + y, z)
+			var s := Vector2i(-d.y, d.x); var P := func(a: float, y: float) -> Vector3: var x: float = o.x + clampf(d.x * 5.6 + s.x * a, K[0], K[2]); var z: float = o.z + clampf(d.y * 5.6 + s.y * a, K[1], K[3]); return Vector3(x, Mapa.altura(x, z) + y, z)
 			var fim := []
 			for l in [-1, 1]: var v: int = i + (s.x + s.y * Mapa.W) * l; fim.append((5.6 if not _pas(v) else (6.4 if _pas(v + d.x + d.y * Mapa.W) else 6.0)) * l)
 			var porta: bool = por.has(i) and por[i] == d; var n := 4; var w: float = (fim[1] - fim[0]) / n
@@ -422,7 +435,7 @@ func _encontro(i: int) -> bool: # cruzamento ou ponta: trilha que chega à rua n
 func _no_largo(i: int) -> bool: return praca and maxi(absi(Mapa.X(i) - Mapa.X(centro)), absi(Mapa.Y(i) - Mapa.Y(centro))) <= 1
 func _vizinhos(i: int) -> Array:
 	var l := []; var g := _graus(i)
-	for j in g: if j > i and not _no_largo(j): l.append([via_nos[j].p, via_nos[j].t, _rumo(i, j), -_rumo(j, i), _encontro(j), arb.has(i) and arb.has(j)])
+	for j in g: if j > i and not _no_largo(j): l.append([via_nos[j].p, via_nos[j].t, _rumo(i, j), -_rumo(j, i), _encontro(j), arb.has(i) and arb.has(j) and Mapa.ter[i] > 1 and Mapa.ter[j] > 1])
 	return l
 
 const PISO := ["", "borda", "borda", "borda", "paralelo", "asfalto"]
@@ -653,7 +666,7 @@ func _mata(k: Vector2i) -> void:
 				D[[v, f]].append(T)
 		if arb.has(i) and via_nos.has(i): # árvores da calçada, uma de cada lado, entre uma quadra e a próxima
 			for j in [i + 1, i + Mapa.W]:
-				if not arb.has(j) or not via_nos.has(j) or not (j in via_viz.get(i, [])) or mini(via_nos[i].t, via_nos[j].t) < 4: continue
+				if not arb.has(j) or Mapa.ter[i] < 2 or Mapa.ter[j] < 2 or not via_nos.has(j) or not (j in via_viz.get(i, [])) or mini(via_nos[i].t, via_nos[j].t) < 4: continue
 				var pa: Vector2 = via_nos[i].p; var pb: Vector2 = via_nos[j].p; var ru := (pb - pa).normalized(); var la := Vector2(-ru.y, ru.x); var li: int = b if j == i + 1 else a; var ev: int = [8, 10, 12, 11, 6][li % 5]
 				for z in [-1.0, 1.0]:
 					var o: Vector2 = pa.lerp(pb, 0.5 + 0.09 * z) + la * z * (LARG[mini(via_nos[i].t, via_nos[j].t)] / 2 + 0.78); var T := Transform3D(Basis(Vector3.UP, 0.0 if ev == 12 else i * 2.3 + z).scaled(Vector3.ONE * (([1.0, 1.0, 1.0, 1.0, 0.50][li % 5] as float) + 0.03 * absf(sin(i * 1.7 + z)))), Vector3(o.x, Mapa.sobre(o.x, o.y) + 0.1, o.y))

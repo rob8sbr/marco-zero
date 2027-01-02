@@ -124,6 +124,11 @@ João gostou dos gráficos e apontou problemas de interface e de terreno. Feito:
 João: "Segue com tudo". Faixa de grama entre a pista e a calçada nas ruas arborizadas; galeria com todas as construções em 3D; animação de abertura de 1500 a 2030; instalador para Windows e Mac.
 Árvores de avenida e de calçada nunca são amarelas: "Variar na mata ok, mas nas avenidas queria que fossem verdes". E "o ideal é que seja uma árvore ornamental, podada", com sorteio do formato por rua.
 
+Atualizações: João pediu que venham como atualização, sem apagar pastas. Cada versão sai também em um arquivo pequeno (`.mzu`), aberto dentro do jogo.
+
+### Comparação com Cities: Skylines II (proposta, ainda sem aprovação)
+João mandou duas capturas e pediu onde o nosso é pior, sem refazer nada. Ordem proposta: luz e cores; lotes completos; ruas (faixas, setas, desgaste, carros parados); arbustos; telhados e vidros. Só começa com a aprovação dele e com prévia.
+
 ## O que falta em relação ao plano
-- Etapa 6: cidades na nuvem, atualizações e certificado da Apple (só se for distribuir).
+- Etapa 6: cidades na nuvem e certificado da Apple (só se for distribuir).
 - Provas nos computadores: RTX 3080 (nunca aberto no Windows), M5, e uma partida longa jogada por João.

@@ -1,5 +1,6 @@
 extends Node3D
 ## Marco Zero: a partida. Junta as regras (programa ao lado), o mundo e o painel.
+const Atu := preload("res://jogo/atualiza.gd")
 const VERSAO := "0.21"
 var regras := Regras.new(); var mapa := Mapa.new(); var cid := Cidade.new(); var amb: Ambiente; var cam: CameraLivre; var ui := Painel.new()
 var tempo_faz := Tempo.new(); var nevoa := Nevoa.new(); var graf := Graficos.new(); var fundo := Fundo.new(); var pedras := Pedras.new(); var coloca := Colocar.new(); var suja_prev := false; var lente_v := ""; var t_lente := 0; var pinado := -1; var som := Som.new(); var galeria := Galeria.new(); var obrando := ""; var bichos := Bichos.new(); var vel := 0; var vel_antes := 1; var tempo := 0.0; var espera_passo := false; var sem := 2500.0; var fundada := false; var nome := ""; var ferr := "ver"; var tem_linha := false; var zsub := ""; var ancora := -1; var ini_arr := -1; var ponto := -1; var risca_n := 0; var risca_ult := []; var risca_espera := false; var pini := Vector2.ZERO; var arrasta := false; var esc_i := -1; var em_jogo := false; var passa := false; var salva_como := ""; var depois := Callable(); var ultimo_auto := 0; var estilos := {}; var menu: Control; var carga_t := ""; var escolha := {}; var medindo := false; var over := ""; var rel: Label; var regua: HSlider; var teste := false; var ultimo := {}; var suja_capa := false; var pan := Vector2.ZERO; var pan_on := false; var dir_salvos := "user://salvos"; var vida := Vida.new(); var vivo := true; var base_sombra := 130.0
@@ -12,6 +13,15 @@ func _ready() -> void:
 	if not regras.abre(): ui.pergunta("O jogo não encontrou as regras", regras.erro, [["Sair", func(): get_tree().quit()]])
 	var a := OS.get_cmdline_user_args(); if a.size() and a[0] == "jogo": teste = true; roteiro(a.slice(1))
 	elif ver_abre: abertura()
+	get_window().files_dropped.connect(_solto); var av := str(get_tree().root.get_meta("aviso", "")); if av != "": ui.pergunta("Atualização", av, [["Entendi", func(): pass]])
+func atualizar() -> void:
+	var d := FileDialog.new(); d.file_mode = FileDialog.FILE_MODE_OPEN_FILE; d.access = FileDialog.ACCESS_FILESYSTEM; d.use_native_dialog = true; d.title = "Escolha o arquivo da atualização"; d.filters = PackedStringArray(["*.mzu ; Atualização do Marco Zero"]); d.current_dir = OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS)
+	d.file_selected.connect(func(a: String) -> void: d.queue_free(); _atualiza(a)); d.canceled.connect(d.queue_free); add_child(d); d.popup_centered(Vector2i(900, 560))
+func _atualiza(a: String) -> void: # também serve para o arquivo arrastado para a janela
+	var e := Atu.aplica(a); if e != "": ui.pergunta("A atualização não foi feita", e, [["Entendi", func(): pass]]); return
+	ui.pergunta("Atualização pronta", "A versão %s foi guardada. O jogo precisa reabrir para usá-la. Suas cidades continuam onde estão." % Atu.info().versao, [["Reabrir agora", func(): OS.set_restart_on_exit(true, []); get_tree().quit()], ["Depois", func(): pass]])
+func _solto(l: PackedStringArray) -> void:
+	for a in l: if a.to_lower().ends_with(".mzu"): _atualiza(a); return
 var ver_abre := true # animação de abertura ao iniciar
 func abertura() -> void: if Abertura.existe(): som.do_inicio(); add_child(Abertura.new())
 
@@ -22,7 +32,7 @@ func sol() -> void: # sombra leve e aproximada, por decisão do João
 func manda(m: Dictionary) -> void: regras.manda(m)
 func _chegou(m: Dictionary) -> void:
 	match m.t:
-		"pronto": manda({"c": "estilos"})
+		"pronto": manda({"c": "estilos"}); Atu.chegou()
 		"estilos": estilos = m
 		"galeria": galeria.chegou(m)
 		"mundo": _mundo(m)
@@ -293,7 +303,7 @@ func tela_menu() -> void:
 	if s.size(): L.append(["v1", "Continuar", func(): abre(s[0]), "%s, %d" % [s[0].nome, s[0].ano]])
 	L.append(["novo", "Nova cidade", tela_nova, ""])
 	if s.size(): L.append(["abrir", "Abrir partida", func(): tela_abrir(s), ""])
-	L.append(["ver", "Galeria de construções", func(): galeria.abre(), ""]); L.append(["ajuda", "Como jogar", ajuda, ""]); L.append(["graficos", "Gráficos", tela_graficos, ""]); L.append(["som", "Som", tela_som, ""]); L.append(["bairro", "Bairro de teste", func(): guarda_e(func(): get_tree().change_scene_to_file("res://principal.tscn")), ""]); L.append(["sair", "Sair", func(): get_tree().quit(), ""])
+	L.append(["ver", "Galeria de construções", func(): galeria.abre(), ""]); L.append(["ajuda", "Como jogar", ajuda, ""]); L.append(["graficos", "Gráficos", tela_graficos, ""]); L.append(["som", "Som", tela_som, ""]); L.append(["abrir", "Atualizar o jogo", atualizar, ""]); L.append(["bairro", "Bairro de teste", func(): guarda_e(func(): get_tree().change_scene_to_file("res://principal.tscn")), ""]); L.append(["sair", "Sair", func(): get_tree().quit(), ""])
 	for q in L:
 		var pr: bool = q == L[0]; var b := Painel.bot_ico(q[0], "", q[2], Vector2(400, 62 if q[3] != "" else 50), false, Painel.OURO if pr else "placa", 24.0); v.add_child(b); var c := Painel.coluna(-3); c.alignment = BoxContainer.ALIGNMENT_CENTER; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.get_child(0).add_child(c); var co := Painel.TINTA if pr else Painel.CLARO; c.add_child(Painel.rot(q[1], 19, co)); b.get_meta("im").modulate = co
 		if q[3] != "": c.add_child(Painel.rot(q[3], 14, Color(co, 0.8)))

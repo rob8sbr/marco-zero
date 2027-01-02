@@ -17,7 +17,7 @@ func grava(j: Node, c: PackedStringArray) -> void:
 	while j.ultimo.is_empty(): await j.get_tree().process_frame
 	j.fecha_menu(); j.em_jogo = true; j.ui.visible = false; j.get_viewport().disable_3d = false; j.velocidade(0); var ano0 := -1.0
 	for q in range(int(c[3]), int(c[4]), int(c[5])):
-		var t := q / FPS; var ano := clampf(maxf(ano0, em(ANOS, (q - q % 2) / FPS, 1)), 1500.0, 2030.0) if t < 23.5 else 2030.0; # a curva passa um pouco dos pontos: o ano nunca volta
+		var t := q / FPS; var ano := clampf(maxf(ano0, em(ANOS, (q - q % (2 if q < 382 else (4 if q < 416 else 8))) / FPS, 1)), 1500.0, 2030.0) if t < 23.5 else 2030.0; # a curva passa um pouco dos pontos: o ano nunca volta
 		var cam: Node3D = j.cam; Engine.time_scale = 0.0
 		if ano != ano0:
 			ano0 = ano; var tk: Variant = j.ultimo; j.manda({"c": "ano", "a": snappedf(ano, 0.01)})

@@ -69,6 +69,7 @@ static func aperta(b: Button, x: bool) -> void:
 	if b.has_meta("im"): tinge(b)
 static func texto(t: String, s := 15, papel := false) -> RichTextLabel:
 	var l := RichTextLabel.new(); l.bbcode_enabled = true; l.fit_content = true; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.scroll_active = false; l.mouse_filter = Control.MOUSE_FILTER_PASS; l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var sb := StyleBoxEmpty.new(); sb.content_margin_top = 3; l.add_theme_stylebox_override("normal", sb) # sem isto o acento da primeira maiúscula some
 	for q in ["normal_font_size", "bold_font_size"]: l.add_theme_font_size_override(q, s + 1)
 	l.add_theme_font_override("bold_font", letra("sans700")); l.add_theme_constant_override("line_separation", 1)
 	l.add_theme_color_override("default_color", Color("#54422a") if papel else MEIO); l.text = RegEx.create_from_string("\u0002(?=[\\p{L}\\d])").sub(t, "\u0002 ", true).replace("[", "[lb]").replace("\u0001", "[b][color=%s]" % ("#2a1a0c" if papel else "#fdf6e3")).replace("\u0002", "[/color][/b]"); return l
