@@ -32,7 +32,7 @@ func tela() -> void:
 	for g in dados.cat: if g != "ini": _filtro(f, dados.cat[g], grupo == g, func(): grupo = g; rolagem = 0; tela())
 	var f2 := Painel.fluxo(); v.add_child(f2)
 	for k in EPOCAS.size(): _filtro(f2, EPOCAS[k][0], ep == k, func(): ep = k; rolagem = 0; tela())
-	var r := ScrollContainer.new(); r.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; r.custom_minimum_size = Vector2(larg, clampf(get_viewport().get_visible_rect().size.y - 330.0, 220.0, 620.0)); v.add_child(r); var gr := HFlowContainer.new(); gr.add_theme_constant_override("h_separation", 10); gr.add_theme_constant_override("v_separation", 10); gr.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r.add_child(gr)
+	var r := ScrollContainer.new(); r.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; r.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE; r.custom_minimum_size = Vector2(larg, clampf(get_viewport().get_visible_rect().size.y - 330.0, 220.0, 620.0)); v.add_child(r); var gr := HFlowContainer.new(); Painel.vigia(gr); gr.add_theme_constant_override("h_separation", 10); gr.add_theme_constant_override("v_separation", 10); gr.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r.add_child(gr)
 	for q in l: gr.add_child(_cartao(q, func(): rolagem = r.scroll_vertical; mostra(q)))
 	if l.is_empty(): gr.add_child(Painel.rot("Nenhuma construção deste assunto nesta época.", 17, Painel.MEIO))
 	await get_tree().process_frame; if is_instance_valid(r): r.scroll_vertical = rolagem

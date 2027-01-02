@@ -1,4 +1,4 @@
-# A partida jogável (versão 0.24)
+# A partida jogável (versão 0.25)
 
 O jogo tem duas partes que conversam por linhas de texto (JSON):
 
@@ -152,4 +152,20 @@ Tudo em `regras/trabalho.js`, rodado uma vez por trimestre (`trabalho()`), com o
 - **Renda**: as classes vêm do ofício (`t.med`, `t.alta`), não mais de uma tabela por época.
 - **Letrados pela alfândega**: `trazer()`, `condLet()` e `letrados()`. Cinco exigências com mínimo; cada uma não atendida baixa o ânimo, e abaixo de 35% eles vão embora.
 - Teste: `testes/trabalho.js`. Simulei de 25 a 30 anos sem jogador a partir de 1525, 1781, 1852, 1902, 1954 e 2017: nenhuma cidade entrou em colapso.
+
+## Versão 0.25: revisão geral
+
+Defeitos achados e corrigidos em 02/01/2027, pedidos pelo João ("garantir que não tenham erros rodando"):
+
+- Segunda cidade aberta na mesma sessão ficava sem tropa nem navios, e a terceira derrubava o jogo: `Cidade.limpa()` apagava `bandos` e `naval`.
+- Lista "Mapa normal" não fazia nada ao escolher um mapa (desde a 0.16), e "Edifício de esquina" perdia o remate quando não era o de cúpula: `else` preso ao `if` errado.
+- Começar em 1500 com Rio, Lagos ou Vale não dava lugar para fundar: esses terrenos ficam fechados na tela (`SEM_MAR`).
+- Botão "Traçado" nas vias quebrava o menu no segundo toque, e a rua em curva não era alcançável.
+- Fechar o jogo com prédios em montagem podia deixar o programa preso: `_exit_tree()` em `cidade.gd` e `mapa.gd`.
+- Ficha de ruína de prédio particular abria vazia.
+- Partida salva agora é gravada ao lado e só então troca a antiga.
+- Queda no Mac em 02/01/2027 (registro decifrado comparando os endereços com o modelo oficial do Godot): a fila de mensagens do motor encheu dentro da arrumação dos painéis ("Message queue out of memory"). Um painel mudava de tamanho sem parar no mesmo quadro. O painel exato não foi reproduzido. Correção em camadas: lugar da barra de rolagem sempre guardado (`SCROLL_MODE_RESERVE`), limite de ajustes por quadro nos botões e `Painel.vigia()`, que trava a peça em vaivém e escreve "PAINEL EM VAIVÉM" no registro.
+- Gente dos navios (`regras/chegada.js`): a frota somava só uma fração de família escondida. Agora desembarca um grupo visível (`S.cheg`), que anda até a praça e ergue casa, mesmo sem madeira no armazém. Com má fama, ninguém quer ficar. Depois de 1808, os navios mercantes também trazem gente. Teste: `testes/chegada.js`.
+
+Ferramentas da revisão: `testes/vale_tudo.js` (jogador automático) e os comandos de roteiro `lentes`, `nova`, `ciclo`, `bandejas`, `elastico`, `galerias` e `macaco:<vezes>:<semente>` (clica em tudo ao acaso). `testes/paineis.gd` sorteia painéis, confere a beira da rolagem (`beira`) e provoca o vaivém (`ciclo vigia`).
 

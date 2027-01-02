@@ -1719,7 +1719,7 @@ function passo() { // uma semana
   const g = (S.sobra ? 1.15 : 1) * Math.max(0, (S.ali - .55) / .45) * (.0022 + .0068 * S.sat + (S.era > 1 ? .0015 : 0) + (S.rail.length ? .0025 : 0) + (S.leis.imigracao ? .0028 : 0) - (S.tax.casa > 1 ? .001 : 0) + (tem('maternidade') ? .001 : 0) + .0012 * plt('propaganda') + .0026 * plt('passagens') + .0006 * plt('hospedaria') + .0009 * plt('bagagem') + .0004 * plt('oficios') + ativos('aeroporto').reduce((a, b) => a + [.0006, .0014, .0024][b.m || 0], 0));
   S.chega = (.2 * (S.ini < 1750 && year() < 1750 ? folego() : 1) + S.pop * Math.max(0, g + exodo()) * juventude() * folego() * atrai() * atraiVaga() / 5) * (dec('quarentena') ? .15 : dec('embargo') ? .6 : 1) * (S.epi ? EPI[S.epi.k].pan ? .4 : .7 : 1); S.acc += S.chega / 12; while (S.acc >= 1) { S.acc--; settle(false); } if (S.disp >= 1 && S.q % 4 === 0) { S.disp--; settle(true); }
   S.wk += Math.min(26, 4 + casas.length * .05) / 12; if (W > 64 && S.pop > 60) for (let n = Math.min(3, 1 + S.pop / 5000) / 2 * (1 + frotaCob()); n > rnd(); n--) carreto(); while (S.wk >= 1 && casas.length) { S.wk--; const h = casas[ri(casas.length)]; if (S.B[h.id]) walk(h); }
-  if (S.ench && --S.ench.s <= 0) S.ench = null; if (S.esq.length) esquadras(); feras(); naus(); marcha(); desbrava(); emissarios(); bandos(); obras(); S.money += (S.io.net || 0) / 12;
+  if (S.ench && --S.ench.s <= 0) S.ench = null; if (S.esq.length) esquadras(); feras(); naus(); marcha(); desbrava(); chegadas(); emissarios(); bandos(); obras(); S.money += (S.io.net || 0) / 12;
   if (S.q >= 12) { S.q = 0; S.tick++; trimestre(); }
 }
 function trimestre() {
@@ -2013,10 +2013,10 @@ const PARC = {
 const parc = k => (S.parc || []).find(p => p.k === k), temG = k => !COLON[k] || (k === 'caf' ? year() >= 1800 : COLONIA() || S.est.acu > 1 || ativos('fazenda').some(b => b.cul === 'acu')), emGuerra = p => (p.gue || 0) > S.tick, proibido = () => year() < 1808;
 const relP = (p, d) => { if (p) p.r = Math.max(0, Math.min(100, p.r + d)); }, saida = () => saidas().length > 0 || (year() < 1700 && temMar());
 const pxP = k => (COLON[k] ? pxCol(k) : COM[k].px * (S.px[k] || 1) * .8 * (1 + price() * .1)), cargaP = () => 18 + 22 * saidas().length + 14 * ativos('estaleiro').length;
-function negocia(p) { // um navio ou uma tropa de mulas do parceiro chega
+function negocia(p, nau) { // um navio ou uma tropa de mulas do parceiro chega
   const P = PARC[p.k], C = cargaP(); let cb = C, v = 0; const l = []; for (const k of P.quer) { if (!temG(k)) continue; const e = Math.floor((S.est[k] || 0) - armazem(k) * (COLON[k] ? .02 : .35)), q = Math.min(cb, e); if (q < 1) continue; cb -= q; S.est[k] -= q; v += q * pxP(k); l.push(`${q} de ${COM[k].n.toLowerCase()}`); }
   const t = []; for (const k of P.traz) { if (k === 'que' && year() < 1865 || k === 'aco' && year() < 1870 || k === 'car' && year() < 1815) continue; const q = Math.min(Math.floor(4 + C * .1), Math.floor(armazem(k) - (S.est[k] || 0))), c = q * pxP(k) * .7; if (q < 1 || c > v * .6 + 4) continue; v -= c; S.est[k] = (S.est[k] || 0) + q; t.push(COM[k].n.toLowerCase()); }
-  v = Math.round(v); S.money += v; p.ult = { t: S.tick, v, l, tz: t }; p.vis = (p.vis || 0) + 1; p.tot = (p.tot || 0) + v; if (P.gente && year() < 1960) S.acc += 2 * folego(); relP(p, l.length ? 1.6 : .4); const riv = parc(P.riv); if (riv && l.length) relP(riv, -.8);
+  v = Math.round(v); S.money += v; p.ult = { t: S.tick, v, l, tz: t }; p.vis = (p.vis || 0) + 1; p.tot = (p.tot || 0) + v; if (nau && year() >= 1808 && year() < 1975) p.ult.g = desembarca(Math.round(gentePorNavio() * (P.gente ? .6 : .22)), nau.i); else if (P.gente && year() < 1960) S.acc += 2 * folego(); /* b.hs: chegada.js */ relP(p, l.length ? 1.6 : .4); const riv = parc(P.riv); if (riv && l.length) relP(riv, -.8);
   if (p.vis === 1) log(`${P.n} fazem a primeira troca com a cidade${l.length ? `: levam ${l.join(' e ')}` : ''}.`.replace('Reino das ilhas fazem', 'O Reino das ilhas faz').replace('República das planícies fazem', 'A República das planícies faz'), 'marco', S.center);
   if (proibido() && v > 20 && rn2() < .1) { const m = Math.round(Math.min(S.money * .12, v * 2.2)); if (m > 0) { S.money -= m; log(`O fiscal do governo descobre a troca com estrangeiros: multa de ${m} contos.`, 'mau', S.center); } }
 }
@@ -2261,9 +2261,9 @@ function naus() { // uma semana no mar
   S.naus = S.naus.filter(n => !n.fim);
 }
 function aporta(n) {
-  n.s = 5; if (n.t === 'merc') { n.s = 3; const p = parc(n.q); if (p && !emGuerra(p) && !S.ocup) negocia(p); return; } if (n.f) { n.s = 0; S.evt.push('nau:' + n.id); return; } let cb = cargaNau(), v = 0; const l = []; for (const k of ['acu', 'pau']) { const q = Math.min(cb, Math.floor(S.est[k] || 0)); if (q < 1) continue; cb -= q; S.est[k] -= q; v += q * pxCol(k); l.push(`${q} de ${COM[k].n.toLowerCase()}`); }
-  v = Math.round(v); S.money += v; S.frotaR = (S.frotaR || 0) + v; const y = year(), g = Math.max(.1, folego()) * (y < 1532 ? 1 : y < 1640 ? 2 : 2.6) * (fx('sesmaria') ? 1.8 : 1); S.acc += g; S.est.fer = Math.min(armazem('fer'), (S.est.fer || 0) + 6); S.est.tec = Math.min(armazem('tec'), (S.est.tec || 0) + 3);
-  log(`A frota do reino traz gente, ferro e panos.${l.length ? ` Leva ${l.join(' e ')} e deixa ${v} contos.` : ' Volta com o porão vazio: falta pau-brasil ou açúcar para vender.'}`, l.length ? 'bom' : '', n.i);
+  n.s = 5; if (n.t === 'merc') { n.s = 3; const p = parc(n.q); if (p && !emGuerra(p) && !S.ocup) negocia(p, n); return; } if (n.f) { n.s = 0; S.evt.push('nau:' + n.id); return; } let cb = cargaNau(), v = 0; const l = []; for (const k of ['acu', 'pau']) { const q = Math.min(cb, Math.floor(S.est[k] || 0)); if (q < 1) continue; cb -= q; S.est[k] -= q; v += q * pxCol(k); l.push(`${q} de ${COM[k].n.toLowerCase()}`); }
+  v = Math.round(v); S.money += v; S.frotaR = (S.frotaR || 0) + v; const y = year(), g = desembarca(gentePorNavio(), n.i); /* b.hs: gente de verdade, que desce do navio (chegada.js) */ S.est.fer = Math.min(armazem('fer'), (S.est.fer || 0) + 6); S.est.tec = Math.min(armazem('tec'), (S.est.tec || 0) + 3);
+  log(`A frota do reino traz ${g ? `${g} pessoas, ferro e panos` : 'ferro e panos. Ninguém quis ficar: a fama da cidade anda ruim'}.${l.length ? ` Leva ${l.join(' e ')} e deixa ${v} contos.` : ' Volta com o porão vazio: falta pau-brasil ou açúcar para vender.'}`, l.length ? 'bom' : '', n.i);
 }
 const defMar = () => (.5 + S.pop / 160 + 2.4 * ativos('casaforte').length + 4 * somaF('bateria') + 6 * ativos('fortaleza').length + 7 * somaF('fortemar') + 13 * somaF('barra') + 2 * ativos('forte').length + 1.2 * ativos('torre').length + 1.6 * ativos('guarda').length + (dentro(S.center) ? 1.2 : 0) + (S.ald.some(a => a.ali) ? 2 : 0)) * (fx('vigia') ? 1.5 : 1);
 const chanceNau = n => Math.max(.05, Math.min(.95, defMar() / (defMar() + n.f))), resgate = n => Math.round(Math.max(12 * price(), S.money * .1 + n.f * 5 * price()) / 5) * 5;

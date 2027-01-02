@@ -196,3 +196,5 @@ func raio(o: Vector3, d: Vector3) -> Vector3: # onde a linha de visão toca o ch
 		var p := o + d * t; var h := maxf(altura(p.x, p.z), 0.0); if p.y <= h: return p
 		t += maxf(0.6, (p.y - h) * 0.45)
 	return Vector3.INF
+func _exit_tree() -> void:
+	if dono_t >= 0: WorkerThreadPool.wait_for_task_completion(dono_t); dono_t = -1

@@ -9,9 +9,12 @@ var pred := {}; var nos := {}; var blocos := {}; var via_nos := {}; var mata := 
 var centro := -1; var praca := 0; var olho := Vector3.ZERO; var tarefas := []; var via_m := {}; var mata_m := {}; var mata_suja := {}; var via_suja := {}; var gente := {}; var capim := {}; var moitas := []; var mat_capim: ShaderMaterial; var arv := []; var raio_longe := 260.0; var raio_perto := 62.0; var raio_capim := 34.0; var selos := Node3D.new(); var lampadas := []; var ver_selos := true; var figuras := {}
 
 func _ready() -> void: add_child(selos)
+func _exit_tree() -> void: # sair com prédio pela metade prendia o programa aberto
+	for t in tarefas: WorkerThreadPool.wait_for_task_completion(t.id)
+	tarefas.clear()
 func limpa() -> void:
 	espera()
-	for c in get_children(): if c != selos: c.queue_free()
+	for c in get_children(): if c != selos and c != bandos and c != naval: c.queue_free() # os dois servem a todas as partidas
 	bandos.limpa(); naval.limpa(); santo = {}; monturo = {}; santo_n = []
 	pred = {}; blocos = {}; via_nos = {}; via_m = {}; mata_m = {}; capim = {}; ocupa = {}; mata_suja = {}; via_suja = {}; verdes = {}; arb = {}; elev = {}; elev_c = {}; ald_n = []; com_n = []; praca_n = null; praca_nv = 0; roca_m = {}; roca_s = {}; clareira = {}; mata = PackedByteArray(); sab = PackedByteArray(); mostra_selos(); lampadas = []
 	if arv.is_empty(): prepara()

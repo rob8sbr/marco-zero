@@ -3,7 +3,7 @@ extends Node3D
 ## Grupos com nome que atravessam o mapa: tropa, milícia, invasores, guerreiros, bichos do mato, expedições, visitantes, protestos e ocupação.
 ## A posição vem das regras a cada semana; aqui o grupo anda no ritmo certo até ela, com as pernas mexendo.
 var cid: Cidade; var ano := 1750; var G := {}; var figuras := {}; var luta := Luta.new(); const MAIS := 120 # figuras por grupo
-const NOMES := {"fera": {"onca": "Onça", "queixada": "Bando de queixadas", "ataque": "Guerreiros", "forca": "Invasores"}, "tropa": {"": "Tropa"}, "expedicao": {"": "Expedição"}, "visita": {"": "Visitantes"}, "missao": {"": "Missionários"}, "marcha": {"": "Tropa em marcha"}, "bando": {"": "Guerreiros"}}
+const NOMES := {"fera": {"onca": "Onça", "queixada": "Bando de queixadas", "ataque": "Guerreiros", "forca": "Invasores"}, "tropa": {"": "Tropa"}, "expedicao": {"": "Expedição"}, "visita": {"": "Visitantes"}, "missao": {"": "Missionários"}, "marcha": {"": "Tropa em marcha"}, "bando": {"": "Guerreiros"}, "chegada": {"": "Recém-chegados"}}
 const PELE := ["#8f5f42", "#c08a66", "#5a3826"]; const QUADRIL := 0.9
 func limpa() -> void:
 	for k in G: G[k].n.queue_free()
@@ -56,6 +56,7 @@ func _traje(t: String, tipo: String, cor: Array, v: int) -> Dictionary: # v = 0,
 		if ano < 1935: return {pele = p, camisa = "#8a7a52", calca = "#8a7a52", cinto = "#5b3a20", chapeu = "quepe", arma = "fuzil"}
 		return {pele = p, camisa = "#56603c", calca = "#4c5536", cinto = "#33301f", chapeu = "capacete", arma = "arma"}
 	if t == "missao": return [{pele = p, camisa = "#2a2220", calca = "#2a2220", arma = "cajado", chapeu = "couro", batina = true}, {pele = p, camisa = "#5d4633", calca = "#5d4633", arma = "", batina = true}, {pele = "#a5683f", camisa = "#d9cdb0", calca = "#8a7a62", arma = "", mochila = true}][v]
+	if t == "chegada": return {pele = p, camisa = civil, calca = ["#4a4238", "#5b4632", "#6d5f48"][v], chapeu = ["palha", "", "couro"][v] if ano < 1940 else "", arma = "", mochila = true}
 	if t == "expedicao": return {pele = p, camisa = ["#c9b48a", "#8a7a52", "#d9cdb0"][v], calca = "#5b4632", chapeu = "palha", arma = ["cajado", "arma", "foice"][v], mochila = true}
 	return {pele = p, camisa = civil, calca = ["#4a4238", "#2e3440", "#6d5f48"][v], chapeu = "palha" if ano < 1920 and v != 1 else "", arma = ["placa", "", "placa"][v] if ano > 1850 else ["foice", "", "cajado"][v], pano = ["#f2ede0", "#f2ede0", "#c8372a"][v]}
 func _malha(t: String, tipo: String, cor: Array, v: int) -> ArrayMesh:

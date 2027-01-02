@@ -58,3 +58,8 @@
 - Em GDScript, `if a: x; if b: y` seguido de `elif` prende o `elif` ao segundo `if`. Foi assim que os quintais não cresciam.
 - Depois de refazer fotos em `interface/obras`, rode `python3 ferramentas/pequenas.py`. Ao mexer na bandeja, rode o roteiro `bandejas:1280:720` (e 1600:900, 2560:1440) com `--headless`: nada pode passar da moldura. Fotos da cena `miniaturas` em 1500x900, senão sai uma tarja preta.
 - Trabalho e escolaridade em `regras/trabalho.js` (ver `docs/partida.md`): construção nova com pessoal entra por `postoB()`; sem pessoal, em `SEM_GENTE`. Tropa sempre sai da conta de trabalhadores, por decisão do João. Partidas antigas não precisam continuar servindo. Mexeu em vagas ou salários: rode `testes/trabalho.js` e uma simulação de décadas.
+- Antes de cada versão, rode o jogador automático (`testes/vale_tudo.js`, uso no alto do arquivo) em várias sementes e, no jogo com `--headless`, `abrir` de três cidades seguidas, `lentes`, `bandejas` e `ciclo`. Procure "SCRIPT ERROR" no registro inteiro: só uma cidade por sessão escondeu a queda da 0.24.
+- `Cidade.limpa()` corre a cada partida aberta: nó que serve a todas as partidas (`bandos`, `naval`, `selos`) não pode ser apagado ali.
+
+- Texto com quebra de linha pode entrar em vaivém com o painel e derrubar o jogo: rolagem sempre com `SCROLL_MODE_RESERVE`, texto novo com `Painel.vigia()`, e nada que mude tamanho a partir de `resized` sem limite. Mexeu em painel: rode `testes/paineis.gd` e o roteiro `macaco` com `--headless`.
+- Casa em obra tem `p = 0`: para saber se uma família se instalou, conte casas, não moradores (`marcaCasa()`).

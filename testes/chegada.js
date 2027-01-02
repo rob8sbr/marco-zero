@@ -1,0 +1,12 @@
+// Gente que chega nos navios: desce na praia, anda até a praça e vira morador. Uso: node testes/chegada.js /tmp/regras.js
+const { spawn } = require('child_process'); const p = spawn('node', [process.argv[2]]); let b = '', w = [], mau = 0;
+p.stdout.on('data', d => { b += d; let k; while ((k = b.indexOf('\n')) >= 0) { w.push(JSON.parse(b.slice(0, k))); b = b.slice(k + 1); } }); p.stderr.on('data', d => { console.log(String(d).slice(0, 900)); mau = 1; });
+const s = async o => { w = []; p.stdin.write(JSON.stringify(o) + '\n{"c":"fim-da-resposta"}\n'); while (!w.length || !/fim-da-resposta/.test(w[w.length - 1].m || '')) await new Promise(r => setTimeout(r, 1)); return w.slice(0, -1); };
+const ok = (c, m) => { console.log(c ? 'certo  ' : 'ERRO   ', m); if (!c) mau = 1; }, um = (r, t) => r.filter(m => m.t === t).pop(), guarda = async () => JSON.parse((await s({ c: 'salvar' })).find(m => m.s).s);
+const passa = async n => { let r = await s({ c: 'passo', n }); for (let g = 0; g < 6; g++) { const j = (um(r, 'estado') || {}).jan; if (!j) break; const q = j.bt.filter(x => !x.off).pop(); r = r.concat(await s(q ? { c: 'escolhe', ds: q.ds } : { c: 'fecha' })); } return r; };
+(async () => {
+  for (const sem of [7, 21, 33]) { await s({ c: 'estilos' }); const e = um(await s({ c: 'novo', nome: 'T', semente: sem, estilo: 'baia', ini: 1500 }), 'estado'); await s({ c: 'fundar', i: e.onde }); let viu = new Map(), andou = 0;
+    for (let k = 0; k < 480; k += 2) for (const m of await passa(2)) for (const a of m.an || []) if (a[1] === 'chegada') { const q = viu.get(a[0]); if (q && Math.hypot(q[0] - a[4], q[1] - a[5]) > .5) andou++; viu.set(a[0], [a[4], a[5]]); }
+    const S = await guarda(), c = Object.values(S.B).filter(q => q.k === 'casa').length; ok(viu.size >= 4 && andou > 6, `semente ${sem}: ${viu.size} grupos desembarcam e andam até a praça em dez anos`); ok(S.chegN >= 16 && S.pop > 45, `${S.chegN} pessoas chegaram; ${Math.round(S.pop)} moradores em ${c} casas`); ok((S.cheg || []).reduce((a, x) => a + x.n, 0) < 30, 'ninguém fica esquecido na praia');
+    S.est.mad = 0; S.mata.fill(0); S.support = 70; S.ali = 1; S.cheg = [{ id: 9999, n: 15, p: [S.center], g: 0, i: S.center, s: 0 }]; S.naus = []; S.evt = []; await s({ c: 'abrir', s: JSON.stringify(S) }); await passa(24); const T = await guarda(), d = Object.values(T.B).filter(q => q.k === 'casa').length; ok(!T.cheg.some(x => x.id === 9999) && d >= c + 2, `sem madeira no armazém as famílias se arranjam do mesmo jeito: ${d - c} casas novas`); }
+  p.kill(); process.exit(mau); })();

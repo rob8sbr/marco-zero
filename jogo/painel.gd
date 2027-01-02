@@ -68,7 +68,7 @@ static func aperta(b: Button, x: bool) -> void:
 	b.set_pressed_no_signal(x)
 	if b.has_meta("im"): tinge(b)
 static func texto(t: String, s := 15, papel := false) -> RichTextLabel:
-	var l := RichTextLabel.new(); l.bbcode_enabled = true; l.fit_content = true; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.scroll_active = false; l.mouse_filter = Control.MOUSE_FILTER_PASS; l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var l := RichTextLabel.new(); vigia(l); l.bbcode_enabled = true; l.fit_content = true; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.scroll_active = false; l.mouse_filter = Control.MOUSE_FILTER_PASS; l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var sb := StyleBoxEmpty.new(); sb.content_margin_top = 3; l.add_theme_stylebox_override("normal", sb) # sem isto o acento da primeira maiúscula some
 	for q in ["normal_font_size", "bold_font_size"]: l.add_theme_font_size_override(q, s + 1)
 	l.add_theme_font_override("bold_font", letra("sans700")); l.add_theme_constant_override("line_separation", 1)
@@ -86,12 +86,31 @@ static func tema() -> Theme:
 	var ln := StyleBoxLine.new(); ln.color = Color("#c39a4c"); ln.thickness = 1; t.set_stylebox("separator", "HSeparator", ln); return t
 static func coluna(sep := 8) -> VBoxContainer: var v := VBoxContainer.new(); v.add_theme_constant_override("separation", sep); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; return v
 static func linha(sep := 6) -> HBoxContainer: var v := HBoxContainer.new(); v.add_theme_constant_override("separation", sep); return v
-static func fluxo() -> HFlowContainer: var v := HFlowContainer.new(); v.add_theme_constant_override("h_separation", 6); v.add_theme_constant_override("v_separation", 6); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; return v
+static func fluxo() -> HFlowContainer: var v := HFlowContainer.new(); vigia(v); v.add_theme_constant_override("h_separation", 6); v.add_theme_constant_override("v_separation", 6); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; return v
+# Um texto que quebra em linhas pode entrar em vaivém com o painel (muda a largura, muda a altura, muda a largura...), tudo dentro do mesmo quadro: a fila do motor enche e o jogo cai. Foi a queda de 02/01/2027 no Mac.
+# O vigia conta as mudanças de cada peça por quadro: passou do limite, trava o tamanho dela e anota qual foi.
+const VAIVEM := 48
+static var vigiou := 0
+static func vigia(n: Control, lim := VAIVEM) -> Control:
+	if n.has_meta("vigia"): return n
+	n.set_meta("vigia", 1); var c := [0, 0]
+	n.minimum_size_changed.connect(func() -> void:
+		var q := Engine.get_process_frames()
+		if c[0] != q: c[0] = q; c[1] = 0
+		c[1] += 1
+		if c[1] == lim: _trava(n))
+	return n
+static func _trava(n: Control) -> void:
+	vigiou += 1; var s := n.size; printerr("PAINEL EM VAIVÉM: ", n.get_path() if n.is_inside_tree() else n, " ", s, " ", str(n.get("text")).left(160))
+	if n is RichTextLabel: n.fit_content = false; n.scroll_active = true; n.custom_minimum_size.y = maxf(s.y, 40.0)
+	elif n is Label: n.autowrap_mode = TextServer.AUTOWRAP_OFF; n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; n.clip_text = true
+	else: n.hide()
 static func limpa(n: Node) -> void: for c in n.get_children(): n.remove_child(c); c.queue_free()
 
 func _ready() -> void:
+	get_tree().node_added.connect(func(n: Node) -> void: if n is Control: vigia(n, 1500)) # qualquer outra peça da tela, inclusive as do próprio motor, como a dica que aparece sob o mouse
 	layer = 2; esc = clampf(DisplayServer.screen_get_scale(), 1.0, 3.0); raiz.mouse_filter = Control.MOUSE_FILTER_IGNORE; raiz.theme = tema(); add_child(raiz); no_jogo.mouse_filter = Control.MOUSE_FILTER_IGNORE; no_jogo.set_anchors_preset(Control.PRESET_FULL_RECT); raiz.add_child(no_jogo); no_jogo.visible = false
-	get_window().size_changed.connect(ajusta); monta(); ajusta()
+	get_window().size_changed.connect(ajusta); monta(); vigia(recado); ajusta()
 func ajusta() -> void:
 	var s := Vector2(get_window().size); var e := clampf(minf(esc, minf(s.x / 1240.0, s.y / 700.0)), 0.6, 3.0); if s.x / e > 1700.0: e = minf(s.x / 1700.0, s.y / 700.0)
 	scale = Vector2.ONE * e; raiz.size = s / e; var h := raiz.size.y
@@ -100,10 +119,10 @@ func _altura(r: ScrollContainer, v: Control, mx: float) -> void: r.custom_minimu
 
 static func cartaz(larg: float, fecha: Callable) -> Array: # janela de pergaminho com cabeça de azulejo: [painel, título, subtítulo, rolo, coluna]
 	var p := PanelContainer.new(); var fu := Placa.faz("papel", 12, 5); p.add_theme_stylebox_override("panel", fu); var v := coluna(0); p.add_child(v); var ca := PanelContainer.new(); var cb := Placa.faz("cabeca", 0, 10); cb.content_margin_left = 20; cb.content_margin_right = 10; cb.content_margin_bottom = 12; ca.add_theme_stylebox_override("panel", cb); v.add_child(ca)
-	var l := linha(8); ca.add_child(l); var c := coluna(-1); c.alignment = BoxContainer.ALIGNMENT_CENTER; l.add_child(c); var t := rot("", 26); t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; t.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.45)); t.add_theme_constant_override("shadow_offset_y", 2); c.add_child(t); var s := rot("", 15, Color("#dfe7fa")); s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; c.add_child(s)
+	var l := linha(8); ca.add_child(l); var c := coluna(-1); c.alignment = BoxContainer.ALIGNMENT_CENTER; l.add_child(c); var t := rot("", 26); t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; vigia(t); t.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.45)); t.add_theme_constant_override("shadow_offset_y", 2); c.add_child(t); var s := rot("", 15, Color("#dfe7fa")); s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; vigia(s); c.add_child(s)
 	if fecha.is_valid(): var x := bot_ico("fecha", "", fecha, Vector2(36, 36), true, "azul", 16); x.size_flags_vertical = Control.SIZE_SHRINK_CENTER; x.tooltip_text = "Fechar"; l.add_child(x)
 	var mg := MarginContainer.new(); for q in ["left", "right", "top", "bottom"]: mg.add_theme_constant_override("margin_" + q, 14)
-	v.add_child(mg); var r := ScrollContainer.new(); r.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; r.custom_minimum_size.x = larg; mg.add_child(r); var m2 := MarginContainer.new(); m2.add_theme_constant_override("margin_right", 10); m2.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r.add_child(m2); var o := coluna(9); m2.add_child(o); return [p, t, s, r, o]
+	v.add_child(mg); var r := ScrollContainer.new(); r.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; r.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE; r.custom_minimum_size.x = larg; mg.add_child(r); var m2 := MarginContainer.new(); m2.add_theme_constant_override("margin_right", 10); m2.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r.add_child(m2); var o := coluna(9); m2.add_child(o); return [p, t, s, r, o]
 func _numero(ic: String, dica_: String) -> Array: # medalhão de ouro, número grande e nome embaixo
 	var p := painel(9); p.mouse_filter = Control.MOUSE_FILTER_STOP; p.tooltip_text = dica_; var l := linha(9); p.add_child(l); var md := PanelContainer.new(); md.add_theme_stylebox_override("panel", Placa.faz("moeda", 19, 8)); md.custom_minimum_size = Vector2(38, 38); md.size_flags_vertical = Control.SIZE_SHRINK_CENTER; md.mouse_filter = Control.MOUSE_FILTER_IGNORE; md.add_child(ico(ic, 21, Color("#4a2c06"))); l.add_child(md)
 	var c := coluna(-4); c.alignment = BoxContainer.ALIGNMENT_CENTER; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; l.add_child(c); var a := rot("", 18); a.add_theme_font_override("font", letra("sans700")); c.add_child(a); var b := rot("", 13, MEIO); c.add_child(b); var m := MarginContainer.new(); m.mouse_filter = Control.MOUSE_FILTER_IGNORE; p.custom_minimum_size.y = 58; return [p, a, b]
@@ -182,7 +201,7 @@ func legenda(m: Dictionary) -> void:
 	leg.visible = not m.l.is_empty(); limpa(leg_v); if not leg.visible: return
 	leg_v.add_child(rot(m.nm, 14)); for q in m.l: var l := linha(8); var c := ColorRect.new(); c.color = Color(q[0]); c.custom_minimum_size = Vector2(13, 13); c.size_flags_vertical = Control.SIZE_SHRINK_CENTER; l.add_child(c); l.add_child(rot(q[1], 13, MEIO)); leg_v.add_child(l)
 	leg.reset_size()
-func rolo() -> ScrollContainer: var r := ScrollContainer.new(); r.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; return r
+func rolo() -> ScrollContainer: var r := ScrollContainer.new(); r.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; r.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE; return r
 
 func _process(dt: float) -> void:
 	_pinta_mini()
@@ -225,8 +244,13 @@ func dentro(n: Button, b: Dictionary, grande: bool) -> void: # nome em cima, exp
 	for q in ["top", "bottom"]: mg.add_theme_constant_override("margin_" + q, 7)
 	mg.mouse_filter = Control.MOUSE_FILTER_IGNORE; mg.set_anchors_preset(Control.PRESET_FULL_RECT); var v := coluna(1); v.mouse_filter = Control.MOUSE_FILTER_IGNORE; mg.add_child(v); var l := linha(8); l.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.add_child(l); var t := rot(b.t, 15, c); t.add_theme_font_override("font", letra("sans700")); t.size_flags_horizontal = Control.SIZE_EXPAND_FILL; l.add_child(t)
 	if b.has("c"): l.add_child(rot(b.c, 13, Color("#9a5f0c") if not b.on > 0 else c))
-	if str(b.d) != "": var d := rot(b.d, 13, Color(c, 0.78)); d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if grande else TextServer.AUTOWRAP_OFF; v.add_child(d)
-	n.add_child(mg); var aj := func(): n.custom_minimum_size = Vector2(0 if grande else mg.get_combined_minimum_size().x, mg.get_combined_minimum_size().y)
+	if str(b.d) != "": var d := rot(b.d, 13, Color(c, 0.78)); d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if grande else TextServer.AUTOWRAP_OFF; vigia(d); v.add_child(d)
+	var vez := [0, 0] # o botão acompanha o texto, mas no máximo doze vezes por quadro
+	vigia(n, 400); n.add_child(mg); var aj := func() -> void:
+		var q := Engine.get_process_frames()
+		if vez[0] != q: vez[0] = q; vez[1] = 0
+		vez[1] += 1
+		if vez[1] <= 12: n.custom_minimum_size = Vector2(0 if grande else mg.get_combined_minimum_size().x, mg.get_combined_minimum_size().y)
 	mg.minimum_size_changed.connect(aj); mg.resized.connect(aj); aj.call()
 
 func mil(n: float) -> String:
@@ -350,7 +374,7 @@ func bandeja(m: Dictionary) -> void:
 		g.custom_minimum_size.x = minf(ceilf(w) + 1.0, _cabe())
 	band.reset_size(); await get_tree().process_frame; band.reset_size()
 func _cabe() -> float: return (raiz.size.x - 316.0 - 94.0 if raiz.size.x < 1640.0 else raiz.size.x - 2 * 316.0) - 62.0 # largura livre entre o minimapa e a coluna da direita
-func _fila() -> HFlowContainer: var f := HFlowContainer.new(); f.add_theme_constant_override("h_separation", 6); f.add_theme_constant_override("v_separation", 6); band_v.add_child(f); return f
+func _fila() -> HFlowContainer: var f := HFlowContainer.new(); vigia(f); f.add_theme_constant_override("h_separation", 6); f.add_theme_constant_override("v_separation", 6); band_v.add_child(f); return f
 static func _curto(t: String) -> String: return {"Primeiros passos": "Início", "Ensino e cultura": "Ensino", "Cheias e secas": "Águas"}.get(t, t)
 static var antigo := false # antes da praça ajardinada, a ermida é de madeira
 static func _foto(k: String, t: Vector2) -> Control:
@@ -359,7 +383,7 @@ static func _foto(k: String, t: Vector2) -> Control:
 func _bloco(b: Dictionary, ds: Dictionary, ic: String, f: String) -> Button:
 	var n := bot("", func(): tocou.emit("bandeja", ds), "papel"); n.toggle_mode = b.on > 0; n.button_pressed = b.on > 0; n.disabled = b.off > 0; var c := Color.WHITE if b.on > 0 else (TINTA if not b.off > 0 else Color("#8f7f61")); var v := VBoxContainer.new(); v.set_anchors_preset(Control.PRESET_FULL_RECT); v.alignment = BoxContainer.ALIGNMENT_CENTER; v.add_theme_constant_override("separation", 0); v.mouse_filter = Control.MOUSE_FILTER_IGNORE; n.add_child(v)
 	v.add_child(ico("cadeado" if b.off > 0 else ic, 26, c)); var t := rot("Ofícios e indústria" if str(b.t) == "Oficinas e indústria" else b.t, 15 if f != "zona" else 13, c); t.add_theme_font_override("font", letra("sans700")); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(t); var x := str(b.d); n.tooltip_text = x; var w := 118.0
-	if x != "" and f != "zona": var e := rot(x.get_slice(";", 0) if f != "expl" else x.get_slice(" e ", 0), 12, Color(c, 0.8)); e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; e.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; e.max_lines_visible = 2; e.custom_minimum_size.x = 128; v.add_child(e); w = 148.0; v.offset_left = 9; v.offset_right = -9
+	if x != "" and f != "zona": var e := rot(x.get_slice(";", 0) if f != "expl" else x.get_slice(" e ", 0), 12, Color(c, 0.8)); e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; e.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; vigia(e); e.max_lines_visible = 2; e.custom_minimum_size.x = 128; v.add_child(e); w = 148.0; v.offset_left = 9; v.offset_right = -9
 	n.custom_minimum_size = Vector2(108.0 if f == "zona" else w, 66 if f == "zona" else 92); return n
 func cartao(b: Dictionary, ds: Dictionary) -> Button: # uma construção: desenho pequeno, nome e preço. O resto fica na dica
 	var n := bot("", func(): tocou.emit("bandeja", ds), "papel"); n.disabled = b.off > 0; n.toggle_mode = b.on > 0; n.button_pressed = b.on > 0; n.custom_minimum_size = Vector2(PASSO - 8, 65); n.clip_contents = true; var c := Color.WHITE if b.on > 0 else (TINTA if not b.off > 0 else Color("#8f7f61"))

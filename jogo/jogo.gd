@@ -1,7 +1,7 @@
 extends Node3D
 ## Marco Zero: a partida. Junta as regras (programa ao lado), o mundo e o painel.
 const Atu := preload("res://jogo/atualiza.gd")
-const VERSAO := "0.24"
+const VERSAO := "0.25"
 var regras := Regras.new(); var mapa := Mapa.new(); var cid := Cidade.new(); var amb: Ambiente; var cam: CameraLivre; var ui := Painel.new()
 var tempo_faz := Tempo.new(); var nevoa := Nevoa.new(); var graf := Graficos.new(); var fundo := Fundo.new(); var pedras := Pedras.new(); var coloca := Colocar.new(); var suja_prev := false; var lente_v := ""; var t_lente := 0; var pinado := -1; var som := Som.new(); var galeria := Galeria.new(); var obrando := ""; var bichos := Bichos.new(); var vel := 0; var vel_antes := 1; var tempo := 0.0; var espera_passo := false; var sem := 2500.0; var fundada := false; var nome := ""; var ferr := "ver"; var tem_linha := false; var zsub := ""; var ancora := -1; var ini_arr := -1; var ponto := -1; var risca_n := 0; var risca_ult := []; var risca_espera := false; var pini := Vector2.ZERO; var arrasta := false; var esc_i := -1; var em_jogo := false; var passa := false; var salva_como := ""; var depois := Callable(); var ultimo_auto := 0; var estilos := {}; var menu: Control; var carga_t := ""; var escolha := {}; var medindo := false; var over := ""; var rel: Label; var regua: HSlider; var teste := false; var ultimo := {}; var suja_capa := false; var pan := Vector2.ZERO; var pan_on := false; var dir_salvos := "user://salvos"; var vida := Vida.new(); var vivo := true; var base_sombra := 130.0
 
@@ -255,7 +255,9 @@ func _pediu(o: String, v: Variant) -> void:
 		"vai_mapa": var q: Vector2 = v * Vector2(Mapa.W, Mapa.H) * Mapa.L; cam.alvo = Vector3(q.x, maxf(Mapa.altura(q.x, q.y), 0.0) + 1.5, q.y)
 		"lente":
 			lente_v = v; mapa.lente_m = PackedByteArray(); coloca.marcas(mapa.lente_m, []); _zonas()
-			if v == "": ui.legenda({"l": []}); _zonas(); if lente_a != "": manda({"c": "lente", "v": lente_a})
+			if v == "":
+				ui.legenda({"l": []}); _zonas()
+				if lente_a != "": manda({"c": "lente", "v": lente_a})
 			else: manda({"c": "lente", "v": v})
 		"praca":
 			if not fundada: return
@@ -274,14 +276,14 @@ func guarda_e(f: Callable) -> void:
 	else: f.call()
 func _notification(w: int) -> void: if w == NOTIFICATION_WM_CLOSE_REQUEST and vivo: vivo = false; get_tree().create_timer(4.0).timeout.connect(func(): get_tree().quit()); guarda_e(func(): get_tree().quit())
 func _salvo(s: String) -> void:
-	var f := FileAccess.open(dir_salvos.path_join(salva_como.validate_filename() + ".json"), FileAccess.WRITE)
-	if f: f.store_string(JSON.stringify({"nome": nome, "ano": ultimo.get("ano", 0), "pop": ultimo.get("pop", 0), "q": Time.get_datetime_string_from_system(), "s": s})); f.close()
+	var alvo := dir_salvos.path_join(salva_como.validate_filename() + ".json"); var f := FileAccess.open(alvo + ".novo", FileAccess.WRITE) # grava ao lado e só então troca: queda no meio não estraga a partida
+	if f: f.store_string(JSON.stringify({"nome": nome, "ano": ultimo.get("ano", 0), "pop": ultimo.get("pop", 0), "q": Time.get_datetime_string_from_system(), "s": s})); var bom := f.get_error() == OK; f.close(); if bom: DirAccess.rename_absolute(alvo + ".novo", alvo)
 	else: ui.diz("Não consegui salvar a partida.")
 	if depois.is_valid(): var d := depois; depois = Callable(); d.call()
 
 # ---------------------------------------------------------------- tela inicial
 func salvos() -> Array:
-	var o := []; for a in DirAccess.get_files_at(dir_salvos): var m: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir_salvos.path_join(a))); if m is Dictionary and m.has("s"): m["arq"] = a; o.append(m)
+	var o := []; for a in DirAccess.get_files_at(dir_salvos): if a.ends_with(".json"): var m: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir_salvos.path_join(a))); if m is Dictionary and m.has("s"): m["arq"] = a; o.append(m)
 	o.sort_custom(func(a, b): return a.q > b.q); return o
 func fecha_menu() -> void: if menu: menu.queue_free(); menu = null
 var fundos := []; var fundo_i := 0
@@ -339,15 +341,23 @@ func abre(m: Dictionary) -> void: await carregando("Abrindo %s" % m.nome); manda
 func _escolhe(k: String, q: Array, B: Array, d: Label, campo: LineEdit) -> void:
 	escolha[k] = q[0]; d.text = q[2]; for z in B: Painel.aperta(z[1], z[0] == q[0])
 	if k == "estilo" and campo.text in estilos.nomes.values(): campo.text = estilos.nomes[q[0]]
+	if k == "ini": _terrenos(campo)
+var terr := [] # botões de terreno: [dados, botão, lista, texto]
+func _terrenos(campo: LineEdit) -> void: # em 1500 os colonos chegam de navio: só servem terrenos com mar
+	var sem := int(escolha.ini) < 1750; var troca := false
+	for z in terr:
+		var fora: bool = sem and int(z[0].get("mar", 1)) == 0; z[1].disabled = fora; z[1].modulate = Color(1, 1, 1, 0.35) if fora else Color.WHITE; z[1].tooltip_text = "Sem mar: a colônia de 1500 depende dos navios" if fora else ""
+		if fora and escolha.estilo == z[0].k: troca = true
+	if troca: _escolhe("estilo", [terr[0][0].k, terr[0][0].n, terr[0][0].d], terr[0][2], terr[0][3], campo)
 func tela_nova() -> void:
 	if estilos.is_empty(): ui.diz("As regras ainda estão abrindo. Tente de novo em um instante."); return
-	var v := folha(true, 1000); v.add_theme_constant_override("separation", 9); escolha = {"estilo": "baia", "ini": 1750, "dif": 1, "rit": 0}; var cb := Painel.linha(16); v.add_child(cb); var tt := Painel.rot("Nova cidade", 32); tt.size_flags_horizontal = Control.SIZE_EXPAND_FILL; cb.add_child(tt); var campo := LineEdit.new(); campo.text = estilos.nomes["baia"]; campo.add_theme_font_size_override("font_size", 19); campo.custom_minimum_size = Vector2(420, 42); campo.size_flags_vertical = Control.SIZE_SHRINK_CENTER; campo.max_length = 40; campo.placeholder_text = "Nome da cidade"; cb.add_child(campo)
+	var v := folha(true, 1000); v.add_theme_constant_override("separation", 9); escolha = {"estilo": "baia", "ini": 1750, "dif": 1, "rit": 0}; terr = []; var cb := Painel.linha(16); v.add_child(cb); var tt := Painel.rot("Nova cidade", 32); tt.size_flags_horizontal = Control.SIZE_EXPAND_FILL; cb.add_child(tt); var campo := LineEdit.new(); campo.text = estilos.nomes["baia"]; campo.add_theme_font_size_override("font_size", 19); campo.custom_minimum_size = Vector2(420, 42); campo.size_flags_vertical = Control.SIZE_SHRINK_CENTER; campo.max_length = 40; campo.placeholder_text = "Nome da cidade"; cb.add_child(campo)
 	var g := GridContainer.new(); g.columns = 5; g.add_theme_constant_override("h_separation", 8); g.add_theme_constant_override("v_separation", 8); v.add_child(g); var de := Painel.rot("", 15, Painel.MEIO); v.add_child(de); var T := []
 	for q in estilos.l: # terrenos com o desenho do mapa
-		var b := Painel.bot("", Callable()); b.toggle_mode = true; b.custom_minimum_size = Vector2(193, 134); b.pressed.connect(func(): _escolhe("estilo", [q.k, q.n, q.d], T, de, campo)); var c := Painel.coluna(2); c.set_anchors_preset(Control.PRESET_FULL_RECT); c.offset_left = 5; c.offset_right = -5; c.offset_top = 5; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(c); var im := TextureRect.new(); im.texture = load("res://interface/terreno/%s.jpg" % q.k); im.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; im.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; im.custom_minimum_size = Vector2(183, 100); im.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.add_child(im); var n := Painel.rot(q.n, 15); n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; c.add_child(n); b.set_meta("im", Control.new()); b.set_meta("l", n); g.add_child(b); T.append([q.k, b])
+		var b := Painel.bot("", Callable()); b.toggle_mode = true; b.custom_minimum_size = Vector2(193, 134); b.pressed.connect(func(): _escolhe("estilo", [q.k, q.n, q.d], T, de, campo)); var c := Painel.coluna(2); c.set_anchors_preset(Control.PRESET_FULL_RECT); c.offset_left = 5; c.offset_right = -5; c.offset_top = 5; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(c); var im := TextureRect.new(); im.texture = load("res://interface/terreno/%s.jpg" % q.k); im.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; im.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; im.custom_minimum_size = Vector2(183, 100); im.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.add_child(im); var n := Painel.rot(q.n, 15); n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; c.add_child(n); b.set_meta("im", Control.new()); b.set_meta("l", n); g.add_child(b); T.append([q.k, b]); terr.append([q, b, T, de])
 	_escolhe("estilo", [estilos.l[0].k, estilos.l[0].n, estilos.l[0].d], T, de, campo); var tres := Painel.linha(22); v.add_child(tres)
 	var grupo := func(tit: String, k: String, l: Array): # l = [[valor, nome, explicação], ...]
-		var cx := Painel.coluna(5); tres.add_child(cx); cx.add_child(Painel.rot(tit, 15, Painel.OURO)); var f := Painel.linha(6); cx.add_child(f); var d := Painel.rot("", 14, Painel.MEIO); d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; d.custom_minimum_size = Vector2(300, 42); cx.add_child(d); var B := []
+		var cx := Painel.coluna(5); tres.add_child(cx); cx.add_child(Painel.rot(tit, 15, Painel.OURO)); var f := Painel.linha(6); cx.add_child(f); var d := Painel.rot("", 14, Painel.MEIO); d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; Painel.vigia(d); d.custom_minimum_size = Vector2(300, 42); cx.add_child(d); var B := []
 		for q in l: var b := Painel.bot(q[1], Callable()); b.toggle_mode = true; b.pressed.connect(func(): _escolhe(k, q, B, d, campo)); f.add_child(b); B.append([q[0], b]); if escolha[k] == q[0]: b.button_pressed = true; d.text = q[2]
 	grupo.call("Começo", "ini", [[1500, "1500", "A colônia: feitorias, pau-brasil, açúcar e povos de fora."], [1750, "1750", "A vila: trinta colonos e um marco."]])
 	var i := [-1]; grupo.call("Dificuldade", "dif", estilos.dif.map(func(q): i[0] += 1; return [i[0], q.n, q.d])); var j := [-1]; grupo.call("Ritmo", "rit", estilos.rit.map(func(q): j[0] += 1; return [j[0], q.n, q.d]))
@@ -382,6 +392,7 @@ func medir() -> void: # 20 segundos parado no lugar em que a câmera está, gira
 	var t := "MARCO ZERO %s: MEDIÇÃO\n%s, %s\nJanela %d x %d, qualidade %s\n%s, %d, %d moradores, %d construções\n\nQuadros por segundo\n%s" % [VERSAO, OS.get_name(), RenderingServer.get_video_adapter_name(), w.x, w.y, graf.nome(), nome, ultimo.get("ano", 0), ultimo.get("pop", 0), cid.pred.size(), "\n".join(o)]
 	DisplayServer.clipboard_set(t); ui.pergunta("Medição pronta", t + "\n\nO texto foi copiado: é só colar na conversa.", [["Fechar", func(): ui.fecha_janela()]])
 
+func move_mouse(p: Vector2) -> void: var ev := InputEventMouseMotion.new(); ev.position = p; ev.global_position = p; get_viewport().push_input(ev)
 func mouse(p: Vector2, aperta: bool) -> void: var ev := InputEventMouseButton.new(); ev.button_index = MOUSE_BUTTON_LEFT; ev.pressed = aperta; ev.position = p; ev.global_position = p; get_viewport().push_input(ev)
 # ---------------------------------------------------------------- roteiro de conferência: godot --path . -- jogo <pasta> <comando> ...
 func roteiro(a: Array) -> void:
@@ -431,6 +442,54 @@ func roteiro(a: Array) -> void:
 			"hora": amb.hora = float(c[1]); amb.aplica()
 			"qual": graf.escolhe(int(c[1]) + 1)
 			"lotes": graf._lotes(int(c[1]) > 0)
+			"nova": # confere a tela de nova cidade: em 1500, terreno sem mar fica fechado
+				while estilos.is_empty(): await get_tree().process_frame
+				tela_nova(); var campo := LineEdit.new(); _escolhe("estilo", ["rio", "Rio", ""], terr[0][2], terr[0][3], campo); escolha.ini = 1500; _terrenos(campo); print("  1500: terreno ", escolha.estilo, ", fechados ", terr.filter(func(z): return z[1].disabled).map(func(z): return z[0].k)); await get_tree().create_timer(0.5).timeout
+				if c.size() > 1: get_viewport().get_texture().get_image().save_png("%s/j_%s.png" % [onde, c[1]])
+				escolha.ini = 1750; _terrenos(campo); print("  1750: fechados ", terr.filter(func(z): return z[1].disabled).size()); campo.free()
+			"lentes": # escolhe cada mapa da lista, como o jogador, e confere se chega o desenho
+				for il in ui.lente.item_count:
+					var vl := str(ui.lente.get_item_metadata(il)); mapa.lente_m = PackedByteArray(); _pediu("lente", vl); var tl := Time.get_ticks_msec(); var nv := 0
+					while mapa.lente_m.is_empty() and vl != "" and Time.get_ticks_msec() - tl < 3000: await get_tree().process_frame
+					for bl2 in mapa.lente_m: nv += int(bl2 > 0)
+					print("  lente ", vl, " (", ui.lente.get_item_text(il), "): ", nv, " pontos")
+			"ciclo": # salva, vai ao menu, passa por todas as telas dele e reabre a partida
+				var ante := str(ultimo.get("pop", 0)); salva("Ciclo de teste"); await get_tree().create_timer(1.5).timeout; em_jogo = false
+				for tl in [tela_menu, tela_nova, tela_graficos, tela_som, ajuda, tela_menu]: tl.call(); await get_tree().create_timer(0.3).timeout
+				var arq := Array(DirAccess.get_files_at(dir_salvos)).filter(func(x): return "iclo" in x); print("  salvos: ", arq)
+				if arq.size():
+					var dc: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir_salvos + "/" + arq[0])); print("  campos: ", dc.keys() if dc is Dictionary else "ilegível"); await abre(dc)
+					while not em_jogo or menu: await get_tree().process_frame
+					print("  moradores antes ", ante, " e depois ", ultimo.get("pop", 0)); DirAccess.remove_absolute(dir_salvos + "/" + arq[0])
+			"elastico": # estica e encolhe a janela com cada painel aberto: nenhum pode entrar em vaivém de tamanho
+				var de := int(c[1]); var ate := int(c[2]); var salto := int(c[3]); var pior_e := 0
+				for larg_e in [1240, 1333, 1512, 1728]:
+					for al_e in range(de, ate, salto):
+						get_tree().root.size = Vector2i(larg_e, al_e); var te := Time.get_ticks_usec()
+						if ui.jan.visible: ui._mede_jan()
+						for ke in 3: await get_tree().process_frame
+						pior_e = maxi(pior_e, Time.get_ticks_usec() - te)
+				print("  elástico: pior espera ", pior_e / 1000, " ms, janela ", ui.jan.visible, ", ficha ", ui.ficha.visible, ", lado ", ui.lado.visible)
+			"macaco": # clica ao acaso em tudo o que há na tela, com o tempo andando: macaco:<vezes>:<semente>
+				var rm := RandomNumberGenerator.new(); rm.seed = int(c[2]); var pior_m := 0
+				for km in int(c[1]):
+					var tm := Time.get_ticks_msec(); var zm := rm.randf(); var bts := get_tree().root.find_children("*", "BaseButton", true, false).filter(func(b): return b.is_visible_in_tree() and not b.disabled and not ("text" in b and (b.text.begins_with("Sair") or b.text.begins_with("Atualiz"))))
+					if zm < 0.74 and bts.size(): var bm: BaseButton = bts[rm.randi() % bts.size()]; var pm: Vector2 = bm.get_global_transform_with_canvas() * (bm.size / 2.0); print("  m", km, " ", bm.get_path(), " ", bm.get("text")); move_mouse(pm); mouse(pm, true); mouse(pm, false)
+					elif zm < 0.84: var tw := Vector2i(rm.randi_range(1000, 2300), rm.randi_range(620, 1400)); print("  m", km, " janela ", tw); get_tree().root.size = tw; ui.esc = [1.0, 1.25, 1.5, 2.0][rm.randi() % 4]; ui.ajusta()
+					else: var po := Vector2(rm.randf(), rm.randf()) * Vector2(get_tree().root.size); print("  m", km, " mapa ", po); move_mouse(po); mouse(po, true); mouse(po, false)
+					for ke in rm.randi_range(1, 6): await get_tree().process_frame
+					if Time.get_ticks_msec() - tm > pior_m: pior_m = Time.get_ticks_msec() - tm
+				print("  macaco: fim, pior espera ", pior_m, " ms")
+			"galerias": # todos os assuntos e épocas da galeria, em janelas de muitas alturas
+				if galeria.dados.is_empty(): galeria.abre()
+				while galeria.dados.is_empty(): await get_tree().process_frame
+				var rg := RandomNumberGenerator.new(); rg.seed = int(c[1]); var pg := 0
+				for kg in int(c[2]):
+					var gs: Array = ["tudo"] + Galeria.USOS.keys() + galeria.dados.cat.keys().filter(func(g): return g != "ini"); galeria.grupo = gs[rg.randi() % gs.size()]; galeria.ep = rg.randi() % 7
+					var tg := Time.get_ticks_msec(); get_tree().root.size = Vector2i(rg.randi_range(1000, 3100), rg.randi_range(540, 1990)); ui.esc = [1.0, 1.25, 1.5, 2.0][rg.randi() % 4]; ui.ajusta(); print("  g", kg, " ", galeria.grupo, " ", galeria.ep, " ", get_tree().root.size); galeria.tela()
+					for ke in 3: await get_tree().process_frame
+					pg = maxi(pg, Time.get_ticks_msec() - tg)
+				print("  galerias: fim, pior espera ", pg, " ms")
 			"bandejas": # abre todos os menus e confere se cabem na moldura
 				var nb := 0; var ruins := 0
 				if c.size() > 2: get_tree().root.size = Vector2i(int(c[1]), int(c[2])); await get_tree().create_timer(0.5).timeout
