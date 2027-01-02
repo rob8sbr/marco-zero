@@ -156,6 +156,15 @@ João mandou duas capturas e pediu onde o nosso é pior, sem refazer nada. Ordem
 - Já feito na 0.23: só os indicadores de moradia e de trabalho, sem efeito na partida (`regras/trabalho.js`).
 - Cartões da bandeja simplificados: desenho pequeno, nome e preço; o resto fica na dica.
 
+## 02/01/2027, 11:29: aprovações para a 0.24
+
+- Lotes completos aprovados: passam a vir ligados.
+- Falta de gente: o salário decide onde cada um trabalha, e o jogador marca prédios com prioridade.
+- No começo, alguns letrados chegam de navio.
+- Quem tem mais estudo aceita trabalho inferior quando não há vaga adequada.
+- Letrados podem ser trazidos pela alfândega, a custo alto, e ficam insatisfeitos com facilidade se as condições mínimas não são atendidas.
+- Quem chega de navio tem nível baixo ou médio, na proporção do ano do jogo.
+
 ## O que falta em relação ao plano
 - Etapa 6: cidades na nuvem e certificado da Apple (só se for distribuir).
 - Provas nos computadores: RTX 3080 (nunca aberto no Windows), M5, e uma partida longa jogada por João.

@@ -10,7 +10,8 @@ function valorLote(b) { const g = VLOTE.get(b.id); if (g && g[0] === S.tick) ret
 function pedeCuidado(b) { return !b.ob && (PUB[b.k] ? !SEMCUIDADO[b.k] : !!b.hs && ['casa', 'venda', 'oficina', 'fabrica'].includes(b.k)); }
 function semCuidado(b) { return (S.tick - Math.max(b.nv ?? 0, PUB[b.k] ? 0 : b.rf ?? 0, b.born)) / 4; } // anos desde a última manutenção
 function desgaste(b) { if (!pedeCuidado(b)) return 0; const a = semCuidado(b); return a < 50 ? 0 : a < 75 ? 1 : 2; }
-function zelo(b) { return [1, .85, .7][desgaste(b)] * (b.cn ? 1.2 : 1); } // malcuidado atende menos longe; modernizado, mais
+function zeloP(b) { return [1, .85, .7][desgaste(b)] * (b.cn ? 1.2 : 1); }
+function zelo(b) { return zeloP(b) * fatorLot(b); } // malcuidado atende menos longe; modernizado, mais
 function cuidaQuote(b) { return { m: Math.max(5, Math.round((PUB[b.k] ? cost(b.k) * .15 : 9 * (b.l || 1) * price()) * (b.h ? 1.4 : 1))) }; }
 function cuidar(b) { const e = pay(cuidaQuote(b)); if (e) return e; b.nv = S.tick; log(`${nomeQ(b)}: manutenção feita.`, 'bom', b.i); needs(); return ''; }
 function nomeQ(b) { return PUB[b.k] ? nomeB(b) : { casa: 'Casa histórica', venda: 'Loja histórica', oficina: 'Oficina histórica', fabrica: 'Fábrica histórica' }[b.k] || 'Prédio'; }

@@ -1316,7 +1316,7 @@ function economy() {
   let v = 0; for (let i = 0; i < N; i++) { const r = S.road[i]; if (r > 2) v += r === 5 ? .13 : r === 4 ? .09 : .05; }
   o['Conservação das vias'] = v * GAS.cons.m[S.gas.cons]; o.Funcionários = (S.pop < 9000 ? S.pop : 9000 + (S.pop - 9000) * .62) * ((1 - S.infShare) * .043 + S.infShare * .004) * GAS.func.m[S.gas.func] * (tem('centro') ? .85 : 1) * (1 - .05 * plt('digital'));
   { let q = 0; for (const i of acesos()) q += LUZT[S.luz[i]].up; for (let i = 0; i < N; i++) if (S.esg[i]) q += .025; for (let i = 0; i < N; i++) { if (S.agu[i]) q += .025; if (S.dq[i]) q += S.dq[i] * .025; } o['Serviços públicos'] += q * up * gs; }
-  if (extras()) { o['Soldos da tropa'] = soldoDe(extras()); for (const k of ['Comércio e ofícios', 'Extração']) a[k] *= 1 - foraT(); }
+  if (extras()) { o['Soldos da tropa'] = soldoDe(extras()); } a['Comércio e ofícios'] *= rendeS('com'); a['Extração'] *= rendeS('mina'); /* b.hs: trabalho.js */
   if (S.ocup) o['Tributo aos ocupantes'] = Math.max(0, Object.values(a).reduce((x, y) => x + y, 0)) * .28;
   for (const k in S.leis) o.Leis += LEIS[k].up * (.5 + price() * .5);
   o.Políticas = Object.keys(S.plt || {}).reduce((a, k) => a + pltCusto(k, plt(k)), 0);
@@ -1429,7 +1429,7 @@ function fazendas() {
   FAZ = { S, t: S.tick, n: S.next, z: ZV, q: fs.length, m }; return m;
 }
 const fazDe = i => fazendas().get(i), cultDe = i => { const f = fazDe(i); return f ? f.cul || 'ali' : null; }, terrasF = b => [...fazendas()].filter(q => q[1] === b).map(q => q[0]), rocasF = b => list('roca').filter(o => fazDe(o.i) === b);
-const bracos = () => Math.min(1, S.pop / 5.5 / Math.max(1, list('roca').length)) * (1 - foraT());
+const bracos = () => Math.min(1, S.pop / 5.5 / Math.max(1, list('roca').length)) * rendeS('roca');
 function rendeFaz(b) { // por trimestre, em unidades do que se planta; alimento é contado em rocas()
   const k = b.cul || 'ali', l = rocasF(b), br = bracos() * (S.seca > 0 ? .6 : 1); if (k !== 'caf' && k !== 'acu') return 0; if (k === 'caf') return l.reduce((a, o) => a + .32 * fatorT(o.i, k, b) * (nivelR(o) ? RURAL[nivelR(o)].m : 1), 0) * curva(QCAF, year()) * br; const eg = ativos('engenho'); return l.reduce((a, o) => a + (eg.some(e => dist(e.i, o.i) <= alc(e)) ? .45 : .12) * fatorT(o.i, k, b) * (nivelR(o) ? RURAL[nivelR(o)].m : 1), 0) * br;
 }
@@ -1490,14 +1490,14 @@ const frete = () => cargaAr() + (1 + docas()) * freteB(), freteB = () => cargaMa
 const pol = k => S.pol[k] || (S.pol[k] = { i: ['ali', 'mad', 'ped', 'arg'].includes(k) ? 1 : 0, e: 1 });
 function comercio() {
   const P = {}, U = {}; for (const k in COM) { P[k] = U[k] = 0; if (COLON[k]) continue; S.px[k] = Math.max(.65, Math.min(1.6, (S.px[k] || 1) + (1 - (S.px[k] || 1)) * .08 + (rnd() - .5) * .16)); }
-  poluicao(); pescaria(); cacada(); S.money += Math.round(3 * nLoc('gruta') * price()); P.ali = 16 * nLoc('frut') + cabanas().filter(b => !b.ob).reduce((a, b) => a + pescaCab(b), 0) + S.ald.reduce((a, q) => a + (q.com ? 14 + Math.max(0, q.rel) * .16 : 0), 0) + Math.min(list('roca').length, S.pop / 5.5) * (1 - foraT()) * safra() * (1 + .08 * list('matadouro').length) + ativos('pesca').reduce((a, b) => a + peixe(b), 0) + ativos('caca').reduce((a, b) => a + carne(b), 0) + ativos('curral').reduce((a, b) => a + rendeCria(b), 0) + Math.min(list('roca').length, S.pop / 5.5, 12 * ativos('farinha').length) * safra() * .2; for (const b of list('ind')) { const [k, v] = POR_IND[b.q]; P[k] += v * (b.sr ? 1.5 : 1) * peso(b); } CAPS = null; S.trava = S.trava || {};
+  poluicao(); pescaria(); cacada(); S.money += Math.round(3 * nLoc('gruta') * price()); P.ali = 16 * nLoc('frut') + cabanas().filter(b => !b.ob).reduce((a, b) => a + pescaCab(b), 0) + S.ald.reduce((a, q) => a + (q.com ? 14 + Math.max(0, q.rel) * .16 : 0), 0) + Math.min(list('roca').length, S.pop / 5.5) * rendeS('roca') * safra() * (1 + .08 * list('matadouro').length) + ativos('pesca').reduce((a, b) => a + peixe(b), 0) + ativos('caca').reduce((a, b) => a + carne(b), 0) + ativos('curral').reduce((a, b) => a + rendeCria(b), 0) + Math.min(list('roca').length, S.pop / 5.5, 12 * ativos('farinha').length) * safra() * .2; for (const b of list('ind')) { const [k, v] = POR_IND[b.q]; P[k] += v * (b.sr ? 1.5 : 1) * peso(b); } CAPS = null; S.trava = S.trava || {};
   const novoP = Math.max(0, 1 - S.pop / 300); // povoado novo: a lenha e os barracos pesam mais, e parte do povo cata madeira sozinha
   for (const b of ativos('madeireira')) P.mad += corte(b); if (novoP && matasDe(S.center, 9) > 10) P.mad += Math.min(1.1, S.pop / 45) * novoP;
   const greveO = greve('operarios') ? 0 : 1, fab = list('fabrica'), obra = Object.values(S.B).filter(b => b.ob).length, v = S.pop;
   for (const f of fab) if (f.s !== 2) P.tec += 7 * greveO * peso(f); const sid = fab.filter(f => f.s === 2).length * greveO, pode = Math.min(sid, ((S.est.fer || 0) + P.fer) / 7, ((S.est.car || 0) + P.car) / 6);
   for (const o of list('oficina')) P.tec += .9 * peso(o);
   U.fer = v / 600 + list('oficina').length * .1 + sid * 7; U.car = sid * 6 + (S.rail.length ? 6 : 0) + acesos().filter(i => S.luz[i] === 2).length * .12; P.aco = pode * 6; U.aco = (S.rail.length ? 3 : 0) + v / 3000;
-  { const q = 1 - foraT(); if (q < 1) for (const k in P) if (k !== 'ali') P[k] *= q; }
+  for (const k in P) if (k !== 'ali') P[k] *= rendeS(k === 'tec' || k === 'aco' ? (todos('fabrica').length ? 'fab' : 'ofi') : 'mina');
   U.ali = v + racaoDe(extras()); U.mad = v / 130 + obra * .35 + novoP * (.7 + obra * .3); U.ped = v / 260 + S.vias.length * 2; U.arg = v / 190 + obra * .3; U.que = S.era > 1 && year() >= 1865 ? v / 1500 : 0; U.tec = v / (year() >= 1880 ? 75 : year() >= 1830 ? 100 : 140); for (const k of ['mad', 'ped', 'arg', 'fer', 'tec', 'que']) U[k] *= 1 + .5 * Math.max(0, (cheioE(k) - .6) / .4); // estoque cheio barateia, e o povo compra mais
   let cabe = frete(); const cabe0 = cabe; S.com = {}; S.falta = []; let ti = 0, te = 0;
   for (const k in COM) { // alimento tem prioridade no porto
@@ -1701,8 +1701,9 @@ function snap() { let s = ''; for (let i = 0; i < N; i++) { const b = S.B[S.b[i]
 
 // ---------- Procura por terreno: quanto a cidade vai pedir nos próximos dois anos e quanto há de lote livre ----------
 const taxaC = () => [1.15, 1, .72][S.tax.com];
+const sobraM = () => 1 + Math.min(.25, S.tb ? (S.tb.des || 0) * 1.5 : 0); // b.hs: quem não acha emprego abre loja ou oficina
 const alvo = {
-  venda: p => p / 48 * taxaC() * (1 + .12 * plt('credito')), oficina: p => p / (S.era > 1 ? 130 : 70) * taxaC() * (1 + .12 * plt('oficios')),
+  venda: p => p / 48 * sobraM() * taxaC() * (1 + .12 * plt('credito')), oficina: p => p / (S.era > 1 ? 130 : 70) * sobraM() * taxaC() * (1 + .12 * plt('oficios')),
   fabrica: p => S.era > 1 && p > 600 && (portos() || S.rail.length) ? p / (S.rail.length ? 260 : 450) * taxaC() * (S.leis.fomento ? 1.5 : 1) * (1 + .12 * plt('oficios') + .2 * plt('tarifa') - .1 * plt('livre')) : 0
 };
 function procura() {
@@ -1716,20 +1717,20 @@ function tick() { do passo(); while (S.q && !S.over); }
 function passo() { // uma semana
   if (S.over) return; S.q++; LAB = null; LOTES = null; PERI = null; const casas = list('casa');
   const g = (S.sobra ? 1.15 : 1) * Math.max(0, (S.ali - .55) / .45) * (.0022 + .0068 * S.sat + (S.era > 1 ? .0015 : 0) + (S.rail.length ? .0025 : 0) + (S.leis.imigracao ? .0028 : 0) - (S.tax.casa > 1 ? .001 : 0) + (tem('maternidade') ? .001 : 0) + .0012 * plt('propaganda') + .0026 * plt('passagens') + .0006 * plt('hospedaria') + .0009 * plt('bagagem') + .0004 * plt('oficios') + ativos('aeroporto').reduce((a, b) => a + [.0006, .0014, .0024][b.m || 0], 0));
-  S.chega = (.2 * (S.ini < 1750 && year() < 1750 ? folego() : 1) + S.pop * Math.max(0, g + exodo()) * juventude() * folego() * atrai() / 5) * (dec('quarentena') ? .15 : dec('embargo') ? .6 : 1) * (S.epi ? EPI[S.epi.k].pan ? .4 : .7 : 1); S.acc += S.chega / 12; while (S.acc >= 1) { S.acc--; settle(false); } if (S.disp >= 1 && S.q % 4 === 0) { S.disp--; settle(true); }
+  S.chega = (.2 * (S.ini < 1750 && year() < 1750 ? folego() : 1) + S.pop * Math.max(0, g + exodo()) * juventude() * folego() * atrai() * atraiVaga() / 5) * (dec('quarentena') ? .15 : dec('embargo') ? .6 : 1) * (S.epi ? EPI[S.epi.k].pan ? .4 : .7 : 1); S.acc += S.chega / 12; while (S.acc >= 1) { S.acc--; settle(false); } if (S.disp >= 1 && S.q % 4 === 0) { S.disp--; settle(true); }
   S.wk += Math.min(26, 4 + casas.length * .05) / 12; if (W > 64 && S.pop > 60) for (let n = Math.min(3, 1 + S.pop / 5000) / 2 * (1 + frotaCob()); n > rnd(); n--) carreto(); while (S.wk >= 1 && casas.length) { S.wk--; const h = casas[ri(casas.length)]; if (S.B[h.id]) walk(h); }
   if (S.ench && --S.ench.s <= 0) S.ench = null; if (S.esq.length) esquadras(); feras(); naus(); marcha(); desbrava(); emissarios(); bandos(); obras(); S.money += (S.io.net || 0) / 12;
   if (S.q >= 12) { S.q = 0; S.tick++; trimestre(); }
 }
 function trimestre() {
   const hs = list('casa'); if (!hs.length) { settle(true); return; } hs.forEach(h => { h.p += (LOTA[h.l] + (h.ad || 0) * 6 - h.p) * .05; });
-  pisaRoca(); const zl = S.zone.reduce((a, z, k) => a + (z === Z.LAVOURA && free(k) ? 1 : 0), 0), nr = todos('roca').length, wantF = S.pop / safra() * (portos() ? .85 : 1) - ativos('pesca').length * 3 - ativos('caca').length * 1.5; for (let k = 0; k < 1 + S.pop / 1200 + (zl > 1 && S.pop < 250 ? 1 : 0); k++) if (trava('ali') < .3 && (nr + k < wantF || (zl > k && nr + k < S.pop / 4.5 + 5))) addField(); // zona marcada só vira roça se houver braços
+  pisaRoca(); const zl = S.zone.reduce((a, z, k) => a + (z === Z.LAVOURA && free(k) ? 1 : 0), 0), nr = todos('roca').length, wantF = S.pop / safra() * (portos() ? .85 : 1) - ativos('pesca').length * 3 - ativos('caca').length * 1.5; for (let k = 0; k < 1 + S.pop / 1200 + (zl > 1 && S.pop < 250 ? 1 : 0); k++) if (trava('ali') < .3 && (lotS('roca') > .7 || S.ali < .95) && (nr + k < wantF || (zl > k && nr + k < S.pop / 4.5 + 5))) addField(); // zona marcada só vira roça se houver braços
   if (nr > S.pop / 5 + 6) { const o = list('roca').filter(b => S.zone[b.i] !== Z.LAVOURA).sort((a, b) => dist(b.i, S.center) - dist(a.i, S.center))[0]; if (o) { if (S.fert[o.i]) S.matO[o.i] = 1; kill(o); } } // roça sem braços é abandonada
   if (todos('venda').length < alvo.venda(S.pop)) addShop('venda'); if (S.pop > 60 && todos('oficina').length < alvo.oficina(S.pop)) addShop('oficina');
   if (todos('fabrica').length < alvo.fabrica(S.pop) && trava('tec') < .45 && S.tick % 3 === 0) { const first = !todos('fabrica').length, at = addShop('fabrica'); if (at >= 0 && year() >= 1840 && minas(4).length && minas(5).length && list('fabrica').filter(b => b.s === 2).length < 3) { const b = S.B[S.b[at]]; if (b && b.k === 'fabrica') b.s = 2; } if (first && at >= 0) log('A primeira fábrica acende as caldeiras.', 'marco', at); }
   industry(); if (S.leis.posse) for (const b of Object.values(S.B)) if (priv(b) && !b.f && S.tick - b.born > 80) { b.f = 1; b.o = 0; }
   if (S.tick % 4 === 0) { expansao(); renova(); }
-  treino(); wearTick(); works(); if (S.tick % 2 === 0) occupations(); historia(); comercio(); mares(); parceiros(); invasoes(); situacoes(); floresta(); urbaniza(); mortosELixo(); terrasAld(); povos(); selva(); needs(); social(); economy(); opositores(); disasters(); ameacas();
+  treino(); wearTick(); works(); if (S.tick % 2 === 0) occupations(); historia(); comercio(); mares(); parceiros(); invasoes(); situacoes(); floresta(); urbaniza(); mortosELixo(); terrasAld(); povos(); selva(); needs(); trabalho(); social(); economy(); opositores(); disasters(); ameacas();
   moderna(); const target = 29 + dif().ap + (S.soc ? 3 - 14 * Math.max(0, S.soc.cri - .1) - 6 * Math.max(0, .85 - S.soc.emp) : 0) - 9 * (S.jam || 0) - (S.ocup ? 11 : 0) - 14 * (1 - (S.ener ?? 1)) + 2.5 * ativos('estadio').length + (tem('tvtorre') ? 1.5 : 0) + (tem('donatario') ? 3 : 0) + (tem('colegio') ? 1.5 : 0) + 66 * S.sat + 1.6 * nLoc('cach') + TAX.casa.s[S.tax.casa] + TAX.com.s[S.tax.com] + TAX.min.s[S.tax.min] + Object.keys(S.leis).reduce((a, k) => a + (k === 'vacina' && ativos('pesquisa').length ? 0 : LEIS[k].s), 0) - 12 * (1 - (S.zsv === undefined ? 1 : S.zsv)) * (1 - S.infShare) + Math.min(9, memoria()) + prestigio() + Object.keys(DEC).reduce((a, k) => a + (dec(k) ? DEC[k].s : 0), 0) + Object.keys(S.plt || {}).reduce((a, k) => a + (POLT[k].s || 0) * plt(k), 0) - 24 * S.infShare - 24 * (1 - Math.min(1, S.ali + (dec('viveres') ? .35 : 0))) - (S.money < 0 ? 14 : 0) - Math.min(8, S.div / (400 * price()) * 2); S.support += (target - S.support) * .035;
   marcos(); desbloqueios(); if (S.era === 1 && year() >= 1830) era2(true);
   if (S.tick % 8 === 0) S.hist.push([year(), Math.round(S.pop), Math.round(S.infShare * 100), Math.round(S.support)]);
@@ -2147,14 +2148,14 @@ function classes(q, todas) { // quem mora onde: renda conforme trabalho, serviç
 }
 function social() { // a cada trimestre
   if (!S.soc) { S.soc = soc0(); S.soc.novo = 1; } const s = S.soc, y = year(), seg = S.need.seguranca ?? (S.pop < 180 ? .8 : .4), vai = (k, v, t = .12) => { s[k] += (ate01(v) - s[k]) * (s.novo ? 1 : t); };
-  s.vag = Math.round(postosT() * (fx('frente') ? 1.12 : 1)); s.frc = Math.max(1, Math.round(S.pop * (y < 1890 ? .5 : .44)) - extras()); const pe = curva(PESOEDU, y), edu = S.need.educacao ?? ((y < 1800 ? .5 : .3) + .4 * ensino());
-  vai('emp', s.vag / Math.max(1, s.frc)); vai('edu', edu + (fx('curso') ? .15 : 0), .06); const pros = .55 * s.emp + .45 * (s.edu * pe + .6 * (1 - pe));
+  s.vag = Math.round(S.tb.vag); s.frc = Math.max(1, Math.round(S.tb.w)); /* b.hs: trabalho.js */ const pe = curva(PESOEDU, y), edu = S.need.educacao ?? ((y < 1800 ? .5 : .3) + .4 * ensino());
+  vai('emp', 1 - S.tb.des * 1.6); vai('edu', edu + (fx('curso') ? .15 : 0), .06); const pros = .55 * s.emp + .45 * (s.edu * pe + .6 * (1 - pe));
   vai('des', .95 - .75 * pros + .12 * S.infShare - (S.leis.aforamento ? .04 : 0) - .05 * Math.min(2, ativos('conjunto').length), .08);
   const al = proibido() && (S.parc || []).some(p => p.on) ? .22 : 0, rota = ate01((y - 1955) / 30) * .22, porta = saidas().length ? tem('alfandega') || y > 1960 && ativos('delegacia').length > 1 ? .03 : .14 : 0;
   vai('con', (.05 + (minas(1).length ? [0, .08, .24][S.tax.min] : 0) + [0, .05, .17][S.tax.com] + al + rota + porta + .25 * s.pod + (fx('vistagrossa') ? .2 : 0)) * (1.15 - .5 * seg) - (fx('fiscal') ? .15 : 0));
   const fv = favelas(), sob = fv.reduce((a, o) => a + (o.dom ? o.p : 0), 0); s.pod = ate01(sob / Math.max(1, S.pop));
   vai('cri', .04 + .85 * (1 - s.emp) + .24 * (1 - s.edu) * pe + .2 * Math.max(0, s.des - .3) + .42 * s.con + .5 * s.pod - .22 * seg - (tem('forum') ? .03 : 0) - (dec('toque') ? .1 : 0) + (fx('guerraf') ? .1 : 0));
-  if (S.tick % 2 === 0 || s.novo) { const m = curva(PMEDIA, y) * (.45 + .75 * pros), a = (.03 + .05 * ate01((y - 1700) / 250)) * (.7 + .8 * s.des); classes([0, Math.min(.72, m), a], s.novo); }
+  if (S.tick % 2 === 0 || s.novo) { const m = S.tb.med * (1 - 1.5 * S.tb.des) * (.8 + .4 * curva(PMEDIA, y) / .36), a = .015 + S.tb.alta * (.7 + .8 * s.des); /* b.hs: a renda vem do ofício */ classes([0, Math.min(.72, m), a], s.novo); }
   paralelo(); s.novo = 0;
   const av = (k, c, f, t) => { if (c && !S.mod[k]) { S.mod[k] = 1; log(t, 'mau', S.center); } else if (f && S.mod[k]) delete S.mod[k]; };
   if (S.pop > 400) { av('sEmp', s.emp < .72, s.emp > .85, 'Falta trabalho: há gente parada nas portas das oficinas e das lojas.'); av('sCri', s.cri > .42, s.cri < .3, 'A criminalidade sobe. Trabalho, escola e vigilância fazem o crime recuar.'); av('sCon', s.con > .4, s.con < .28, 'O contrabando corre solto e arma os bandos.'); }

@@ -240,11 +240,15 @@ func _poe_mt() -> void: # no alto quando cabe; em tela estreita, embaixo das mer
 	if estreita: mt_p.reset_size(); mt_p.position = Vector2(12, 166)
 func _moradia(q: Dictionary) -> void: # lugares nas casas x gente; vagas x trabalhadores
 	_poe_mt()
-	var dc: int = int(q.lug) - int(q.pes); var dt: int = int(q.vag) - int(q.tra); var ruim := Color("#ffa58c"); var bom := Color("#a8e0b8")
+	var dc: int = int(q.lug) - int(q.pes); var fal: int = maxi(0, int(q.vag) - int(q.emp)); var par := int(q.par); var ruim := Color("#ffa58c"); var bom := Color("#a8e0b8")
 	mt_l[0].text = ("sobram %s lugares" if dc >= 0 else "faltam %s lugares") % mil(absi(dc)); mt_l[0].add_theme_color_override("font_color", bom if dc >= 0 else ruim)
-	mt_l[1].text = ("faltam %s pessoas" if dt >= 0 else "faltam %s vagas") % mil(absi(dt)) if absi(dt) > 0 else "em equilíbrio"; mt_l[1].add_theme_color_override("font_color", bom if absi(dt) <= 0.06 * maxf(1.0, q.tra) else (ruim if dt < 0 else OURO))
-	var x := "MORADIA\nLugares nas casas: %s\nPessoas para morar: %s%s\n\nTRABALHO\nVagas: %s\nTrabalhadores livres: %s\nNa tropa, fora do trabalho: %s\n\nOnde estão as vagas" % [mil(q.lug), mil(q.pes), "" if int(q.sem) < 1 else " (%s sem casa)" % mil(q.sem), mil(q.vag), mil(q.tra), mil(q.trp)]
-	for s in q.set: x += "\n%s: %s" % [s[0], mil(s[1])]
+	var tr := maxf(1.0, q.tra); var aviso := par > 0.03 * tr or fal > 0.25 * tr
+	mt_l[1].text = "%s sem trabalho" % mil(par) if par > 0.005 * tr else ("faltam %s pessoas" % mil(fal) if fal > 0 else "vagas preenchidas"); mt_l[1].add_theme_color_override("font_color", ruim if aviso else (OURO if par > 0.005 * tr or fal > 0.06 * tr else bom))
+	var x := "MORADIA\nLugares nas casas: %s\nPessoas para morar: %s%s\n\nTRABALHO\nVagas: %s, preenchidas: %s\nTrabalhadores: %s\nNegócio próprio: %s\nSem trabalho: %s\nNa tropa: %s" % [mil(q.lug), mil(q.pes), "" if int(q.sem) < 1 else " (%s sem casa)" % mil(q.sem), mil(q.vag), mil(q.emp), mil(q.tra), mil(q.conta), mil(q.par), mil(q.trp)]
+	x += "\n\nESCOLARIDADE\nAnalfabetos: %s\nBásico: %s\nAvançado: %s, para %s cargos" % [mil(q.edu[0]), mil(q.edu[1]), mil(q.edu[2]), mil(q.get("j5", 0))]
+	if int(q.men) > 0: x += "\nEm trabalho abaixo do estudo: %s" % mil(q.men)
+	if q.set.size(): x += "\n\nGENTE POR SETOR (de vagas)"
+	for s in q.set: x += "\n%s: %s de %s" % [s[0], mil(s[1]), mil(s[2])]
 	mt_p.tooltip_text = x
 func estado(m: Dictionary) -> void:
 	mt_p.visible = m.has("mt"); if m.has("mt"): _moradia(m.mt)

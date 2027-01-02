@@ -10,7 +10,7 @@ const ITENS := [ # chave, nome, opções, o que cada nível pronto usa
 	["vida", "Gente e bichos", ["Poucos", "Alguns", "Médio", "Muitos", "Cheio"], [0, 1, 2, 3, 4]],
 	["efeito", "Bordas e contornos", ["Simples", "Médios", "Bons"], [0, 0, 1, 2, 2]]]
 const LIMITES := [["Livre", 0], ["60", 60], ["30", 30]]
-var jogo: Node3D; var g := {}; var limite := 0; var lotes := false; var escolhido := false; var procurando := false; var nota := ""; var telas := []; var linha_nota := []
+var jogo: Node3D; var g := {}; var limite := 0; var lotes := true; var escolhido := false; var procurando := false; var nota := ""; var telas := []; var linha_nota := []
 
 func _init() -> void: pronto(2)
 func pronto(n: int) -> void: for q in ITENS: g[q[0]] = q[3][n]
@@ -20,10 +20,10 @@ func nivel() -> int: # -1 quando o jogador misturou
 func nome() -> String: return NIVEIS[nivel()] if nivel() >= 0 else "Personalizada"
 func padrao() -> void:
 	var p := RenderingServer.get_video_adapter_name(); pronto(2 if p.containsn("apple") or p.containsn("intel") else (1 if p.containsn("llvmpipe") else 3))
-func guarda() -> Dictionary: return {"g": g, "limite": limite, "lotes": lotes, "escolhido": escolhido}
+func guarda() -> Dictionary: return {"g": g, "limite": limite, "quintais": lotes, "escolhido": escolhido}
 func le(o: Dictionary) -> void:
 	if o.has("graf") and o.graf is Dictionary:
-		var d: Dictionary = o.graf; escolhido = bool(d.get("escolhido", false)); limite = int(d.get("limite", 0)); lotes = bool(d.get("lotes", false))
+		var d: Dictionary = o.graf; escolhido = bool(d.get("escolhido", false)); limite = int(d.get("limite", 0)); lotes = bool(d.get("quintais", true))
 		if d.get("g") is Dictionary: for q in ITENS: g[q[0]] = clampi(int(d.g.get(q[0], g[q[0]])), 0, q[2].size() - 1)
 	elif o.has("qual"): pronto(clampi(int(o.qual) + 1, 0, 4)); escolhido = true # opções das versões até a 0.6
 func aplica() -> void:
@@ -47,7 +47,7 @@ func controles(v: VBoxContainer) -> void:
 		for b in [m, M]: b.custom_minimum_size.x = 36
 	var u := Painel.linha(6); v.add_child(u); var ru := Painel.rot("Limite de quadros", 15, Painel.MEIO); ru.size_flags_horizontal = Control.SIZE_EXPAND_FILL; u.add_child(ru)
 	for q in LIMITES: var b := Painel.bot(q[0], _limite.bind(q[1])); b.toggle_mode = true; u.add_child(b); t.l.append(b)
-	var lo := Painel.linha(6); v.add_child(lo); var rl := Painel.rot("Lotes completos (prévia)", 15, Painel.MEIO); rl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; lo.add_child(rl)
+	var lo := Painel.linha(6); v.add_child(lo); var rl := Painel.rot("Lotes completos", 15, Painel.MEIO); rl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; lo.add_child(rl)
 	for q in [["Sem", false], ["Com", true]]: var b := Painel.bot(q[0], _lotes.bind(q[1])); b.toggle_mode = true; lo.add_child(b); t.o.append(b)
 	var no := Painel.texto("", 13); no.custom_minimum_size.y = 36; v.add_child(no); linha_nota.append(no); _marca()
 func _passo(k: String, d: int) -> void: for q in ITENS: if q[0] == k: g[k] = clampi(g[k] + d, 0, q[2].size() - 1); _mudou()

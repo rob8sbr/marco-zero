@@ -1,4 +1,4 @@
-# A partida jogável (versão 0.23)
+# A partida jogável (versão 0.24)
 
 O jogo tem duas partes que conversam por linhas de texto (JSON):
 
@@ -134,6 +134,22 @@ Prédios públicos, palacetes e prédios antigos em `jogo/publicos.gd`; obras, p
 - **Escolas** (`regras/escola.js`): não têm raio. Um quinto da cidade está em idade escolar (`IDADE_ESC`); cada escola oferece vagas (`VAGAS_ESC`, que crescem com turmas e turnos em `TURMAS`) e a cobertura é vagas ÷ alunos. Quem fica sem vaga é sorteado por casa (`temVaga`). O colégio dos padres mantém o alcance de 10 quadras só para a fé. Teste: `testes/escola.js`.
 - **Logística** (`regras/logistica.js`, grupo `log`): casa de mulas, rancho de tropeiros, casa de carros de boi, pátio de cargas, garagem de caminhões e galpão logístico. Cada um leva uma quantidade de carga (`LEVA_LOG`); a parte da carga da cidade que é atendida (`frotaCob()`) alonga o alcance do transporte em até 60% e diminui a perda de quem está longe. Sem nenhum, vale o alcance de sempre. Pátio e galpão também enchem mais navios e trens (`docas()`). Teste: `testes/logistica.js`.
 - **Ramo das lojas** (`regras/ramo.js` e `jogo/ramo.gd`): a ficha traz `rm`. São 22 ramos, por época; o modelo do prédio decide quando já diz (padaria, botica), senão é sorteio fixo. O desenho põe um objeto pendurado na fachada, letreiro e toldo na cor do ramo e mercadoria na calçada. Cena `lojas` do estúdio fotografa uma fila. Teste: `testes/ramo.js`.
-- **Lotes completos** (`jogo/quintal.gd`): só construções de 1780 em diante. O lote é o maior retângulo que cabe no chão da casa, com no máximo um anexo (`_lote()`). Desligado até o João aprovar; liga em Gráficos, `Graficos.lotes`.
-- **Moradia e trabalho** (`regras/trabalho.js`, campo `mt` do estado): lugares nas casas e gente; vagas por setor, trabalhadores e tropa (com a guarnição fixa). Só informa. Teste: `testes/trabalho.js`.
+- **Lotes completos** (`jogo/quintal.gd`): só construções de 1780 em diante. O lote é o maior retângulo que cabe no chão da casa, com no máximo um anexo (`_lote()`). Aprovado pelo João e ligado desde a 0.24; dá para desligar em Gráficos.
+- **Moradia e trabalho** (`regras/trabalho.js`, campo `mt` do estado): lugares nas casas e gente; vagas por setor, trabalhadores e tropa (com a guarnição fixa). Até a 0.23 só informava; ver a 0.24. Teste: `testes/trabalho.js`.
 - **Cartões da bandeja**: desenhos de `interface/pequenas`, feitos por `ferramentas/pequenas.py` a partir das fotos. O comando `bandejas:largura:altura` do roteiro abre todos os menus e confere se algo passa da moldura (`Painel.vaza()`); roda sem tela (`--headless`).
+
+## Versão 0.24: trabalho e escolaridade
+
+Tudo em `regras/trabalho.js`, rodado uma vez por trimestre (`trabalho()`), com o estado em `S.tb`.
+
+- **Trabalhadores**: 50% da população (44% desde 1890) menos todos os fardados, com a guarnição fixa.
+- **Escolaridade**: `t.b` e `t.a` são as partes com básico e avançado. Escola, colégio e convento formam o básico; liceu, faculdade e universidade, o avançado. A formação leva anos (`t.fb`, `t.fa`). Quem chega de navio segue `NAVIO_B`, pelo ano, e nunca é avançado. A cidade nasce com ao menos 2 letrados.
+- **Vagas**: `postoB(b)` diz setor, quantidade e quantas pedem estudo. Governo, ensino e saúde pedem básico (nível 4) ou avançado (nível 5); engenheiros de fábrica e escritórios também pedem avançado, mais a cada década.
+- **Quem trabalha onde**: avançados enchem o nível 5 e descem se sobrarem; `reparte()` divide os outros conforme o salário (`PAGA`, `PUXA`). Na fome a roça passa a pagar mais. Isso evita a bola de neve.
+- **Prioridade** (`b.pr`, botão na ficha): enche antes dos outros. Limite: 3 mais 1 a cada 1.500 moradores.
+- **Falta de gente**: `lot(b)` é a parte preenchida. Escola perde vagas na mesma proporção; alcance e serviço caem até 45% (`fatorLot`); o setor produz menos (`rendeS`); roça nova só abre com gente.
+- **Sobra de gente**: parte abre negócio, até o limite da freguesia; o resto fica parado, a renda cai e o crime sobe. Vaga atrai morador de fora, e desemprego afasta (`atraiVaga`).
+- **Renda**: as classes vêm do ofício (`t.med`, `t.alta`), não mais de uma tabela por época.
+- **Letrados pela alfândega**: `trazer()`, `condLet()` e `letrados()`. Cinco exigências com mínimo; cada uma não atendida baixa o ânimo, e abaixo de 35% eles vão embora.
+- Teste: `testes/trabalho.js`. Simulei de 25 a 30 anos sem jogador a partir de 1525, 1781, 1852, 1902, 1954 e 2017: nenhuma cidade entrou em colapso.
+

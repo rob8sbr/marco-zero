@@ -260,7 +260,7 @@ static func _ergue(m: Malha, q: Dictionary, nivel: int) -> void:
 	if nivel and q.get("rm", "") != "": var rr := RandomNumberGenerator.new(); rr.seed = int(q.id) * 29; m.T = q.t; Ramo.poe(m, q.rm, minf(r.w, 12.0), q.ano, rr, nivel < 2, r.classe == Casario)
 	m.T = q.t; borda(m, q.t, r.w, r.p, q.id, nivel < 2, q.get("piso", false)) if nivel else null
 
-static var lotes := false # quintais completos: o jogador liga em Gráficos
+static var lotes := true # quintais completos; dá para desligar em Gráficos
 func _mora(i: int) -> Dictionary: # casa ou loja que tem quintal
 	if not lotes or not ocupa.has(i): return {}
 	var b: Dictionary = pred[ocupa[i]]; return b if b.k in ["casa", "venda"] and not b.has("c") and not b.has("et") and b.ob == 0 and int(b.y) >= Quintal.DESDE else {}
