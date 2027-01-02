@@ -163,6 +163,14 @@ func fotos() -> void: # lista em /tmp/lista.json: [nome, chave, ano, nível, lar
 		for f in 5: await get_tree().process_frame
 		await RenderingServer.frame_post_draw; var im := get_viewport().get_texture().get_image(); im.resize(480, 300, Image.INTERPOLATE_LANCZOS); im.save_jpg("/tmp/pb/%s.jpg" % q[0], 0.9)
 
+func lojas() -> void: # lojas em fila, com o ramo de cada uma. Lista em /tmp/lojas.json: [ramo, modelo, ano, andares]
+	luz(Vector3(-0.45, 0.6, 0.75)); var g := Malha.new(); g.quad("paralelo", Vector3(-300, -0.03, 300), Vector3(300, -0.03, 300), Vector3(300, -0.03, -300), Vector3(-300, -0.03, -300), Color(0.9, 0.9, 0.88)); poe(g)
+	var L: Array = JSON.parse_string(FileAccess.get_file_as_string("/tmp/lojas.json")); var m := Malha.new(); Mapa.W = 8; Mapa.H = 8
+	for i in L.size():
+		var b := {"k": "venda", "id": i * 7 + 3, "i": i, "y": int(L[i][2]), "l": int(L[i][3]), "ob": 0, "mod": L[i][1]}; var r := Familias.de(b, Vector2(11.9, 10.4))
+		Cidade._ergue(m, {"k": "venda", "rm": L[i][0], "ano": b.y, "t": Transform3D(Basis(), Vector3((i - (L.size() - 1) / 2.0) * 12.0, 0, 0)), "r": r, "ob": false, "id": b.id, "mod": b.y > 1938, "tp": ""}, 2)
+	poe(m); olha(Vector3(5, 9, 26), Vector3(0, 1.4, 0), 62 if L.size() > 4 else 50)
+
 func ranchos() -> void: # as três etapas da moradia, cinco de cada
 	luz(Vector3(-0.45, 0.6, 0.75)); var g := Malha.new(); g.quad("grama", Vector3(-300, -0.03, 300), Vector3(300, -0.03, 300), Vector3(300, -0.03, -300), Vector3(-300, -0.03, -300), Color(0.75, 0.85, 0.62)); poe(g); var m := Malha.new()
 	for e in 3: for k in 6:

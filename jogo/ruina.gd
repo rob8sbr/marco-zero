@@ -1,7 +1,7 @@
 class_name Ruina
 ## O que sobra de um prédio: paredes quebradas, vãos vazios, entulho, vigas caídas e mato. As regras mandam k = "ruina" e rk = o que havia ali.
 const TEMPLO := ["ermida", "capela", "igreja", "catedral", "convento", "colegio"]
-const SEM_PAREDE := ["poco", "chafariz", "lavadouro", "fossa", "feira", "madeireira", "caca", "farinha", "pesca", "rancho", "curral"]
+const SEM_PAREDE := ["poco", "chafariz", "lavadouro", "fossa", "feira", "madeireira", "caca", "farinha", "pesca", "rancho", "curral", "mulas"]
 static func de(b: Dictionary, tam: Vector2) -> Dictionary:
 	var r := RandomNumberGenerator.new(); r.seed = int(b.id) * 173 + int(b.i); var k: String = b.get("rk", "casa"); var priv: bool = k in ["casa", "venda", "oficina", "fabrica"]; var l := int(b.get("l", 1))
 	var w := minf(tam.x, 10.5) * r.randf_range(0.76, 0.92) if priv else minf(tam.x * 0.82, 34.0); var p := minf(tam.y, 10.0) * r.randf_range(0.8, 0.95) if priv else minf(tam.y * 0.74, 24.0); var tm := k in TEMPLO

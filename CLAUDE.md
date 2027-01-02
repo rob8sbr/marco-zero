@@ -51,3 +51,9 @@
 - Povoado dos primeiros tempos é de palha, pau e barro (`rs`, `jogo/colonia.gd`), por decisão do João: nada de caiado, vidraça ou chaminé de tijolo antes da praça de pedra.
 - Barco só com dono: cardume é do cais de pescadores, casinha de colono fica na margem.
 - Em GDScript, guardar algo depois de `if a: x; if b: y; z` numa linha só deixa `z` dentro do `if b`. Foi assim que a frota do reino sumiu (0.18 a 0.21).
+- Escola vale por vagas, nunca por raio, por decisão do João (`regras/escola.js`). Logística (`regras/logistica.js`) só melhora o transporte: nunca crie penalidade por falta dela.
+- Ramo das lojas em `regras/ramo.js` e `jogo/ramo.gd`: ramo novo precisa de cor em `COR`, `simbolo()` e `_mostra()`. Testes: `testes/escola.js`, `testes/logistica.js`, `testes/ramo.js`.
+- Lotes em `jogo/quintal.gd`, ligados por `Cidade.lotes` (opção em Gráficos, desligada até o João aprovar). Lote é retângulo com um anexo no máximo: muro em zigue-zague fica feio.
+- Construção nova também entra em `dados/tamanhos.json`.
+- Em GDScript, `if a: x; if b: y` seguido de `elif` prende o `elif` ao segundo `if`. Foi assim que os quintais não cresciam.
+- Depois de refazer fotos em `interface/obras`, rode `python3 ferramentas/pequenas.py`. Ao mexer na bandeja, rode o roteiro `bandejas:1280:720` (e 1600:900, 2560:1440) com `--headless`: nada pode passar da moldura. Fotos da cena `miniaturas` em 1500x900, senão sai uma tarja preta.

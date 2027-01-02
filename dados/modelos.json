@@ -2543,6 +2543,53 @@
 "zinco",
 "telha"
 ]
+},
+"mulas": {
+"f": "rural",
+"p": [
+"taipa",
+"tabua"
+],
+"c": [
+"palha",
+"telha"
+]
+},
+"cocheira": {
+"f": "galpao",
+"p": [
+"tijolo_velho"
+],
+"c": [
+"telha"
+]
+},
+"patiocg": {
+"f": "galpao",
+"p": [
+"tijolo_velho"
+],
+"c": [
+"zinco"
+]
+},
+"garagem": {
+"f": "galpao",
+"p": [
+"tijolo_velho"
+],
+"c": [
+"zinco"
+]
+},
+"galpaolog": {
+"f": "galpao",
+"p": [
+"metal"
+],
+"c": [
+"zinco"
+]
 }
 }
 }

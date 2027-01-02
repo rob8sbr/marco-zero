@@ -21,7 +21,7 @@ function podeRenovar(b) { return PUB[b.k] && MODERNOS.includes(b.k) && !b.ob && 
 function renovaQuote(b) { return { m: Math.round(cost(b.k) * .65) }; }
 function renovar(b) { if (!podeRenovar(b)) return 'Este prédio não pode ser modernizado agora.'; const e = pay(renovaQuote(b)); if (e) return e; b.mc = 40; return ''; }
 function perdeCarater(b) { if (b.hs) { delete b.hs; delete b.hm; bump(-1); log(`${nomeB(b)}: modernizado, deixa de ser prédio histórico.`, '', b.i); } b.rf = b.nv = S.tick; }
-function semanaCuidado() { for (const b of Object.values(S.B)) if (b.mc && --b.mc <= 0) { delete b.mc; b.cn = 1; perdeCarater(b); log(`${nomeB(b)}: modernização pronta, atende mais longe.`, 'bom', b.i); needs(); } }
+function semanaCuidado() { for (const b of Object.values(S.B)) if (b.mc && --b.mc <= 0) { delete b.mc; b.cn = 1; perdeCarater(b); log(`${nomeB(b)}: modernização pronta, ${VAGAS_ESC[b.k] ? 'com mais vagas' : 'atende mais longe'}.`, 'bom', b.i); needs(); } }
 function arruina(b, txt) { // o prédio cai e fica a ruína no lugar
   const p = !!PUB[b.k], o = { rk: b.k, rl: b.l || 1, rm: b.m || 0, ry: anoDe(b.rf ?? b.born), rn: nomeQ(b), rh: b.hs || b.h || b.t ? 1 : 0, rp: p ? 1 : 0, c: b.c, ...(b.g ? { g: b.g } : {}), ...(b.ga !== undefined ? { ga: b.ga } : {}), ...(b.f ? { f: 1 } : {}), ...(b.hm ? { rhm: b.hm } : {}) }, i = b.i;
   if (!p) o.rn = { casa: b.l > 1 ? 'Sobrado' : 'Casa', venda: 'Loja', oficina: 'Oficina', fabrica: 'Fábrica' }[b.k] || 'Prédio';
@@ -52,6 +52,6 @@ function fichaCuidado(b) { if (!b || b.k === 'ruina' || b.k === 'roca') return '
     if (a >= 25) h += opB('cui', 'Fazer manutenção', cuidaQuote(b), 'Conserva o prédio e o seu caráter por mais 50 anos.');
     if (d && n > 1) h += opB('cuT', `Cuidar dos ${n} que pedem`, { m: velhos().reduce((s, q) => s + cuidaQuote(q).m, 0) }, 'Começa pelos mais antigos, até onde o dinheiro der.'); }
   if (b.k === 'ermida' && b.md && (S.pn || 1) >= 3) h += opB('erp', 'Reconstruir em pedra', { m: Math.round(cost('ermida') * .7) }, 'A capelinha de madeira dá lugar a uma ermida de pedra e cal.');
-  if (b.mc) h += `<p><b>Em modernização:</b> faltam cerca de ${Math.ceil(b.mc / 4)} meses. Continua funcionando.</p>`; else if (podeRenovar(b)) h += opB('cnv', 'Modernizar', renovaQuote(b), `Prédio novo, no gosto de hoje, com alcance 20% maior.${b.hs ? ' Deixa de ser histórico.' : ' Perde a aparência antiga.'}`);
+  if (b.mc) h += `<p><b>Em modernização:</b> faltam cerca de ${Math.ceil(b.mc / 4)} meses. Continua funcionando.</p>`; else if (podeRenovar(b)) h += opB('cnv', 'Modernizar', renovaQuote(b), `Prédio novo, no gosto de hoje, com ${VAGAS_ESC[b.k] ? '20% mais vagas' : 'alcance 20% maior'}.${b.hs ? ' Deixa de ser histórico.' : ' Perde a aparência antiga.'}`);
   return h; }
 function acaoCuidado(a, b) { return a === 'cui' ? cuidar(b) : a === 'erp' ? ermidaPedra(b) : a === 'cuT' ? cuidaTodos() : a === 'cnv' ? renovar(b) : a === 'rre' ? refazer(b) : a === 'rpr' ? preservar(b) : a === 'rli' ? limpar(b) : ''; }

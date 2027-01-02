@@ -138,6 +138,24 @@ João mandou duas capturas e pediu onde o nosso é pior, sem refazer nada. Ordem
 - Depois de escolher o tipo de via, o menu some.
 - Escola não tem raio de ação: tem vagas. Cerca de 20% da população está sempre em idade escolar.
 
+## 02/01/2027: pedidos da versão 0.23
+
+- Escola não tem raio de ação: vale a quantidade de vagas. Cerca de 20% da cidade está sempre em idade escolar.
+- Grupo de construções Logística, com o que ajuda a transportar carga, da casa de mulas ao galpão logístico.
+- Cada venda tem de parecer o que vende: bar, armarinho, comida e os outros ramos.
+- Lotes completos só em construções a partir de 1780. Saem como opção desligada até o João ver a prévia e aprovar.
+
+## 02/01/2027: empregos e população (em conversa, ainda não ligado)
+
+- Vagas de um lado, trabalhadores do outro. Faltando gente, prédio público fica vazio e fazenda não cresce. Faltando vaga, há desemprego: renda menor e mais crime.
+- Havendo procura, quem não acha emprego abre negócio próprio. Empreender não exige estudo.
+- O ofício decide a renda: mina e madeira pagam menos que o governo.
+- A tropa tira gente do trabalho, sempre: é obrigatório. Recebe soldo.
+- População dividida em analfabetos, básico e avançado. Vagas de governo (níveis 4 e 5 de salário) exigem estudo.
+- Partidas salvas antigas podem deixar de servir, se for preciso.
+- Já feito na 0.23: só os indicadores de moradia e de trabalho, sem efeito na partida (`regras/trabalho.js`).
+- Cartões da bandeja simplificados: desenho pequeno, nome e preço; o resto fica na dica.
+
 ## O que falta em relação ao plano
 - Etapa 6: cidades na nuvem e certificado da Apple (só se for distribuir).
 - Provas nos computadores: RTX 3080 (nunca aberto no Windows), M5, e uma partida longa jogada por João.

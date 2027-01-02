@@ -1,4 +1,4 @@
-# A partida jogável (versão 0.22)
+# A partida jogável (versão 0.23)
 
 O jogo tem duas partes que conversam por linhas de texto (JSON):
 
@@ -128,4 +128,12 @@ Prédios públicos, palacetes e prédios antigos em `jogo/publicos.gd`; obras, p
 - `jogo/oficio.gd`: objetos de cada ofício. `tp` diz a oficina; `pe` a casinha de pescador; `ru` a casa de lavrador. Pescador e lavrador mostram isso em qualquer época.
 - Barcos (`bichos.gd`): só existem com dono. Cais de pescadores vai ao cardume; casinha de colono tem uma canoa na margem; porto e porto fluvial têm os seus. Nas regras, a casinha não gasta cardume (`pescaCab`).
 - Luz do jogo em `ambiente.gd` (`simples`): sol mais quente e mais baixo, ambiente menor, contraste maior. Telhado tem uma cor por prédio (`TELHAS`), igual de perto e de longe.
-- `jogo/quintal.gd` (lotes completos) está pronto pela metade e desligado em `Cidade.LOTES`.
+
+## Versão 0.23: escolas por vagas, logística, lojas com cara própria e lotes em prévia
+
+- **Escolas** (`regras/escola.js`): não têm raio. Um quinto da cidade está em idade escolar (`IDADE_ESC`); cada escola oferece vagas (`VAGAS_ESC`, que crescem com turmas e turnos em `TURMAS`) e a cobertura é vagas ÷ alunos. Quem fica sem vaga é sorteado por casa (`temVaga`). O colégio dos padres mantém o alcance de 10 quadras só para a fé. Teste: `testes/escola.js`.
+- **Logística** (`regras/logistica.js`, grupo `log`): casa de mulas, rancho de tropeiros, casa de carros de boi, pátio de cargas, garagem de caminhões e galpão logístico. Cada um leva uma quantidade de carga (`LEVA_LOG`); a parte da carga da cidade que é atendida (`frotaCob()`) alonga o alcance do transporte em até 60% e diminui a perda de quem está longe. Sem nenhum, vale o alcance de sempre. Pátio e galpão também enchem mais navios e trens (`docas()`). Teste: `testes/logistica.js`.
+- **Ramo das lojas** (`regras/ramo.js` e `jogo/ramo.gd`): a ficha traz `rm`. São 22 ramos, por época; o modelo do prédio decide quando já diz (padaria, botica), senão é sorteio fixo. O desenho põe um objeto pendurado na fachada, letreiro e toldo na cor do ramo e mercadoria na calçada. Cena `lojas` do estúdio fotografa uma fila. Teste: `testes/ramo.js`.
+- **Lotes completos** (`jogo/quintal.gd`): só construções de 1780 em diante. O lote é o maior retângulo que cabe no chão da casa, com no máximo um anexo (`_lote()`). Desligado até o João aprovar; liga em Gráficos, `Graficos.lotes`.
+- **Moradia e trabalho** (`regras/trabalho.js`, campo `mt` do estado): lugares nas casas e gente; vagas por setor, trabalhadores e tropa (com a guarnição fixa). Só informa. Teste: `testes/trabalho.js`.
+- **Cartões da bandeja**: desenhos de `interface/pequenas`, feitos por `ferramentas/pequenas.py` a partir das fotos. O comando `bandejas:largura:altura` do roteiro abre todos os menus e confere se algo passa da moldura (`Painel.vaza()`); roda sem tela (`--headless`).

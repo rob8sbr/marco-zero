@@ -5,7 +5,7 @@ class_name Publicos
 const PEDRA := Color("#e2d8c6")
 const BRANCO := Color("#f4efe3")
 const FERRO := Color("#24292b")
-const ALTURA := {"tvtorre": 92.0, "eolico": 62.0, "torre": 14.0, "edificio": 80.0, "estadio": 24.0, "catedral": 30.0, "prefeitura": 24.0, "camara": 20.0, "igreja": 18.0, "convento": 18.0, "colegio": 18.0, "usina": 28.0, "silo": 24.0, "porto": 24.0, "conjunto": 26.0, "centro": 40.0, "regional": 28.0, "polotec": 24.0, "palacio": 22.0, "universidade": 26.0, "barra": 20.0, "fossa": 1.6, "sumidouro": 1.6, "acude": 2.5, "campo": 6.0, "solar": 4.0, "curral": 5.0, "bici": 3.5, "viaduto": 10.0, "subest": 10.0}
+const ALTURA := {"galpaolog": 20.0, "patiocg": 10.0, "tvtorre": 92.0, "eolico": 62.0, "torre": 14.0, "edificio": 80.0, "estadio": 24.0, "catedral": 30.0, "prefeitura": 24.0, "camara": 20.0, "igreja": 18.0, "convento": 18.0, "colegio": 18.0, "usina": 28.0, "silo": 24.0, "porto": 24.0, "conjunto": 26.0, "centro": 40.0, "regional": 28.0, "polotec": 24.0, "palacio": 22.0, "universidade": 26.0, "barra": 20.0, "fossa": 1.6, "sumidouro": 1.6, "acude": 2.5, "campo": 6.0, "solar": 4.0, "curral": 5.0, "bici": 3.5, "viaduto": 10.0, "subest": 10.0}
 
 static func constroi(m: Malha, d: Dictionary) -> void:
 	var t0 := m.T; var r := RandomNumberGenerator.new(); r.seed = int(d.semente) + 5

@@ -1,7 +1,7 @@
 extends Node3D
 ## Marco Zero: a partida. Junta as regras (programa ao lado), o mundo e o painel.
 const Atu := preload("res://jogo/atualiza.gd")
-const VERSAO := "0.22"
+const VERSAO := "0.23"
 var regras := Regras.new(); var mapa := Mapa.new(); var cid := Cidade.new(); var amb: Ambiente; var cam: CameraLivre; var ui := Painel.new()
 var tempo_faz := Tempo.new(); var nevoa := Nevoa.new(); var graf := Graficos.new(); var fundo := Fundo.new(); var pedras := Pedras.new(); var coloca := Colocar.new(); var suja_prev := false; var lente_v := ""; var t_lente := 0; var pinado := -1; var som := Som.new(); var galeria := Galeria.new(); var obrando := ""; var bichos := Bichos.new(); var vel := 0; var vel_antes := 1; var tempo := 0.0; var espera_passo := false; var sem := 2500.0; var fundada := false; var nome := ""; var ferr := "ver"; var tem_linha := false; var zsub := ""; var ancora := -1; var ini_arr := -1; var ponto := -1; var risca_n := 0; var risca_ult := []; var risca_espera := false; var pini := Vector2.ZERO; var arrasta := false; var esc_i := -1; var em_jogo := false; var passa := false; var salva_como := ""; var depois := Callable(); var ultimo_auto := 0; var estilos := {}; var menu: Control; var carga_t := ""; var escolha := {}; var medindo := false; var over := ""; var rel: Label; var regua: HSlider; var teste := false; var ultimo := {}; var suja_capa := false; var pan := Vector2.ZERO; var pan_on := false; var dir_salvos := "user://salvos"; var vida := Vida.new(); var vivo := true; var base_sombra := 130.0
 
@@ -430,6 +430,17 @@ func roteiro(a: Array) -> void:
 				AudioServer.remove_bus_effect(0, AudioServer.get_bus_effect_count(0) - 1); print("  ", som.resumo())
 			"hora": amb.hora = float(c[1]); amb.aplica()
 			"qual": graf.escolhe(int(c[1]) + 1)
+			"lotes": graf._lotes(int(c[1]) > 0)
+			"bandejas": # abre todos os menus e confere se cabem na moldura
+				var nb := 0; var ruins := 0
+				if c.size() > 2: get_tree().root.size = Vector2i(int(c[1]), int(c[2])); await get_tree().create_timer(0.5).timeout
+				for fb in ["via", "zona", "obra", "expl", "dest"]:
+					manda({"c": "pega", "f": fb}); await get_tree().create_timer(0.5).timeout; var abas := [""]
+					if fb == "obra": abas = ui.ult_band.bt.filter(func(b): return b.ds.has("c")).map(func(b): return b.ds.c)
+					for ab in abas:
+						if ab != "": manda({"c": "bandeja", "ds": {"c": ab}}); await get_tree().create_timer(0.4).timeout
+						nb += 1; var vz: String = ui.vaza(); if vz != "": ruins += 1; print("  ERRO ", fb, " ", ab, ": ", vz)
+				print("  bandejas conferidas: ", nb, ", com vazamento: ", ruins, ", tela ", get_viewport().get_visible_rect().size)
 			"graf": ui.graf.visible = true
 			"acha":
 				graf.acha(c.size() < 2)

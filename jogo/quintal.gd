@@ -5,16 +5,16 @@ class_name Quintal
 const DESDE := 1780 # marco temporal, por decisão do João: construção anterior fica em terreno aberto
 const L := 12.0
 const E := 3.0 # lado de cada pedaço de chão, o mesmo passo do relevo
-const VERDE := [Color(0.60, 0.74, 0.46), Color(0.70, 0.82, 0.50), Color(0.54, 0.68, 0.40), Color(0.78, 0.84, 0.54)]
+const VERDE := [Color(0.80, 0.80, 0.50), Color(0.88, 0.86, 0.50), Color(0.70, 0.74, 0.44), Color(0.92, 0.84, 0.52)]
 const FLOR := ["#d8483a", "#e8b83a", "#e87aa0", "#f2f0e6", "#8a5ab8", "#e0702c"]
 
 ## v: {casas: [{id, i, t, w, p, k, l, y, rd, meu}], livre: {quadra: true}, ruas: [[a, b, meia largura]], ano}
 static func faz(m: Malha, v: Dictionary, nivel: int) -> void:
-	var dono := {}; var por := {}
-	for h in v.casas: h.inv = (h.t as Transform3D).affine_inverse(); por[int(h.i)] = h
+	var dono := {}; var por := {}; v.id = {}; v.lote = {}
+	for h in v.casas: h.inv = (h.t as Transform3D).affine_inverse(); por[int(h.i)] = h; v.id[int(h.id)] = h
 	for h in v.casas:
 		if not h.meu: continue
-		var P := _chao(h, v, por, dono); if P.size() < 7: continue
+		var P := _lote(h, v, por, dono); if P.size() < 7: continue
 		_casa(m, h, P, v, por, dono, nivel)
 	m.T = Transform3D.IDENTITY
 
@@ -23,26 +23,53 @@ static func _meio(s: Vector2i) -> Vector3: return Vector3((s.x + 0.5) * E, 0, (s
 static func _de(s: Vector2i, v: Dictionary, por: Dictionary, dono: Dictionary) -> int: # de quem é este pedaço de chão: 0 se de ninguém
 	if dono.has(s): return dono[s]
 	var i := _quadra(s); var o := 0; var p := _meio(s)
-	if por.has(i): o = int(por[i].id); if (por[i].inv * p).z > 0.3: o = 0
+	if por.has(i):
+		o = int(por[i].id) if (por[i].inv * p).z <= por[i].frente else 0
 	elif v.livre.has(i):
 		var me := 1e9
 		for y in range(-1, 2): for x in range(-1, 2):
 			var h: Dictionary = por.get(i + y * Mapa.W + x, {}); if h.is_empty(): continue
-			var q: Vector3 = h.inv * p; if q.z > -2.0: continue
+			var q: Vector3 = h.inv * p; if q.z > (-2.0 if h.frente < 1.0 else h.frente): continue # quem tem jardim na frente avança um pouco
 			var dx := maxf(absf(q.x) - 6.0, 0.0); var dz := maxf(-q.z - 10.5, 0.0); if dx > h.lado or dz > h.fundo: continue
-			var d := dx * 1.8 + dz + float(int(h.id) % 97) * 0.002; if d < me: me = d; o = int(h.id)
+			var d := dx * 1.8 + dz + maxf(q.z, 0.0) * 1.5 + float(int(h.id) % 97) * 0.002; if d < me: me = d; o = int(h.id)
 	if o: for r in v.ruas:
 		if Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), r[0], r[1]).distance_to(Vector2(p.x, p.z)) < r[2] + 1.0: o = 0; break
 	if o and Mapa.altura(p.x, p.z) < 0.75: o = 0
 	dono[s] = o; return o
-static func _chao(h: Dictionary, v: Dictionary, por: Dictionary, dono: Dictionary) -> Dictionary:
-	var P := {}; var X := (int(h.i) % Mapa.W) * 4; var Y := (int(h.i) / Mapa.W) * 4
-	for y in range(Y - 4, Y + 8): for x in range(X - 4, X + 8): var s := Vector2i(x, y); if x >= 0 and y >= 0 and _de(s, v, por, dono) == int(h.id): P[s] = true
-	# só vale o que se liga à casa
-	var ok := {}; var fila := []; for s in P: if _quadra(s) == int(h.i): ok[s] = true; fila.append(s)
-	while not fila.is_empty():
-		var s: Vector2i = fila.pop_back(); for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]: if P.has(s + d) and not ok.has(s + d): ok[s + d] = true; fila.append(s + d)
-	return ok
+## O lote é o maior retângulo que cabe no chão da casa: muro reto, sem dentes
+static func _lote(h: Dictionary, v: Dictionary, por: Dictionary, dono: Dictionary) -> Dictionary:
+	var id := int(h.id); if v.lote.has(id): return v.lote[id]
+	var P0 := {}; var X := (int(h.i) % Mapa.W) * 4 - 4; var Y := (int(h.i) / Mapa.W) * 4 - 4; const N := 12; var S := PackedInt32Array(); S.resize((N + 1) * (N + 1))
+	for y in N:
+		var l := 0
+		for x in N:
+			if x + X >= 0 and y + Y >= 0 and _de(Vector2i(x + X, y + Y), v, por, dono) == id: l += 1; P0[Vector2i(x + X, y + Y)] = true
+			S[(y + 1) * (N + 1) + x + 1] = S[y * (N + 1) + x + 1] + l
+	var c: Vector3 = h.t * Vector3(0, 0, -float(h.p) * 0.55); var cx := clampi(floori(c.x / E) - X, 0, N - 1); var cy := clampi(floori(c.z / E) - Y, 0, N - 1); var me := 0.0; var R := Rect2i(); var P := {}
+	for x0 in range(maxi(0, cx - 6), cx + 1): for x1 in range(cx, mini(N, cx + 7)): for y0 in range(maxi(0, cy - 6), cy + 1): for y1 in range(cy, mini(N, cy + 7)):
+		var a := (x1 - x0 + 1) * (y1 - y0 + 1); if a <= me: continue
+		if S[(y1 + 1) * (N + 1) + x1 + 1] - S[y0 * (N + 1) + x1 + 1] - S[(y1 + 1) * (N + 1) + x0] + S[y0 * (N + 1) + x0] == a: me = a; R = Rect2i(x0 + X, y0 + Y, x1 - x0 + 1, y1 - y0 + 1)
+	for y in R.size.y: for x in R.size.x: P[R.position + Vector2i(x, y)] = true
+	if R.size.x * R.size.y >= 9: # um anexo, encostado de ponta a ponta num dos lados: lote em L, sem dentes
+		var mb := 5; var B := Rect2i()
+		for lado in 4:
+			var ho := lado < 2; var ini := R.position.y if ho else R.position.x; var fim := ini + (R.size.y if ho else R.size.x)
+			for a0 in range(ini, fim - 1): for a1 in [fim, a0 + 2, a0 + 3, a0 + 4]:
+				if a1 > fim or a1 - a0 < 2 or (a0 != ini and a1 != fim): continue
+				var f := 0
+				while f < 5:
+					var cheio := true
+					for u in range(a0, a1):
+						var s: Vector2i = [Vector2i(R.end.x + f, u), Vector2i(R.position.x - 1 - f, u), Vector2i(u, R.end.y + f), Vector2i(u, R.position.y - 1 - f)][lado]
+						if not P0.has(s): cheio = false; break
+					if not cheio: break
+					f += 1
+				if f >= 2 and f * (a1 - a0) > mb: mb = f * (a1 - a0); B = [Rect2i(R.end.x, a0, f, a1 - a0), Rect2i(R.position.x - f, a0, f, a1 - a0), Rect2i(a0, R.end.y, a1 - a0, f), Rect2i(a0, R.position.y - f, a1 - a0, f)][lado]
+		for y in B.size.y: for x in B.size.x: P[B.position + Vector2i(x, y)] = true
+	v.lote[id] = P; return P
+static func _viz(s: Vector2i, v: Dictionary, por: Dictionary, dono: Dictionary) -> int: # de quem é o lote ao lado, já recortado
+	var o := _de(s, v, por, dono); if o == 0: return 0
+	var P := _lote(v.id[o], v, por, dono); return o if P.size() >= 7 and P.has(s) else 0
 
 static func _um(r: RandomNumberGenerator, a: Array) -> Variant: return a[r.randi() % a.size()]
 static func _pe(x: float, z: float, y := 0.0) -> Vector3: return Vector3(x, Mapa.altura(x, z) + y, z)
@@ -54,29 +81,31 @@ static func _casa(m: Malha, h: Dictionary, P: Dictionary, v: Dictionary, por: Di
 	if alto or loja: base = "calcada" if y >= 1900 else "terra"
 	elif r.randf() < [0.62, 0.22, 0.06][rd]: base = "terra"
 	var cb: Color = verde if base == "grama" else (Color(0.86, 0.76, 0.66) if base == "terra" else Color(0.80, 0.78, 0.74)); var al := [0.20, 0.09, 0.06][nivel] as float
-	m.T = Transform3D.IDENTITY
-	for s in P: var x0: float = s.x * E; var z0: float = s.y * E; var t := 0.94 + 0.12 * fmod(absf(sin(s.x * 12.9 + s.y * 78.2)) * 437.5, 1.0) if base == "terra" else 1.0; m.quad(base, _pe(x0, z0 + E, al), _pe(x0 + E, z0 + E, al), _pe(x0 + E, z0, al), _pe(x0, z0, al), Color(cb.r * t, cb.g * t, cb.b * t), x0, -z0)
+	m.T = Transform3D.IDENTITY; var mb: String = {"grama": "grama_lote", "terra": "terra_lote"}.get(base, base)
+	for s in P: var x0: float = s.x * E; var z0: float = s.y * E; var t := 0.94 + 0.12 * fmod(absf(sin(s.x * 12.9 + s.y * 78.2)) * 437.5, 1.0) if base == "terra" else 1.0; m.quad(mb, _pe(x0, z0 + E, al), _pe(x0 + E, z0 + E, al), _pe(x0 + E, z0, al), _pe(x0, z0, al), Color(cb.r * t, cb.g * t, cb.b * t), x0, -z0)
 	# beiradas do terreno
 	var R := {}
 	for s in P:
 		for k in 4:
 			var d: Vector2i = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)][k]; if P.has(s + d): continue
-			var o := _de(s + d, v, por, dono); if o and o < int(h.id): continue # o vizinho já fez este muro
+			var o := _viz(s + d, v, por, dono); if o and o < int(h.id): continue # o vizinho já fez este muro
 			var mx: Vector3 = _meio(s) + Vector3(d.x, 0, d.y) * E / 2; var q: Vector3 = h.inv * mx
-			if absf(q.x) < h.w / 2 + 1.1 and q.z > -h.p - 0.6: continue # a parede da casa fecha este lado
+			if absf(q.x) < h.w / 2 + 1.1 and q.z > -h.p - 0.6 and q.z < 0.6: continue # a parede da casa fecha este lado
 			if o: # parede do vizinho colada aqui
 				var viz: Dictionary = {}; for c in v.casas: if int(c.id) == o: viz = c; break
-				if not viz.is_empty(): var q2: Vector3 = viz.inv * mx; if absf(q2.x) < viz.w / 2 + 1.1 and q2.z > -viz.p - 0.6: continue
-			var ch := [k, (s.x if k < 2 else s.y)]; R.get_or_add(ch, []).append(s.y if k < 2 else s.x)
-	var est := _estilo(r, ep, rd, alto, loja); var portao := false
-	for ch in R:
+				if not viz.is_empty(): var q2: Vector3 = viz.inv * mx; if absf(q2.x) < viz.w / 2 + 1.1 and q2.z > -viz.p - 0.6 and q2.z < 0.6: continue
+			var ch := [k, (s.x if k < 2 else s.y), 1 if q.z > 0.6 else 0]; R.get_or_add(ch, []).append(s.y if k < 2 else s.x)
+	var est := _estilo(r, ep, rd, alto, loja); var portao := false; var baixo := est.duplicate(); baixo.h = minf(float(est.h), 1.0); baixo.telha = false; baixo.capa = est.get("capa", Color("#cbbfa8"))
+	var chaves := R.keys(); chaves.sort_custom(_frente_antes) # frente primeiro: o portão é dela
+	for ch in chaves:
 		var l: Array = R[ch]; l.sort(); var i0 := 0
 		for n in l.size(): if n == l.size() - 1 or l[n + 1] != l[n] + 1:
 			var k: int = ch[0]; var c: float = (ch[1] + (1 if k in [0, 2] else 0)) * E + (-0.16 if k in [0, 2] else 0.16); var a0: float = l[i0] * E; var a1: float = (l[n] + 1) * E
-			var A := Vector2(c, a0) if k < 2 else Vector2(a0, c); var B := Vector2(c, a1) if k < 2 else Vector2(a1, c); var abre := not portao and a1 - a0 > 5.0; portao = portao or abre; _fecha(m, A, B, est, r, nivel, abre); i0 = n + 1
+			var A := Vector2(c, a0) if k < 2 else Vector2(a0, c); var B := Vector2(c, a1) if k < 2 else Vector2(a1, c); var abre := not portao and a1 - a0 > 5.0; portao = portao or abre; _fecha(m, A, B, baixo if ch[2] else est, r, nivel, abre); i0 = n + 1
 	if nivel == 0 and not (ep > 1 and rd == 2): return
 	_coisas(m, h, P, r, ep, rd, alto, loja, lg, nivel, base)
 
+static func _frente_antes(a: Array, b: Array) -> bool: return a[2] > b[2]
 static func _estilo(r: RandomNumberGenerator, ep: int, rd: int, alto: bool, loja: bool) -> Dictionary:
 	if alto: return {t = "viva" if r.randf() < 0.5 else "muro", mat = "cal", c = Color("#e8e4da"), h = 1.1, e = 0.5 if r.randf() < 0.5 else 0.2, capa = Color("#cfcac0")}
 	var t: String = _um(r, [["varas", "varas", "taipa"], ["varas", "taipa", "pedra"], ["pedra", "taipa", "caiado"]][rd] if ep == 0 else ([["ripa", "ripa", "tijolo"], ["tijolo", "caiado", "ripa"], ["caiado", "viva", "tijolo"]][rd] if ep == 1 else ([["ripa", "tijolo", "bloco"], ["caiado", "viva", "branca"], ["viva", "viva", "caiado"]][rd] if ep == 2 else [["bloco", "bloco", "tijolo"], ["muro", "muro", "viva"], ["viva", "muro", "viva"]][rd])))
@@ -147,6 +176,12 @@ static func _coisas(m: Malha, h: Dictionary, P: Dictionary, r: RandomNumberGener
 			var px := r.randf_range(-11.0, 11.0); var pz := -float(h.p) - r.randf_range(0.6 + b, 15.0); var vira := gira and r.randf() < 0.5; var aa := b if vira else a; var bb := a if vira else b
 			if cabe.call(px, pz, aa, bb): oc.append([Vector2(px, pz), maxf(a, b) * 0.95]); var g := T * Vector3(px, 0, pz); m.T = Transform3D(T.basis * Basis(Vector3.UP, PI / 2 if vira else 0.0), _pe(g.x, g.z, 0.07)); return {x = px, z = pz}
 		return {}
+	if h.frente > 1.0 and not loja: # jardim da frente: caminho até a porta e canteiros
+		for s in [-1, 1]:
+			var px: float = s * float(h.w) * 0.27; var g := T * Vector3(px, 0, 1.9); if not P.has(Vector2i(floori(g.x / E), floori(g.z / E))): continue
+			m.T = Transform3D(T.basis, _pe(g.x, g.z, 0.07)); if r.randf() < 0.75: _flores(x, r, 1.2, 0.5)
+			else: _moita(x, r, 0.55)
+		var g0 := T * Vector3(0, 0, 1.7); if P.has(Vector2i(floori(g0.x / E), floori(g0.z / E))): m.T = Transform3D(T.basis, _pe(g0.x, g0.z, -0.2)); m.caixa(["terra", "tijolo", "calcada", "calcada"][ep], Vector3.ZERO, Vector3(1.2, 0.33, 3.0), Color(0.9, 0.87, 0.82), "fdetc")
 	# piso atrás da casa
 	if not alto and not loja and (rd > 0 or r.randf() < 0.4) and ep > 0:
 		var pw := float(h.w) * r.randf_range(0.5, 0.9); var pd := r.randf_range(1.6, 3.0)

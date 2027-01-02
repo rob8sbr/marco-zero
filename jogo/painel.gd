@@ -119,6 +119,9 @@ func monta() -> void:
 	var dp := painel(8); dp.tooltip_text = "Procura por terreno. Coluna cheia: falta espaço para isto. Marque zonas."; dp.mouse_filter = Control.MOUSE_FILTER_STOP; alto.add_child(dp); var dl := linha(9); dp.add_child(dl); var esq := Control.new(); esq.custom_minimum_size.x = 0; dl.add_child(esq)
 	for q in [[1, "Casa"], [2, "Loja"], [6, "Ofício"], [3, "Roça"]]:
 		var c := coluna(1); c.alignment = BoxContainer.ALIGNMENT_CENTER; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; dl.add_child(c); var b := ProgressBar.new(); b.fill_mode = ProgressBar.FILL_BOTTOM_TO_TOP; b.show_percentage = false; b.max_value = 1.0; b.custom_minimum_size = Vector2(17, 24); b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; b.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_theme_stylebox_override("background", caixa(Color(0.02, 0.05, 0.16, 0.75), 3, 0)); c.add_child(b); c.add_child(rot(q[1], 12, CLARO)); dem[q[0]] = b
+	alto_l = alto; mt_p = painel(9); mt_p.mouse_filter = Control.MOUSE_FILTER_STOP; mt_p.custom_minimum_size = Vector2(236, 58); alto.add_child(mt_p); var mc := coluna(0); mc.alignment = BoxContainer.ALIGNMENT_CENTER; mc.mouse_filter = Control.MOUSE_FILTER_IGNORE; mt_p.add_child(mc)
+	for q in ["Moradia", "Trabalho"]:
+		var lm := linha(6); lm.mouse_filter = Control.MOUSE_FILTER_IGNORE; mc.add_child(lm); var r1 := rot(q, 13, MEIO); r1.custom_minimum_size.x = 56; lm.add_child(r1); var r2 := rot("", 14); r2.add_theme_font_override("font", letra("sans700")); lm.add_child(r2); mt_l.append(r2)
 	var dirt := linha(8); dirt.set_anchors_preset(Control.PRESET_TOP_RIGHT); dirt.grow_horizontal = Control.GROW_DIRECTION_BEGIN; dirt.offset_right = -12; dirt.offset_left = -12; dirt.offset_top = 10; no_jogo.add_child(dirt); var vp := painel(9); dirt.add_child(vp); var vl := linha(4); vp.add_child(vl)
 	for i in 4:
 		var b := bot_ico("pausa", "", func(): pediu.emit("vel", 0), Vector2(42, 40), true, "azul", 17.0) if i == 0 else bot(["", "1×", "3×", "8×"][i], func(): pediu.emit("vel", [0, 1, 3, 8][i])); b.custom_minimum_size = Vector2(42, 40); veste(b, "azul", 20.0); for e in ["normal", "hover", "pressed", "hover_pressed"]: b.get_theme_stylebox(e).content_margin_left = 6; b.get_theme_stylebox(e).content_margin_right = 6
@@ -230,7 +233,21 @@ func mil(n: float) -> String:
 	var s := str(absi(int(n))); var o := ""
 	while s.length() > 3: o = "." + s.right(3) + o; s = s.left(-3)
 	return ("−" if n < 0 else "") + s + o
+var mt_p: PanelContainer; var mt_l := []; var alto_l: Control
+func _poe_mt() -> void: # no alto quando cabe; em tela estreita, embaixo das mercadorias
+	var estreita := raiz.size.x < 1560.0; var alvo: Control = no_jogo if estreita else alto_l
+	if mt_p.get_parent() != alvo: mt_p.reparent(alvo, false)
+	if estreita: mt_p.reset_size(); mt_p.position = Vector2(12, 166)
+func _moradia(q: Dictionary) -> void: # lugares nas casas x gente; vagas x trabalhadores
+	_poe_mt()
+	var dc: int = int(q.lug) - int(q.pes); var dt: int = int(q.vag) - int(q.tra); var ruim := Color("#ffa58c"); var bom := Color("#a8e0b8")
+	mt_l[0].text = ("sobram %s lugares" if dc >= 0 else "faltam %s lugares") % mil(absi(dc)); mt_l[0].add_theme_color_override("font_color", bom if dc >= 0 else ruim)
+	mt_l[1].text = ("faltam %s pessoas" if dt >= 0 else "faltam %s vagas") % mil(absi(dt)) if absi(dt) > 0 else "em equilíbrio"; mt_l[1].add_theme_color_override("font_color", bom if absi(dt) <= 0.06 * maxf(1.0, q.tra) else (ruim if dt < 0 else OURO))
+	var x := "MORADIA\nLugares nas casas: %s\nPessoas para morar: %s%s\n\nTRABALHO\nVagas: %s\nTrabalhadores livres: %s\nNa tropa, fora do trabalho: %s\n\nOnde estão as vagas" % [mil(q.lug), mil(q.pes), "" if int(q.sem) < 1 else " (%s sem casa)" % mil(q.sem), mil(q.vag), mil(q.tra), mil(q.trp)]
+	for s in q.set: x += "\n%s: %s" % [s[0], mil(s[1])]
+	mt_p.tooltip_text = x
 func estado(m: Dictionary) -> void:
+	mt_p.visible = m.has("mt"); if m.has("mt"): _moradia(m.mt)
 	antigo = int(m.get("pn", 1)) < 3
 	nome.text = m.nome; data.text = "%s de %d%s" % [m.mes, m.ano, (", " + str(m.ep.ep)) if m.has("ep") and m.fund else ""]; pop.text = mil(m.pop); din.text = mil(m.din); din2.text = "contos (%s%s)" % ["+" if m.net >= 0 else "−", mil(absf(m.net))]; din.add_theme_color_override("font_color", CLARO if m.din >= 0 else RUIM); din2.add_theme_color_override("font_color", MEIO if m.net >= 0 else RUIM); apo.text = "%d%%" % m.ap; apo.add_theme_color_override("font_color", CLARO if m.ap >= 40 else RUIM)
 	if m.has("ep"): marco_p.visible = m.ep.de > 0 and bool(m.fund); marco_p.max_value = maxf(1, m.ep.de); marco_p.value = m.ep.ok; marco_b.tooltip_text = "Marco zero: %s. Toque para ver." % str(m.ep.nome).to_lower() + ("" if m.ep.prox == "" else "\n%d de %d condições para a época “%s”." % [m.ep.ok, m.ep.de, m.ep.prox])
@@ -267,7 +284,20 @@ func encolhe(sim: bool) -> void: # bandeja recolhida: só o que foi escolhido, c
 	curta = sim; bandeja(ult_band)
 const ICO_Z := {"1": "casa", "2": "loja", "6": "fabrica", "3": "planta", "v": "mata", "7": "cruz", "8": "limpar", "0": "limpar"}
 const ICO_S := {"terra": "trilha", "calc": "ped", "asf": "via", "ave": "via", "luz": "luz", "esg": "cano", "agu": "que", "tudo": "dest", "vias": "via", "predios": "casa", "mata": "mata", "bat": "binoculo", "gra": "mochila", "ent": "montes", "can": "barco"}
-const PASSO := 159 # largura de um cartão mais o vão
+const PASSO := 214 # largura de um cartão mais o vão
+func vaza() -> String: # confere se algo da bandeja passa da moldura (testes/bandeja)
+	var R := band.get_global_rect().grow(0.5); var fila: Array[Node] = [band_v]
+	while not fila.is_empty():
+		var n: Node = fila.pop_back()
+		if n is Control and n.visible and n != band_v:
+			var q: Rect2 = n.get_global_rect(); if q.size.y > 0 and (q.position.y < R.position.y or q.end.y > R.end.y or (not n.get_parent() is GridContainer and not n is GridContainer and not _na_grade(n) and (q.position.x < R.position.x or q.end.x > R.end.x))): return "%s %s fora de %s" % [n.get_class(), q, R]
+		fila.append_array(n.get_children())
+	return ""
+func _na_grade(n: Node) -> bool: # o que rola para o lado dentro da faixa pode passar da largura
+	while n != null and n != band:
+		if n is GridContainer: return true
+		n = n.get_parent()
+	return false
 func bandeja(m: Dictionary) -> void:
 	for q in ferr: aperta(ferr[q], q == m.f)
 	if m.f != "ver": ficha.visible = false; if aba != "": fecha_aba()
@@ -288,14 +318,16 @@ func bandeja(m: Dictionary) -> void:
 		elif img != "": var f := _foto(img, Vector2(76, 48)); if f: l.add_child(f)
 		l.add_child(rot(" ".join(n) if n.size() < 3 else ", ".join(n), 18, TINTA)); l.add_child(bot("Trocar", func(): encolhe(false), "papel")); l.add_child(bot("Fechar", func(): pediu.emit("ferr", "ver"), "papel")); band.reset_size(); return
 	if m.f == "obra":
-		var c := fluxo(); band_v.add_child(c); band_v.add_child(HSeparator.new()); var lr := linha(8); band_v.add_child(lr); var r := ScrollContainer.new(); r.name = "rolo"; r.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; r.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER; r.custom_minimum_size = Vector2(maxi(1, int((band_v.custom_minimum_size.x - 92.0 + 9.0) / PASSO)) * PASSO - 9, 174); lr.alignment = BoxContainer.ALIGNMENT_CENTER # só cartões inteiros
+		var c := fluxo(); band_v.add_child(c); band_v.add_child(HSeparator.new()); var lr := linha(8); band_v.add_child(lr); var r := ScrollContainer.new(); r.name = "rolo"; r.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; r.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER; r.custom_minimum_size = Vector2(maxi(1, int((band_v.custom_minimum_size.x - 92.0 + 9.0) / PASSO)) * PASSO - 8, 138); lr.alignment = BoxContainer.ALIGNMENT_CENTER # só cartões inteiros
 		var st := []; for q in [["esq", -1], ["dir", 1]]: var b := bot_ico(q[0], "", func(): create_tween().tween_property(r, "scroll_horizontal", (roundi(r.scroll_horizontal / PASSO) + q[1] * maxi(1, int(r.size.x / PASSO) - 1)) * PASSO, 0.25).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC), Vector2(38, 84), true, "papel", 18.0); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; st.append(b)
-		lr.add_child(st[0]); lr.add_child(r); lr.add_child(st[1]); var o := linha(9); r.add_child(o)
+		lr.add_child(st[0]); lr.add_child(r); lr.add_child(st[1]); var o := GridContainer.new(); o.add_theme_constant_override("h_separation", 8); o.add_theme_constant_override("v_separation", 8); r.add_child(o); var nc: int = m.bt.filter(func(b): return not b.ds.has("c")).size(); o.columns = maxi(ceili(nc / 2.0), maxi(1, int((r.custom_minimum_size.x + 8.0) / PASSO)))
 		for b in m.bt:
 			var ds: Dictionary = b.ds
 			if ds.has("c"): var n := bot(b.t, func(): tocou.emit("bandeja", ds), "papel"); veste(n, "papel", 15.0); n.toggle_mode = true; n.button_pressed = b.on > 0; c.add_child(n)
 			else: o.add_child(cartao(b, ds))
-		band.reset_size(); await get_tree().process_frame; if is_instance_valid(r): r.scroll_horizontal = roundi(float(pos) / PASSO) * PASSO; for b in st: b.visible = o.get_combined_minimum_size().x > r.size.x + 4
+		band.reset_size(); await get_tree().process_frame
+		if is_instance_valid(c): c.custom_minimum_size.y = c.get_line_count() * 34.0 - 4.0; band.reset_size() # as abas em duas linhas empurram a bandeja, não os cartões
+		if is_instance_valid(r): r.scroll_horizontal = roundi(float(pos) / PASSO) * PASSO; for b in st: b.visible = o.get_combined_minimum_size().x > r.size.x + 4
 		return
 	var f := _fila()
 	for q in m.it: # ruas, zonas, destruir, explorar: blocos com desenho
@@ -318,23 +350,28 @@ func _fila() -> HFlowContainer: var f := HFlowContainer.new(); f.add_theme_const
 static func _curto(t: String) -> String: return {"Primeiros passos": "Início", "Ensino e cultura": "Ensino", "Cheias e secas": "Águas"}.get(t, t)
 static var antigo := false # antes da praça ajardinada, a ermida é de madeira
 static func _foto(k: String, t: Vector2) -> Control:
-	var p := "res://interface/obras/%s.webp" % {"pal": "forte", "": "fazenda", "ermida": "ermida_m" if antigo else "ermida"}.get(k, k); if not ResourceLoader.exists(p): return null
+	var p := "res://interface/pequenas/%s.webp" % {"pal": "forte", "": "fazenda", "ermida": "ermida_m" if antigo else "ermida"}.get(k, k); if not ResourceLoader.exists(p): return null
 	var i := TextureRect.new(); i.texture = load(p); i.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; i.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; i.custom_minimum_size = t; i.mouse_filter = Control.MOUSE_FILTER_IGNORE; return i
 func _bloco(b: Dictionary, ds: Dictionary, ic: String, f: String) -> Button:
 	var n := bot("", func(): tocou.emit("bandeja", ds), "papel"); n.toggle_mode = b.on > 0; n.button_pressed = b.on > 0; n.disabled = b.off > 0; var c := Color.WHITE if b.on > 0 else (TINTA if not b.off > 0 else Color("#8f7f61")); var v := VBoxContainer.new(); v.set_anchors_preset(Control.PRESET_FULL_RECT); v.alignment = BoxContainer.ALIGNMENT_CENTER; v.add_theme_constant_override("separation", 0); v.mouse_filter = Control.MOUSE_FILTER_IGNORE; n.add_child(v)
 	v.add_child(ico("cadeado" if b.off > 0 else ic, 26, c)); var t := rot("Ofícios e indústria" if str(b.t) == "Oficinas e indústria" else b.t, 15 if f != "zona" else 13, c); t.add_theme_font_override("font", letra("sans700")); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(t); var x := str(b.d); n.tooltip_text = x; var w := 118.0
 	if x != "" and f != "zona": var e := rot(x.get_slice(";", 0) if f != "expl" else x.get_slice(" e ", 0), 12, Color(c, 0.8)); e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; e.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; e.max_lines_visible = 2; e.custom_minimum_size.x = 128; v.add_child(e); w = 148.0; v.offset_left = 9; v.offset_right = -9
 	n.custom_minimum_size = Vector2(108.0 if f == "zona" else w, 66 if f == "zona" else 92); return n
-func cartao(b: Dictionary, ds: Dictionary) -> Button: # uma construção: foto, nome e preço
-	var n := bot("", func(): tocou.emit("bandeja", ds), "papel"); n.disabled = b.off > 0; n.toggle_mode = b.on > 0; n.button_pressed = b.on > 0; n.custom_minimum_size = Vector2(150, 168); n.clip_contents = true; var c := Color.WHITE if b.on > 0 else (TINTA if not b.off > 0 else Color("#8f7f61")); var v := coluna(3); v.set_anchors_preset(Control.PRESET_FULL_RECT); v.offset_left = 7; v.offset_right = -7; v.offset_top = 7; v.mouse_filter = Control.MOUSE_FILTER_IGNORE; n.add_child(v); n.mouse_filter = Control.MOUSE_FILTER_PASS
-	var f := _foto(str(ds.get("s", "")), Vector2(136, 80)); if f == null: f = Control.new(); f.custom_minimum_size = Vector2(140, 82); f.mouse_filter = Control.MOUSE_FILTER_IGNORE; var i := ico(ICO_S.get(str(ds.get("s", "")), "obra"), 40, c); i.set_anchors_preset(Control.PRESET_CENTER); f.add_child(i)
-	v.add_child(f); if b.off > 0: f.modulate = Color(0.72, 0.70, 0.66); var cd := ico("cadeado", 22, CLARO); cd.position = Vector2(110, 4); f.add_child(cd)
-	var t := rot(b.t, 15, c); t.add_theme_font_override("font", letra("sans700")); t.clip_text = true; t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; v.add_child(t); var d := str(b.d); n.tooltip_text = b.t + ("\n" + d if d != "" else "")
-	var re := RegEx.create_from_string("([\\d.]+) contos, (\\d+) m"); var a := re.search(d)
-	if a: # preço com desenhos: contos, meses e materiais
-		var l1 := linha(4); l1.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.add_child(l1); var o := Color("#9a5f0c") if not b.on > 0 else OURO; l1.add_child(ico("contos", 15, o)); l1.add_child(rot(a.get_string(1), 14, c)); var es := Control.new(); es.custom_minimum_size.x = 6; l1.add_child(es); l1.add_child(ico("relogio", 15, o)); l1.add_child(rot(a.get_string(2) + " meses", 14, c)); var l2 := linha(4); l2.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.add_child(l2)
-		for q in RegEx.create_from_string("([^\\d,\\n(]+) ([\\d.]+) \\(há ([\\d.]+)\\)").search_all(d): var k: Variant = BENS.find_key(q.get_string(1).strip_edges()); var falta := int(q.get_string(3).replace(".", "")) < int(q.get_string(2).replace(".", "")); var mi := TextureRect.new(); mi.texture = load("res://interface/bens/%s.png" % (k if k != null else "ped")); mi.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; mi.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; mi.custom_minimum_size = Vector2(22, 20); mi.mouse_filter = Control.MOUSE_FILTER_IGNORE; l2.add_child(mi); l2.add_child(rot(q.get_string(2), 14, (BRASA if not b.on > 0 else RUIM) if falta else c))
-	else: var e := rot(d.trim_prefix("falta: ").capitalize() if false else d, 12, Color(c, 0.85)); e.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; e.max_lines_visible = 2; e.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; e.custom_minimum_size.x = 138; v.add_child(e)
+func cartao(b: Dictionary, ds: Dictionary) -> Button: # uma construção: desenho pequeno, nome e preço. O resto fica na dica
+	var n := bot("", func(): tocou.emit("bandeja", ds), "papel"); n.disabled = b.off > 0; n.toggle_mode = b.on > 0; n.button_pressed = b.on > 0; n.custom_minimum_size = Vector2(PASSO - 8, 65); n.clip_contents = true; var c := Color.WHITE if b.on > 0 else (TINTA if not b.off > 0 else Color("#8f7f61"))
+	var l := linha(7); l.set_anchors_preset(Control.PRESET_FULL_RECT); l.offset_left = 7; l.offset_right = -7; l.offset_top = 4; l.offset_bottom = -7; l.mouse_filter = Control.MOUSE_FILTER_IGNORE; n.add_child(l)
+	var f := _foto(str(ds.get("s", "")), Vector2(58, 42)); if f == null: f = ico(ICO_S.get(str(ds.get("s", "")), "obra"), 30, c); f.custom_minimum_size.x = 58
+	f.size_flags_vertical = Control.SIZE_SHRINK_CENTER; l.add_child(f)
+	if b.off > 0: f.modulate = Color(0.78, 0.76, 0.72, 0.75)
+	var v := coluna(-1); v.alignment = BoxContainer.ALIGNMENT_CENTER; v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; v.mouse_filter = Control.MOUSE_FILTER_IGNORE; l.add_child(v)
+	var t := rot(b.t, 14, c); t.add_theme_font_override("font", letra("sans700")); t.clip_text = true; t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; v.add_child(t); var d := str(b.d); n.tooltip_text = b.t + ("\n" + d if d != "" else "")
+	var a := RegEx.create_from_string("([\\d.]+) contos, (\\d+) m").search(d)
+	if a == null:
+		var e := rot(d, 12, Color(c, 0.85)); e.clip_text = true; e.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; v.add_child(e); return n
+	var o := Color("#9a5f0c") if not b.on > 0 else OURO; var l1 := linha(3); l1.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.add_child(l1); l1.add_child(ico("contos", 13, o)); l1.add_child(rot(a.get_string(1), 13, c)); var es := Control.new(); es.custom_minimum_size.x = 4; l1.add_child(es); l1.add_child(ico("relogio", 13, o)); l1.add_child(rot(a.get_string(2) + " m", 13, c))
+	var fal := [] # só o material que falta: o que já há não pede atenção
+	for q in RegEx.create_from_string("([^\\d,\\n(]+) ([\\d.]+) \\(há ([\\d.]+)\\)").search_all(d): if int(q.get_string(3).replace(".", "")) < int(q.get_string(2).replace(".", "")): fal.append(q.get_string(1).strip_edges().to_lower())
+	if fal.size(): var e := rot("falta " + ", ".join(fal), 12, BRASA if not b.on > 0 else RUIM); e.clip_text = true; e.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; v.add_child(e)
 	return n
 var etq: Label; var zona_b: Button; const NOME_Z := {1: "Moradia", 2: "Comércio", 3: "Lavoura", 4: "Mata e bosque", 6: "Ofícios e indústria", 7: "Cemitério", 8: "Depósito de lixo"}
 var leg_z := false

@@ -16,6 +16,7 @@ const M := {
 	"cal": {t = "reboco", e = [2.4, 2.4], cinza = 1.0, sujeira = 0.8}, "pintada": {t = "reboco", n = "madeira", e = [0.9, 0.9], cinza = 1.0, relevo = 0.35, sujeira = 0.4}, "ferro": {t = "reboco", e = [1.0, 1.0], cinza = 1.0, asp = 0.62, sujeira = 0.0}, "aluminio": {t = "metal", e = [2.0, 2.0], cinza = 1.0, metal = 0.6, asp = 0.6, clara = 2.0, sujeira = 0.0},
 	"telha_solta": {t = "barro", e = [1.4, 1.4], cinza = 1.0, clara = 1.9, sujeira = 1.0},
 	"vela": {t = "reboco", n = "madeira", e = [1.6, 1.6], cinza = 1.0, relevo = 0.15, sujeira = 0.0, clara = 1.25},
+	"grama_lote": {t = "grama", n = "grama", e = [2.5, 2.5], emenda = 1.0, asp = 2.2, clara = 1.75, sujeira = 0.0}, "terra_lote": {t = "terra", n = "terra", e = [2.5, 2.5], emenda = 1.0, clara = 1.5, sujeira = 0.0},
 	"rocha": {e = [1.4, 1.4]}, "terra": {e = [2.5, 2.5], emenda = 1.0},
 }
 static var feitos := {}

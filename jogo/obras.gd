@@ -878,3 +878,91 @@ static func _bici(x: Dictionary) -> void: # estação de aluguel: totem e bicicl
 	for s in [-1, 1]:
 		x.m.barra("aluminio", Vector3(x.W * 0.05 + s * x.W * 0.34, 0, -x.P * 0.56), Vector3(x.W * 0.05 + s * x.W * 0.34, 2.5, -x.P * 0.56), 0.12, Color("#b9bec2"))
 	Publicos.arvo(x, Vector3(x.W * 0.40, 0, -x.P + 1.2), 4.0)
+
+# --- Logística ---
+static func _mulas(x: Dictionary) -> void: # estrebaria de baias abertas, cocho e cangalhas
+	var W: float = x.W; var P: float = x.P; var z := -P * 0.42; piso(x, "terra", Vector3.ZERO, W, P)
+	telheiro(x, Vector3(0, 0, z), W * 0.84, P * 0.34, 3.2, 6, {cob = "palha" if x.ano < 1700 else "telha", inc = 0.62})
+	bl(x, Vector3(-W * 0.33, 0, z - 0.3), W * 0.17, P * 0.32, 3.0, ["p", ".", ".", "."], {par = "taipa", c = Color.WHITE})
+	x.m.caixa("taipa", Vector3(W * 0.08, 0, z - P * 0.33), Vector3(W * 0.66, 2.9, 0.24), Color.WHITE)
+	for k in 5:
+		var X := -W * 0.22 + k * W * 0.145
+		x.m.caixa("tabua", Vector3(X, 0, z - P * 0.18), Vector3(0.12, 1.5, P * 0.27), T)
+		if k < 4:
+			x.m.caixa("tabua", Vector3(X + W * 0.072, 0.5, z - P * 0.305), Vector3(W * 0.12, 0.45, 0.5), TM)
+			if not x.lg: _animal(x, Vector3(X + W * 0.072, 0, z - P * 0.13), PI / 2 + 0.08 * (k - 1.5), "cavalo", ["#6b4a34", "#4a3526", "#8a6a4a", "#5a4a40"][k])
+	if not x.lg:
+		x.m.caixa("tabua", Vector3(W * 0.2, 0, -P * 0.17), Vector3(3.0, 0.55, 0.8), TM); x.m.quad("espelho", Vector3(W * 0.2 - 1.35, 0.48, -P * 0.17 + 0.28), Vector3(W * 0.2 + 1.35, 0.48, -P * 0.17 + 0.28), Vector3(W * 0.2 + 1.35, 0.48, -P * 0.17 - 0.28), Vector3(W * 0.2 - 1.35, 0.48, -P * 0.17 - 0.28))
+		Publicos.veic(x, "tropa_mulas", Vector3(-W * 0.10, 0.06, -P * 0.10), 0.0); Publicos.carga(x, Vector3(W * 0.36, 0, z + 1.2), 7)
+		for k in 3: x.m.caixa("palha", Vector3(-W * 0.30 + k * 0.9, 0, -P * 0.88), Vector3(0.8, 0.6 + 0.5 * (k % 2), 1.4), Color(1.0, 0.92, 0.7))
+	var C: float = W / 2 - 0.5; for s in [-1, 1]: cerca(x, Vector3(s * C, 0, z - P * 0.34), Vector3(s * C, 0, -P + 0.5))
+	cerca(x, Vector3(-C, 0, -P + 0.5), Vector3(C, 0, -P + 0.5))
+static func _animal(x: Dictionary, o: Vector3, giro: float, t: String, c: String) -> void:
+	var t0: Transform3D = x.m.T; x.m.T = t0 * Transform3D(Basis(Vector3.UP, giro), o); Veiculos.bicho(x.m, Vector3.ZERO, t, Color(c)); x.m.T = t0
+static func _roda_solta(x: Dictionary, o: Vector3, R: float) -> void: Veiculos.roda(x.m, o + Vector3(0, R, 0), R, "tabua", Veiculos.TAB, 8)
+static func _cocheira(x: Dictionary) -> void: # telheiro dos carros de boi; depois, cocheira de tijolo com portões em arco
+	var W: float = x.W; var P: float = x.P
+	if x.nv == 0:
+		piso(x, "terra", Vector3.ZERO, W, P); telheiro(x, Vector3(W * 0.08, 0, -P * 0.34), W * 0.72, P * 0.40, 3.8, 4, {cob = "telha", inc = 0.55, e = 0.3}); bl(x, Vector3(-W * 0.36, 0, -P * 0.34), W * 0.2, P * 0.36, 3.2, ["p", ".", ".", "j"], {par = "reboco_rustico"}); tel(x, Vector3(-W * 0.36, 3.2, -P * 0.34), W * 0.2, P * 0.36, "duas", {inc = 0.5})
+		for k in 2: Publicos.veic(x, "carro_boi", Vector3(W * (-0.06 + 0.3 * k), 0.05, -P * 0.52), PI / 2 * -1.0)
+		Publicos.veic(x, "carro_boi", Vector3(-W * 0.02, 0.05, -P * 0.13), 0.0)
+		if not x.lg: for k in 3: _roda_solta(x, Vector3(-W * 0.20 + k * 0.5, 0, -P * 0.33), 0.62)
+		gado(x, Vector3(0, 0, -P * 0.87), 4, 3.0); var C := W / 2 - 0.5; for s in [-1, 1]: cerca(x, Vector3(s * C, 0, -P * 0.76), Vector3(s * C, 0, -P + 0.5))
+		cerca(x, Vector3(-C, 0, -P + 0.5), Vector3(C, 0, -P + 0.5)); cerca(x, Vector3(-C, 0, -P * 0.76), Vector3(C, 0, -P * 0.76)); return
+	piso(x, "paralelo", Vector3.ZERO, W, P); galp(x, Vector3(0, 0, -P * 0.34), W * 0.86, P * 0.6, 5.4, ["gjgjg", "jjj", "jjj", "jjj"], {par = "tijolo_velho", c = Color.WHITE, arco = 0.9, cob = "telha"})
+	Publicos.letreiro(x, Vector3(0, 6.1, -P * 0.34 + 0.14), W * 0.34, 0.8, Color("#4a2f1c"))
+	Publicos.veic(x, "carroca", Vector3(-W * 0.18, 0.06, -P * 0.14), 0.0); Publicos.veic(x, "carroca", Vector3(W * 0.28, 0.06, -P * 0.20), PI / 2 * -1.0)
+	if not x.lg: for k in 2: _roda_solta(x, Vector3(W * 0.10 + k * 1.3, 0, -P * 0.33 + 0.15), 0.66)
+	Publicos.carga(x, Vector3(-W * 0.40, 0, -P * 0.27), 7)
+static func _conteiner(x: Dictionary, o: Vector3, giro := 0.0, c := Color("#b5482e")) -> void:
+	var t0: Transform3D = x.m.T; x.m.T = t0 * Transform3D(Basis(Vector3.UP, giro), o); x.m.caixa("zinco", Vector3.ZERO, Vector3(6.1, 2.6, 2.44), c)
+	if not x.lg: for s in [-1, 1]: x.m.caixa("ferro", Vector3(s * 3.0, 0, 0), Vector3(0.14, 2.66, 2.5), c.darkened(0.35))
+	x.m.T = t0
+static func _patiocg(x: Dictionary) -> void: # três linhas, plataforma coberta e guindaste de pórtico
+	var W: float = x.W; var P: float = x.P; var novo: bool = x.ano >= 1965; piso(x, "rocha", Vector3.ZERO, W, P, Color(0.86, 0.82, 0.76)); piso(x, "asfalto" if novo else "paralelo", Vector3(0, 0.02, 0), W, P * 0.24)
+	var zs := [-P * 0.60, -P * 0.76, -P * 0.92]; for z in zs: trilho(x, Vector3(-W / 2 + 0.3, 0, z), Vector3(W / 2 - 0.3, 0, z))
+	x.m.caixa("cantaria", Vector3(-W * 0.10, 0, -P * 0.38), Vector3(W * 0.66, 1.0, P * 0.24), PEDRA); var h := 4.2
+	telheiro(x, Vector3(-W * 0.10, 1.0, -P * 0.27), W * 0.62, P * 0.22, h, 7, {cob = "zinco", mat = "ferro", cp = FERRO, inc = 0.3}); bl(x, Vector3(-W * 0.34, 1.0, -P * 0.29), W * 0.13, P * 0.18, 3.6, ["pj", "j", "jj", "j"], {par = "tijolo_velho", c = Color.WHITE})
+	Publicos.carga(x, Vector3(-W * 0.08, 1.0, -P * 0.36), 12); Publicos.carga(x, Vector3(W * 0.10, 1.0, -P * 0.40), 8)
+	for q in 2: for k in 3 - q: var X := -W * 0.30 + k * 11.8 + q * 6.0; if X < W / 2 - 6.0: Publicos.veic(x, "vagao" if not novo else "vagao_novo", Vector3(X, 0.3, zs[q]), 0.0)
+	for k in 2: var X := -W * 0.28 + k * 12.5; if not novo: _vagonete(x, Vector3(X, 0.3, zs[2]))
+	var gx: float = W * 0.33; for s in [-P * 0.20, -P * 0.97]: for e in [-1, 1]: x.m.barra("ferro", Vector3(gx + e * 2.2, 0, s), Vector3(gx + e * 0.5, 8.0, s), 0.3, Color("#3c4a50") if not novo else Color("#d9a520"))
+	for e in [-0.5, 0.5]: x.m.barra("ferro", Vector3(gx + e, 8.1, -P * 0.16), Vector3(gx + e, 8.1, -P * 0.99), 0.42, Color("#3c4a50") if not novo else Color("#d9a520"))
+	x.m.caixa("pintada", Vector3(gx, 7.2, zs[0]), Vector3(1.6, 1.0, 1.6), Color("#7a2f24")); x.m.barra("ferro", Vector3(gx, 7.2, zs[0]), Vector3(gx, 4.0, zs[0]), 0.06, FERRO)
+	if novo: _conteiner(x, Vector3(gx, 1.5, zs[0]), 0.0); for k in 3: _conteiner(x, Vector3(W * 0.12 - k * 6.6, 0.3, zs[2]), 0.0, [Color("#2f6f9a"), Color("#b5482e"), Color("#4f7a3a")][k])
+	else: x.m.caixa("tabua", Vector3(gx, 2.8, zs[0]), Vector3(1.6, 1.2, 1.4), T)
+	Publicos.veic(x, "carroca" if x.ano < 1915 else ("caminhao_velho" if x.ano < 1957 else "caminhao"), Vector3(W * 0.10, 0.08, -P * 0.12), 0.0)
+static func _vagonete(x: Dictionary, o: Vector3) -> void: # vagão aberto com toras
+	if x.cx: return
+	if not x.lg: for X in [-2.6, 2.6]: for s in [-1, 1]: Veiculos.roda(x.m, o + Vector3(X, 0.42, s * 0.72), 0.42, "ferro", FERRO, 0)
+	x.m.caixa("tabua", o + Vector3(0, 0.7, 0), Vector3(8.4, 0.3, 2.3), TM)
+	for k in 5: x.m.barra("madeira", o + Vector3(-3.8, 1.25 + (0.42 if k > 2 else 0.0), (-0.7 + k * 0.7) if k < 3 else (-0.35 + (k - 3) * 0.7)), o + Vector3(3.8, 1.25 + (0.42 if k > 2 else 0.0), (-0.7 + k * 0.7) if k < 3 else (-0.35 + (k - 3) * 0.7)), 0.44, Color(0.85, 0.7, 0.55), 0.44)
+static func _garagem(x: Dictionary) -> void: # galpão com portões, bomba de gasolina e caminhões no pátio; depois, docas e carretas
+	var W: float = x.W; var P: float = x.P
+	if x.nv == 0:
+		piso(x, "paralelo" if x.ano < 1950 else "asfalto", Vector3.ZERO, W, P); galp(x, Vector3(-W * 0.06, 0, -P * 0.42), W * 0.80, P * 0.54, 6.0, ["ggggg", "jjj", "jjjjj", "jjj"], {par = "tijolo_velho", c = Color.WHITE, cob = "zinco", inc = 0.35})
+		Publicos.letreiro(x, Vector3(-W * 0.06, 6.7, -P * 0.42 + 0.14), W * 0.30, 0.9, Color("#8a2f22"))
+		for k in 3: Publicos.veic(x, "caminhao_velho" if x.ano < 1957 else "caminhao", Vector3(-W * 0.30 + k * W * 0.17, 0.06, -P * 0.24), PI / 2 * -1.0, [Color("#3f5f4a"), Color("#7a2f24"), Color("#2f4a66")][k])
+		if not x.lg: # bomba de gasolina e tambores
+			x.m.torno("pintada", Vector3(W * 0.36, 0, -P * 0.2), [Vector2(0.34, 0), Vector2(0.34, 0.2), Vector2(0.24, 0.24), Vector2(0.24, 1.7), Vector2(0, 1.72)], 12, Color("#b32f24")); x.m.torno("luz", Vector3(W * 0.36, 1.75, -P * 0.2), [Vector2(0, 0), Vector2(0.24, 0.14), Vector2(0.24, 0.34), Vector2(0, 0.48)], 12, Color("#f5efd8"))
+			for k in 6: x.m.torno("ferro", Vector3(W * 0.42 + 0.7 * (k % 2) - 0.4, 0, -P * (0.5 + 0.07 * (k / 2))), [Vector2(0.3, 0), Vector2(0.3, 0.9), Vector2(0, 0.9)], 10, Color(["#7a3a24", "#3a4a55"][k % 2]))
+		return
+	_docas(x, Vector3(-W * 0.02, 0, -P * 0.40), W * 0.90, P * 0.57, 8.0, 5, Color("#e3e5e4"), Color("#b5482e"))
+static func _docas(x: Dictionary, o: Vector3, w: float, p: float, h: float, n: int, c: Color, faixa: Color) -> void: # armazém de docas, com um caminhão em vaga sim, vaga não
+	var m: Malha = x.m; piso(x, "asfalto", Vector3.ZERO, x.W, x.P); bl(x, o, w, p, h, [".....", "..", ".....", ".."], {par = "metal", c = c, antiga = false}); Publicos.plat(x, o + Vector3(0, h, 0), w, p, 0.8, faixa, false)
+	m.caixa("metal", o + Vector3(0, h - 1.5, 0.04), Vector3(w + 0.1, 0.9, 0.12), faixa); m.caixa("aluminio", o + Vector3(0, 4.5, 1.1), Vector3(w * 0.94, 0.16, 2.2), Color("#9aa2a6")); m.caixa("concreto", o + Vector3(0, 0, 0.16), Vector3(w * 0.94, 1.1, 0.34), CON)
+	for k in n:
+		var X := o.x - w * 0.47 + (k + 0.5) * w * 0.94 / n; m.caixa("aluminio", Vector3(X, 1.15, o.z + 0.1), Vector3(2.8, 3.1, 0.2), Color("#7d868a")); if x.lg: continue
+		m.caixa("borracha", Vector3(X, 4.2, o.z + 0.28), Vector3(3.3, 0.35, 0.5), Color("#1d2022")); for s in [-1, 1]: m.caixa("borracha", Vector3(X + s * 1.55, 1.1, o.z + 0.28), Vector3(0.3, 3.2, 0.5), Color("#1d2022"))
+		m.quad("cal", Vector3(X + 2.1, 0.08, o.z + 7.0), Vector3(X + 2.24, 0.08, o.z + 7.0), Vector3(X + 2.24, 0.08, o.z + 0.5), Vector3(X + 2.1, 0.08, o.z + 0.5), Color.WHITE)
+	for k in n: if k % 2 == 0: Publicos.veic(x, "caminhao", Vector3(o.x - w * 0.47 + (k + 0.5) * w * 0.94 / n, 0.06, o.z + 4.3), PI / 2 * -1.0, [Color("#eef0ee"), Color("#2f6f9a"), Color("#c9952e")][(k / 2) % 3])
+	Publicos.letreiro(x, o + Vector3(-w * 0.28, h - 1.55, 0.14), w * 0.26, 1.0, faixa.darkened(0.3))
+static func _galpaolog(x: Dictionary) -> void: # caixa comprida com muitas docas, pátio de contêineres; depois, mais alta, com painéis no telhado
+	var W: float = x.W; var P: float = x.P; var h: float = 11.0 + 5.0 * x.nv; var azul := Color("#2f6f9a") if x.nv == 0 else Color("#1f8a6a"); var o := Vector3(-W * 0.05, 0, -P * 0.38); var w := W * 0.82; var p := P * 0.58
+	_docas(x, o, w, p, h, 9, Color("#eceeed"), azul)
+	bl(x, Vector3(W * 0.41, 0, -P * 0.40), W * 0.11, P * 0.3, 7.0, ["mm", "mmm", "m", "."], {par = "vidro_alto" if false else "concreto", c = Color("#dfe3e2"), antiga = false}); Publicos.plat(x, Vector3(W * 0.41, 7.0, -P * 0.40), W * 0.11, P * 0.3, 0.6, azul, false)
+	if x.nv > 0:
+		for i in 8: for j in 3: var q := Vector3(o.x - w * 0.42 + i * w * 0.12, h + 0.3, o.z - p * (0.16 + 0.28 * j)); x.m.quad("vidro_carro", q + Vector3(-w * 0.05, 0, p * 0.10), q + Vector3(w * 0.05, 0, p * 0.10), q + Vector3(w * 0.05, 1.0, -p * 0.10), q + Vector3(-w * 0.05, 1.0, -p * 0.10), Color("#1d3350"))
+	else: for i in 6: x.m.caixa("aluminio", Vector3(o.x - w * 0.38 + i * w * 0.15, h + 0.1, o.z - p * 0.5), Vector3(1.6, 1.1, 1.6), Color("#aab2b6"))
+	for k in 4: _conteiner(x, Vector3(W * 0.42, 0.05 + 2.65 * (k / 3), -P * 0.78 - 2.9 * (k % 3) * 0.95), 0.0, [Color("#b5482e"), Color("#2f6f9a"), Color("#4f7a3a"), Color("#c9952e")][k])
+	Publicos.veic(x, "caminhao", Vector3(-W * 0.25, 0.06, -P * 0.07), 0.0); Publicos.veic(x, "caminhao", Vector3(W * 0.30, 0.06, -P * 0.07), PI, Color("#2f6f9a"))

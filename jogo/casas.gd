@@ -374,10 +374,13 @@ static func loja(x: Dictionary) -> void:
 			m.caixa(x.d.par if x.d.par in PINTAVEL else "reboco", Vector3(0, y, -0.12), Vector3(w, 1.15, 0.24), x.c, "fdetc"); var fw := w * 0.4; m.caixa(x.d.par if x.d.par in PINTAVEL else "reboco", Vector3(0, y + 1.15, -0.12), Vector3(fw, 0.6, 0.24), x.c, "fdetc"); m.caixa("cal", Vector3(0, y + 1.75, -0.12), Vector3(fw + 0.2, 0.12, 0.36), Color(x.d.mold, 0.9)); m.caixa("cal", Vector3(0, y + 1.1, -0.1), Vector3(w + 0.06, 0.12, 0.34), Color(x.d.mold, 0.9)); teto(x, Vector3(0, 0, -0.3), w, p - 0.3, y, "duas", {"inc": 0.28})
 			for k in 5: m.torno("cal", Vector3(lerpf(-w / 2 + 0.2, w / 2 - 0.2, k / 4.0), y + 1.2 + (0.65 if k == 2 else 0.0), -0.1), [Vector2(0.09, 0), Vector2(0.07, 0.12), Vector2(0.17, 0.3), Vector2(0.1, 0.5), Vector2(0, 0.62)], 8, Color(x.d.mold, 0.9)) if not x.lg else null
 	else: teto(x, Vector3.ZERO, w, p, y, "laje" if x.d.cob != "telha" else "duas", {"plat": r.randf_range(0.7, 1.3), "inc": 0.4}); m.caixa("aluminio", Vector3(w * 0.25, y + 0.12, -p * 0.7), Vector3(1.1, 0.9, 1.1), Color("#d5d8d6")); caixa_dagua(m, Vector3(-w * 0.3, y + 0.1, -p * 0.75), x.lg)
+	if x.d.get("rm", "") != "": cl = Color(Ramo.COR.get(x.d.rm, "#5a4a3a")).lightened(0.08)
 	# letreiro, toldo e o que cada ramo põe na calçada
 	if mod in ["Loja conceito", "Joalheria", "Butique"]: placa(x, Vector3(0, h - 0.62, 0.1), w * 0.4, 0.42, Color("#1f2326")); m.caixa(x.d.par if x.d.par in PINTAVEL else "reboco", Vector3(0, h - 0.95, 0.35), Vector3(w * 0.94, 0.1, 0.8), x.c)
 	else: placa(x, Vector3(0, h - 0.68, 0.07), w * (0.62 if velha else 0.94), 0.5 if velha else 0.62, cl)
-	if mod in ["Padaria", "Botequim", "Mercadinho", "Café com mesas na calçada", "Armazém de bairro", "Lanchonete de esquina"] and r.randf() < 0.75: Predio.toldo(m, 0, w * 0.9, h - 1.0, cl)
+	if mod in ["Padaria", "Botequim", "Mercadinho", "Café com mesas na calçada", "Armazém de bairro", "Lanchonete de esquina"] and x.d.get("rm", "") == "" and r.randf() < 0.75: Predio.toldo(m, 0, w * 0.9, h - 1.0, cl)
+	if x.d.get("rm", "") in Ramo.TOLDO and r.randf() < 0.75: Predio.toldo(m, 0, w * 0.9, h - 1.0, cl)
+	if x.d.get("rm", "") != "": return # a mercadoria da calçada vem do ramo (ramo.gd)
 	match mod:
 		"Botequim", "Lanchonete de esquina", "Café com mesas na calçada", "Padaria": for k in 3: mesa(x, Vector3(-w * 0.32 + k * w * 0.32, 0, 1.05), cor(r, ["#e9e4d6", "#c8574a", "#e2c04a", "#7a5a3c"]), false)
 		"Mercadinho", "Armazém de bairro", "Mercado da esquina com moradia":
