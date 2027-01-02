@@ -50,6 +50,7 @@ func solta(n: String, p: Vector3, db := 0.0, agudo := 1.0) -> bool: # um ruído 
 
 # ---------------------------------------------------------------- música
 func epoca(n: int) -> void: nivel = n; toca("epoca", 2.0); alvo_m = ""; silencio = 7.0; _some(2.0)
+func do_inicio() -> void: alvo_m = "menu"; pede = ""; silencio = 0.3; _some(0.25) # a abertura e o tema começam juntos
 func _some(seg: float) -> void: for p in M: if p.playing: var t := create_tween(); t.tween_property(p, "volume_db", -60.0, seg).set_ease(Tween.EASE_IN); t.tween_callback(p.stop)
 func _comeca(n: String, seg := 0.05) -> void:
 	peca = n; pede = ""; _some(3.0); qual = 1 - qual; var p: AudioStreamPlayer = M[qual]; var s: AudioStreamOggVorbis = load("res://som/musica/%s.ogg" % n); s.loop = false; p.stream = s; p.volume_db = -40.0 if seg > 0.1 else 0.0; p.play()

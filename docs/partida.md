@@ -1,4 +1,4 @@
-# A partida jogável (versão 0.20)
+# A partida jogável (versão 0.21)
 
 O jogo tem duas partes que conversam por linhas de texto (JSON):
 
@@ -112,3 +112,10 @@ Prédios públicos, palacetes e prédios antigos em `jogo/publicos.gd`; obras, p
 - `regras/viaduto.js`: `S.vd`; `planoVd(i)` acha o cruzamento a até 8 quadras e exige 5 quadras de avenida de cada lado; cruzamentos próximos entram no mesmo viaduto. `vagaVd()` entra em `transito()`. `listaVd()` vai na chave `vdt`.
 - `jogo/elevado.gd` desenha e dá a altura (`alto()`); `cidade.gd` guarda `elev` e `elev_c` (quadra → viaduto); em `vida.gd`, `a.cima` diz se o carro sobe. Teste: `testes/viaduto.js`.
 - `jogo/passeio.gd`: jardim com `m` 1, portão virado para a via mais perto. `Ruas.poste_oleo()` e `poste_gas()` para `luz` 1 e 2; o material `luz_gas` acende esverdeado.
+
+## Ruas arborizadas, galeria, abertura e instalador (0.21)
+- `regras/arborizar.js`: `S.arb` guarda as quadras; `ruaReta(i)` pega a rua inteira, a prumo, e atravessa os cruzamentos. A chave `arb` leva a lista. O desenho está em `_grama_rua()` (canteiro corrido e calçada mais larga) e em `_mata()` (árvores) de `jogo/cidade.gd`. Teste: `testes/arborizar.js`.
+- Árvores de avenida e de calçada: `Arvore.podada()`, copas `poda_bola`, `poda_sol` e `poda_cubo` (índices 8 a 13 de `cid.arv`), mais a palmeira. Um formato por rua. Os índices 0 a 7 são as árvores da mata.
+- Galeria: comando `galeria` das regras e `jogo/galeria.gd`. As fotos dos 108 modelos saem da cena `fotos_modelos` do estúdio, na ordem de `BIB`, para `interface/modelos/`. Modelo novo em `casas.js` pede foto nova, porque o número é a posição na lista.
+- Abertura: `jogo/abertura.gd` toca `interface/abertura.ogv` e escreve o ano e o nome por cima. O filme é gravado pelo próprio jogo com `ferramentas/filme/faz.sh`: `vitrine.js` diz o que nasce em cada ano e `grava.gd` move a câmera. As marcas de tempo (`ANOS`) existem nos dois arquivos e têm de ser iguais. A opção fica em `opcoes.json` (`abre`).
+- Instalador: `ferramentas/instalador/windows.nsi` (NSIS, só para o usuário, sem senha de administrador) e `dmg.py` (xorriso mais compressão UDZO). `gera.sh` faz os dois. Nenhum é assinado por certificado: o Windows mostra o aviso do SmartScreen e o Mac pede o `xattr`.

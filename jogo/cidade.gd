@@ -13,7 +13,7 @@ func limpa() -> void:
 	espera()
 	for c in get_children(): if c != selos: c.queue_free()
 	bandos.limpa(); naval.limpa(); santo = {}; monturo = {}; santo_n = []
-	pred = {}; blocos = {}; via_nos = {}; via_m = {}; mata_m = {}; capim = {}; ocupa = {}; mata_suja = {}; via_suja = {}; verdes = {}; elev = {}; elev_c = {}; ald_n = []; com_n = []; praca_n = null; praca_nv = 0; roca_m = {}; roca_s = {}; clareira = {}; mata = PackedByteArray(); sab = PackedByteArray(); mostra_selos(); lampadas = []
+	pred = {}; blocos = {}; via_nos = {}; via_m = {}; mata_m = {}; capim = {}; ocupa = {}; mata_suja = {}; via_suja = {}; verdes = {}; arb = {}; elev = {}; elev_c = {}; ald_n = []; com_n = []; praca_n = null; praca_nv = 0; roca_m = {}; roca_s = {}; clareira = {}; mata = PackedByteArray(); sab = PackedByteArray(); mostra_selos(); lampadas = []
 	if arv.is_empty(): prepara()
 func espera() -> void:
 	for t in tarefas: WorkerThreadPool.wait_for_task_completion(t.id)
@@ -22,13 +22,14 @@ func espera() -> void:
 func prepara() -> void: # árvores e moitas, feitas uma vez
 	for k in Materiais.M: Materiais.de(k)
 	for k in ["fachada", "guarda", "vidro", "vidro_alto", "vidro_loja", "vidro_antigo"]: Materiais.de(k)
-	var J := []; for e in ["mangueira", "oiti", "ipe", "palmeira"]: for v in 2: for q in [0.3, 0.1]: J.append([e, v + 5, q])
+	var J := []; for e in ["mangueira", "oiti", "ipe", "palmeira", "poda_bola", "poda_sol", "poda_cubo"]: for v in 2: for q in [0.3, 0.1]: J.append([e, v + 5, q])
 	var R := []; R.resize(J.size()); var g := WorkerThreadPool.add_group_task(func(i): var m := Malha.new(); Arvore.constroi(m, J[i][0], J[i][1], J[i][2]); R[i] = m, J.size()); WorkerThreadPool.wait_for_group_task_completion(g)
 	for i in range(0, J.size(), 2): arv.append([R[i].pronta(Materiais.de), R[i + 1].pronta(Materiais.de)])
 	moitas = [Plantas.moita(10, 0.22, 0.0046, 0.18, 3, 0.0, 1), Plantas.moita(16, 0.8, 0.0064, 0.2, 3, 0.25, 2)]; mat_capim = ShaderMaterial.new(); mat_capim.shader = load("res://shaders/capim.gdshader")
 
 const SENT := [Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0), Vector2(0, -1)]
 var aves := {}
+var arb := {} # quadras de rua arborizada
 var elev := {}; var elev_c := {} # viadutos de avenida, e a que viaduto pertence cada quadra
 func _elevados(l: Array) -> void:
 	var novo := {}
@@ -78,6 +79,10 @@ func recebe(m: Dictionary) -> void:
 		var an := aves.duplicate(); aves = {}; for e in m.ave: aves[int(e[0])] = {d = int(e[1]), p = int(e[2]), c = int(e[3]), ab = int(e[4]) > 0}
 		for i in an: if str(aves.get(i, "")) != str(an[i]): _suja_ave(i)
 		for i in aves: if not an.has(i): _suja_ave(i)
+	if m.has("arb"):
+		var an := arb; arb = {}; for e in m.arb: arb[int(e)] = true
+		for i in an: if not arb.has(i): _suja_ave(i)
+		for i in arb: if not an.has(i): _suja_ave(i)
 	if m.has("vdt"): _elevados(m.vdt)
 	centro = int(m.cen); praca = int(m.pz); quinas = []
 	if praca: var c := (Vector2(Mapa.X(centro), Mapa.Y(centro)) + Vector2(0.5, 0.5)) * L; for q in [Vector2(-2, -2), Vector2(2, -2), Vector2(2, 2), Vector2(-2, 2)]: quinas.append(c + q * L)
@@ -417,7 +422,7 @@ func _encontro(i: int) -> bool: # cruzamento ou ponta: trilha que chega à rua n
 func _no_largo(i: int) -> bool: return praca and maxi(absi(Mapa.X(i) - Mapa.X(centro)), absi(Mapa.Y(i) - Mapa.Y(centro))) <= 1
 func _vizinhos(i: int) -> Array:
 	var l := []; var g := _graus(i)
-	for j in g: if j > i and not _no_largo(j): l.append([via_nos[j].p, via_nos[j].t, _rumo(i, j), -_rumo(j, i), _encontro(j)])
+	for j in g: if j > i and not _no_largo(j): l.append([via_nos[j].p, via_nos[j].t, _rumo(i, j), -_rumo(j, i), _encontro(j), arb.has(i) and arb.has(j)])
 	return l
 
 const PISO := ["", "borda", "borda", "borda", "paralelo", "asfalto"]
@@ -515,6 +520,7 @@ static func ruas(m: Malha, l: Array) -> void:
 			if t2 < 4: tira(m, "estrada", P, w2, y2, Color(1, 0, 0) if t2 == 3 else Color(0, 1, 0), v[2], v[3], float((int(q.p.x) * 7 + int(q.p.y) * 13) % 97), 0.0 if q.enc else 1.0, 0.0 if v[4] else 1.0)
 			else: tira(m, PISO[t2], P, w2, y2, Color.WHITE, v[2], v[3])
 			if t2 == 5 and not (q.vz.size() > 2 and v[4]): var d: Vector2 = (v[0] - q.p); faixa(m, "cal", q.p + d * 0.3, q.p + d * 0.62, 0.13, 0.13, Color(0.92, 0.92, 0.9) if q.get("mu1", false) else Color(0.9, 0.7, 0.2))
+			if t2 >= 4 and v[5]: _grama_rua(m, P, w2, q.enc, v[4], "cais" if t2 == 4 else "concreto", y2)
 			var me: Vector2 = (q.p + v[0]) / 2
 			if (Mapa.tipo(me.x, me.y) < 2 and not Mapa.a_vau(me.x, me.y)) or (Mapa.tipo(q.p.x, q.p.y) < 2 and not Mapa.a_vau(q.p.x, q.p.y)): _ponte(m, q.p, v[0], w2 + 1.0, t2)
 		if q.enc and t > 2 and q.vz.size() > 1: _esquinas(m, q.p, q.vz)
@@ -524,6 +530,13 @@ static func ruas(m: Malha, l: Array) -> void:
 		if q.luz: var o: Vector2 = q.p + (Vector2(w / 2 + 1.0, w / 2 + 0.6) if not q.has("fora") else q.fora * (w / 2 + 1.0)); m.T = Transform3D(Basis(), Vector3(o.x, Mapa.sobre(o.x, o.y), o.y)); Cidade._poste(m, q.luz)
 		m.T = Transform3D.IDENTITY
 
+static func _grama_rua(m: Malha, P: PackedVector2Array, w: float, e0: bool, e1: bool, piso: String, y: float) -> void: # canteiro corrido entre a pista e a calçada, que fica mais larga
+	var a := P[0]; var b := P[-1]; var C := a.distance_to(b); var u := (b - a) / C; var s := Vector2(-u.y, u.x); var t0 := 5.6 if e0 else 0.0; var t1 := C - (5.6 if e1 else 0.0); if t1 - t0 < 2.0: return
+	for l in [-1.0, 1.0]:
+		var g: float = w / 2 + 0.78; var c: Vector2 = a + s * l * g; faixa(m, piso, a + u * t0 + s * l * (w / 2 + 1.95), a + u * t1 + s * l * (w / 2 + 1.95), 1.0, y - 0.047, Color.WHITE)
+		faixa(m, "grama", c + u * t0, c + u * t1, 1.15, y + 0.06, Color(0.84, 0.93, 0.74))
+		for k in [-0.62, 0.62]: var o: Vector2 = c + s * k; m.barra("cantaria", _alto(o + u * t0, y + 0.03), _alto(o + u * t1, y + 0.03), 0.1, Color(0.9, 0.88, 0.84), 0.14)
+		for q in [[t0, e0], [t1, e1]]: if q[1]: var o: Vector2 = c + u * q[0]; m.barra("cantaria", _alto(o - s * 0.62, y + 0.03), _alto(o + s * 0.62, y + 0.03), 0.1, Color(0.9, 0.88, 0.84), 0.14)
 static func _poste(m: Malha, n: int) -> void:
 	if n == 1: Ruas.poste_oleo(m, Vector3.ZERO)
 	elif n == 2: Ruas.poste_gas(m, Vector3.ZERO)
@@ -633,11 +646,20 @@ func _mata(k: Vector2i) -> void:
 			var s := 0.42 + h * 0.75; var T := Transform3D(Basis(Vector3.UP, h * 40.0).scaled(Vector3.ONE * s), Vector3(p.x, Mapa.altura(p.x, p.z) - 0.1, p.z)); var v: int = [0, 1, 2, 3, 6, 7, 0, 2, 4, 3][int(h * 1000) % 10]
 			for f in 2: if not D.has([v, f]): D[[v, f]] = []
 			D[[v, 0]].append(T); D[[v, 1]].append(T); continue
-		if aves.has(i) and i < aves[i].p and not elev_c.has(i) and aves[i].c == 0 and not aves[i].ab and via_nos.has(i) and via_nos.has(aves[i].p) and mini(via_nos[i].t, via_nos[aves[i].p].t) > 3: # árvores do canteiro: uma espécie por avenida
-			var ao: Vector2 = (via_nos[i].p + via_nos[aves[i].p].p) / 2; var linha: int = b if aves[i].d % 2 == 0 else a; var v: int = [6, 2, 4, 7][linha % 4]
-			var T := Transform3D(Basis(Vector3.UP, i * 1.7).scaled(Vector3.ONE * ([0.62, 0.40, 0.46, 0.60][linha % 4] + 0.08 * absf(sin(i * 3.1)))), Vector3(ao.x, Mapa.sobre(ao.x, ao.y) + 0.1, ao.y)); for f in 2:
+		if aves.has(i) and i < aves[i].p and not elev_c.has(i) and aves[i].c == 0 and not aves[i].ab and via_nos.has(i) and via_nos.has(aves[i].p) and mini(via_nos[i].t, via_nos[aves[i].p].t) > 3: # árvores do canteiro: uma espécie por avenida, ornamental, podada e sempre verde, por decisão do João
+			var ao: Vector2 = (via_nos[i].p + via_nos[aves[i].p].p) / 2; var linha: int = b if aves[i].d % 2 == 0 else a; var v: int = [8, 10, 12, 7][linha % 4]
+			var T := Transform3D(Basis(Vector3.UP, 0.0 if linha % 4 == 2 else i * 1.7).scaled(Vector3.ONE * ([1.18, 1.18, 1.18, 0.60][linha % 4] + 0.04 * absf(sin(i * 3.1)))), Vector3(ao.x, Mapa.sobre(ao.x, ao.y) + 0.1, ao.y)); for f in 2:
 				if not D.has([v, f]): D[[v, f]] = []
 				D[[v, f]].append(T)
+		if arb.has(i) and via_nos.has(i): # árvores da calçada, uma de cada lado, entre uma quadra e a próxima
+			for j in [i + 1, i + Mapa.W]:
+				if not arb.has(j) or not via_nos.has(j) or not (j in via_viz.get(i, [])) or mini(via_nos[i].t, via_nos[j].t) < 4: continue
+				var pa: Vector2 = via_nos[i].p; var pb: Vector2 = via_nos[j].p; var ru := (pb - pa).normalized(); var la := Vector2(-ru.y, ru.x); var li: int = b if j == i + 1 else a; var ev: int = [8, 10, 12, 11, 6][li % 5]
+				for z in [-1.0, 1.0]:
+					var o: Vector2 = pa.lerp(pb, 0.5 + 0.09 * z) + la * z * (LARG[mini(via_nos[i].t, via_nos[j].t)] / 2 + 0.78); var T := Transform3D(Basis(Vector3.UP, 0.0 if ev == 12 else i * 2.3 + z).scaled(Vector3.ONE * (([1.0, 1.0, 1.0, 1.0, 0.50][li % 5] as float) + 0.03 * absf(sin(i * 1.7 + z)))), Vector3(o.x, Mapa.sobre(o.x, o.y) + 0.1, o.y))
+					for f in 2:
+						if not D.has([ev, f]): D[[ev, f]] = []
+						D[[ev, f]].append(T)
 		if clareira.has(i) or santo.has(i) or monturo.has(i) or not mata[i] or not sab[i] or Mapa.ter[i] < 2: continue
 		for q in 3:
 			var h1 := fmod(sin(i * 12.9898 + q * 78.233) * 43758.5453, 1.0); var h2 := fmod(sin(i * 39.346 + q * 11.135) * 24634.6345, 1.0); var px := (a + 0.5 + h1 * 0.46) * L; var pz := (b + 0.5 + h2 * 0.46) * L; var e: int = [0, 1, 1, 0, 1, 0, 2, 1, 0, 3][absi(int(h1 * 1000.0)) % 10] if absf(h2) > 0.12 else 1; var v := e * 2 + (i + q) % 2; var s := 0.85 + absf(h1) * 0.55
@@ -746,7 +768,7 @@ func _verde(b: Dictionary) -> void:
 		var mi := MeshInstance3D.new(); mi.mesh = m.pronta(Materiais.de); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visibility_range_end = 700.0; no.add_child(mi)
 	for k in VERDES[b.k]:
 		var j := int(cel[k % cel.size()]); var p := (Vector2(Mapa.X(j), Mapa.Y(j)) + Vector2(r.randf_range(0.12, 0.88), r.randf_range(0.12, 0.88))) * L; if p.distance_to(c) < 5.0: p = c + (p - c).normalized() * 5.5
-		var v := r.randi() % arv.size()
+		var v := r.randi() % 8
 		for g in [[0, 0.0, 190.0], [1, 190.0, 0.0]]: var t := MeshInstance3D.new(); t.mesh = arv[v][g[0]]; t.visibility_range_begin = g[1]; t.visibility_range_end = g[2]; t.position = Vector3(p.x, Mapa.altura(p.x, p.y) - 0.1, p.y); t.rotation.y = r.randf() * TAU; t.scale = Vector3.ONE * r.randf_range(0.8, 1.1); no.add_child(t)
 
 func acha(o: Vector3, d: Vector3) -> int: # quadra do prédio que a linha de visão toca primeiro

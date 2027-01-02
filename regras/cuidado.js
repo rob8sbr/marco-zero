@@ -6,7 +6,7 @@ var MODERNOS = 'escola liceu hospital clinica maternidade regional delegacia qua
 // Valor do terreno, de 0 a 1: água, rua, igreja e prédios públicos por perto, e a renda de quem mora ali
 var VLOTE = new Map();
 function valorLote(b) { const g = VLOTE.get(b.id); if (g && g[0] === S.tick) return g[1]; let v = 0, n = 0, fe = 0, via = 0; around(b.i, 6, j => { const o = S.B[S.b[j]]; if (o && o.i === j && PUB[o.k] && !o.ob && !o.h) { n++; if (FE.includes(o.k)) fe = 1; } }); around(b.i, 2, j => { via = Math.max(via, S.road[j]); });
-  let ag = 0; try { ag = aguaCasa(b.i) ? 1 : 0; } catch (e) {} v = .20 * ag + .12 * fe + Math.min(.24, n * .045) + (via > 3 ? .14 : via > 2 ? .08 : 0) + pertoAve(b.i) + .30 * (b.k === 'casa' ? rendaDe(b) : b.rd ?? 1) / 2; v = Math.max(0, Math.min(1, v)); if (VLOTE.size > 9000) VLOTE.clear(); VLOTE.set(b.id, [S.tick, v]); return v; }
+  let ag = 0; try { ag = aguaCasa(b.i) ? 1 : 0; } catch (e) {} v = .20 * ag + .12 * fe + Math.min(.24, n * .045) + (via > 3 ? .14 : via > 2 ? .08 : 0) + pertoAve(b.i) + pertoArb(b.i) + .30 * (b.k === 'casa' ? rendaDe(b) : b.rd ?? 1) / 2; v = Math.max(0, Math.min(1, v)); if (VLOTE.size > 9000) VLOTE.clear(); VLOTE.set(b.id, [S.tick, v]); return v; }
 function pedeCuidado(b) { return !b.ob && (PUB[b.k] ? !SEMCUIDADO[b.k] : !!b.hs && ['casa', 'venda', 'oficina', 'fabrica'].includes(b.k)); }
 function semCuidado(b) { return (S.tick - Math.max(b.nv ?? 0, PUB[b.k] ? 0 : b.rf ?? 0, b.born)) / 4; } // anos desde a última manutenção
 function desgaste(b) { if (!pedeCuidado(b)) return 0; const a = semCuidado(b); return a < 50 ? 0 : a < 75 ? 1 : 2; }

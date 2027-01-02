@@ -142,6 +142,15 @@ func miniaturas() -> void: # uma foto pequena de cada construção, para a bande
 		await RenderingServer.frame_post_draw; var im := get_viewport().get_texture().get_image(); var al := int(im.get_width() / 1.7); im = im.get_region(Rect2i(0, (im.get_height() - al) / 2, im.get_width(), al)); im.resize(306, 180, Image.INTERPOLATE_LANCZOS); im.save_webp("res://interface/obras/%s.webp" % k, true, 0.86)
 	print("miniaturas: ", P.size())
 
+func fotos_modelos() -> void: # uma foto de cada modelo de casa, loja e oficina, para a galeria. Lista em /tmp/modelos.json: [[nome, uso, ano, nível], ...]
+	luz(Vector3(-0.45, 0.55, 0.75)); env.background_mode = Environment.BG_COLOR; env.background_color = Color("#fbf3dc"); env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color("#c8d6de"); env.ambient_light_energy = 0.75; DirAccess.make_dir_recursive_absolute("res://interface/modelos")
+	var l: Array = JSON.parse_string(FileAccess.get_file_as_string("/tmp/modelos.json")); var chao := MeshInstance3D.new(); add_child(chao); var g := Malha.new(); g.torno("grama", Vector3(0, -0.6, 0), [Vector2(1, 0), Vector2(1, 0.6), Vector2(0, 0.6)], 48, Color(0.75, 0.85, 0.62)); chao.mesh = g.pronta(Materiais.de); var no := MeshInstance3D.new(); add_child(no)
+	for k in l.size():
+		var m := Malha.new(); var q := Familias.de({"k": l[k][1], "id": 7 + k, "i": 11, "y": l[k][2], "l": l[k][3], "ob": 0, "mod": l[k][0]}, Vector2(12, 12)); m.T = Transform3D(Basis(), Vector3(0, 0, q.p / 2)); q.classe.constroi(m, q.d); no.mesh = m.pronta(Materiais.de); var raio := maxf(maxf(q.w, q.p) * 0.62, 5.0)
+		chao.scale = Vector3(raio * 1.12, 1, raio * 1.12); _enquadra(no, raio * 1.12, Vector3(-0.62, 0.50, 0.95).normalized(), q.h); for f in 5: await get_tree().process_frame
+		await RenderingServer.frame_post_draw; var im := get_viewport().get_texture().get_image(); var al := mini(int(im.get_width() / 1.7), im.get_height()); var lg := int(al * 1.7); im = im.get_region(Rect2i((im.get_width() - lg) / 2, (im.get_height() - al) / 2, lg, al)); im.resize(306, 180, Image.INTERPOLATE_LANCZOS); im.save_webp("res://interface/modelos/%d.webp" % k, true, 0.86)
+	print("modelos: ", l.size())
+
 func fotos() -> void: # lista em /tmp/lista.json: [nome, chave, ano, nível, largura, fundo, semente]
 	luz(Vector3(-0.45, 0.6, 0.75)); var L: Array = JSON.parse_string(FileAccess.get_file_as_string("/tmp/lista.json")); var no := Node3D.new(); add_child(no); var g := Malha.new(); g.quad("grama", Vector3(-300, -0.03, 300), Vector3(300, -0.03, 300), Vector3(300, -0.03, -300), Vector3(-300, -0.03, -300), Color(0.75, 0.85, 0.62)); poe(g); DirAccess.make_dir_recursive_absolute("/tmp/pb")
 	for q in L:

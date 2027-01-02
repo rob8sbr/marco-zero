@@ -1,16 +1,19 @@
 extends Node3D
 ## Marco Zero: a partida. Junta as regras (programa ao lado), o mundo e o painel.
-const VERSAO := "0.20"
+const VERSAO := "0.21"
 var regras := Regras.new(); var mapa := Mapa.new(); var cid := Cidade.new(); var amb: Ambiente; var cam: CameraLivre; var ui := Painel.new()
-var tempo_faz := Tempo.new(); var nevoa := Nevoa.new(); var graf := Graficos.new(); var fundo := Fundo.new(); var pedras := Pedras.new(); var coloca := Colocar.new(); var suja_prev := false; var lente_v := ""; var t_lente := 0; var pinado := -1; var som := Som.new(); var obrando := ""; var bichos := Bichos.new(); var vel := 0; var vel_antes := 1; var tempo := 0.0; var espera_passo := false; var sem := 2500.0; var fundada := false; var nome := ""; var ferr := "ver"; var tem_linha := false; var zsub := ""; var ancora := -1; var ini_arr := -1; var ponto := -1; var risca_n := 0; var risca_ult := []; var risca_espera := false; var pini := Vector2.ZERO; var arrasta := false; var esc_i := -1; var em_jogo := false; var passa := false; var salva_como := ""; var depois := Callable(); var ultimo_auto := 0; var estilos := {}; var menu: Control; var carga_t := ""; var escolha := {}; var medindo := false; var over := ""; var rel: Label; var regua: HSlider; var teste := false; var ultimo := {}; var suja_capa := false; var pan := Vector2.ZERO; var pan_on := false; var dir_salvos := "user://salvos"; var vida := Vida.new(); var vivo := true; var base_sombra := 130.0
+var tempo_faz := Tempo.new(); var nevoa := Nevoa.new(); var graf := Graficos.new(); var fundo := Fundo.new(); var pedras := Pedras.new(); var coloca := Colocar.new(); var suja_prev := false; var lente_v := ""; var t_lente := 0; var pinado := -1; var som := Som.new(); var galeria := Galeria.new(); var obrando := ""; var bichos := Bichos.new(); var vel := 0; var vel_antes := 1; var tempo := 0.0; var espera_passo := false; var sem := 2500.0; var fundada := false; var nome := ""; var ferr := "ver"; var tem_linha := false; var zsub := ""; var ancora := -1; var ini_arr := -1; var ponto := -1; var risca_n := 0; var risca_ult := []; var risca_espera := false; var pini := Vector2.ZERO; var arrasta := false; var esc_i := -1; var em_jogo := false; var passa := false; var salva_como := ""; var depois := Callable(); var ultimo_auto := 0; var estilos := {}; var menu: Control; var carga_t := ""; var escolha := {}; var medindo := false; var over := ""; var rel: Label; var regua: HSlider; var teste := false; var ultimo := {}; var suja_capa := false; var pan := Vector2.ZERO; var pan_on := false; var dir_salvos := "user://salvos"; var vida := Vida.new(); var vivo := true; var base_sombra := 130.0
 
 func _ready() -> void:
 	get_tree().auto_accept_quit = false; DirAccess.make_dir_recursive_absolute(dir_salvos); amb = Ambiente.new(); amb.simples = true; add_child(amb); amb.env.fog_density = 0.0002; cam = CameraLivre.new(); cam.no_mapa = true; add_child(cam); cam.far = 5200.0; cam.near = 0.2; cam.current = true; cam.livre = false; add_child(mapa); add_child(cid); cid.mapa = mapa; vida.cid = cid; add_child(vida); bichos.cid = cid; add_child(bichos); fundo.cid = cid; pedras.cid = cid; add_child(pedras); add_child(fundo); coloca.jogo = self; add_child(coloca); add_child(ui); add_child(regras); sol()
-	som.jogo = self; cid.bandos.luta.som = func(n: String, p: Vector3, db: float) -> void: if p.distance_to(cam._a) < (640.0 if n == "canhao" else 320.0): som.solta(n, p, db)
+	galeria.jogo = self; add_child(galeria); som.jogo = self; cid.bandos.luta.som = func(n: String, p: Vector3, db: float) -> void: if p.distance_to(cam._a) < (640.0 if n == "canhao" else 320.0): som.solta(n, p, db)
 	ui.cor_mini = _cor_mini; ui.vista_mini = _vista_mini; ui.mapa_zona = _ve_zona; ui.tocou.connect(_tocou); ui.pediu.connect(_pediu); cam.clicou.connect(_clicou); cam.cancelou.connect(cancela); regras.chegou.connect(_chegou); graf.jogo = self; add_child(graf); graf.padrao(); le_opcoes(); add_child(som); tempo_faz.jogo = self; add_child(tempo_faz); nevoa.jogo = self; add_child(nevoa); monta_vista(); _mudo(som.mudo); graf.aplica(); get_window().size_changed.connect(graf.aplica)
 	get_viewport().disable_3d = true; tela_menu()
 	if not regras.abre(): ui.pergunta("O jogo não encontrou as regras", regras.erro, [["Sair", func(): get_tree().quit()]])
 	var a := OS.get_cmdline_user_args(); if a.size() and a[0] == "jogo": teste = true; roteiro(a.slice(1))
+	elif ver_abre: abertura()
+var ver_abre := true # animação de abertura ao iniciar
+func abertura() -> void: if Abertura.existe(): som.do_inicio(); add_child(Abertura.new())
 
 func sol() -> void: # sombra leve e aproximada, por decisão do João
 	var s := amb.sol; s.light_specular = 0.3; s.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; s.directional_shadow_split_1 = 0.28; s.shadow_blur = 2.2; s.light_angular_distance = 0.0; s.directional_shadow_blend_splits = false; s.shadow_normal_bias = 2.0; s.shadow_bias = 0.12
@@ -21,6 +24,7 @@ func _chegou(m: Dictionary) -> void:
 	match m.t:
 		"pronto": manda({"c": "estilos"})
 		"estilos": estilos = m
+		"galeria": galeria.chegou(m)
 		"mundo": _mundo(m)
 		"estado": _estado(m)
 		"painel": ui.mostra_lado(m)
@@ -289,7 +293,7 @@ func tela_menu() -> void:
 	if s.size(): L.append(["v1", "Continuar", func(): abre(s[0]), "%s, %d" % [s[0].nome, s[0].ano]])
 	L.append(["novo", "Nova cidade", tela_nova, ""])
 	if s.size(): L.append(["abrir", "Abrir partida", func(): tela_abrir(s), ""])
-	L.append(["ajuda", "Como jogar", ajuda, ""]); L.append(["graficos", "Gráficos", tela_graficos, ""]); L.append(["som", "Som", tela_som, ""]); L.append(["bairro", "Bairro de teste", func(): guarda_e(func(): get_tree().change_scene_to_file("res://principal.tscn")), ""]); L.append(["sair", "Sair", func(): get_tree().quit(), ""])
+	L.append(["ver", "Galeria de construções", func(): galeria.abre(), ""]); L.append(["ajuda", "Como jogar", ajuda, ""]); L.append(["graficos", "Gráficos", tela_graficos, ""]); L.append(["som", "Som", tela_som, ""]); L.append(["bairro", "Bairro de teste", func(): guarda_e(func(): get_tree().change_scene_to_file("res://principal.tscn")), ""]); L.append(["sair", "Sair", func(): get_tree().quit(), ""])
 	for q in L:
 		var pr: bool = q == L[0]; var b := Painel.bot_ico(q[0], "", q[2], Vector2(400, 62 if q[3] != "" else 50), false, Painel.OURO if pr else "placa", 24.0); v.add_child(b); var c := Painel.coluna(-3); c.alignment = BoxContainer.ALIGNMENT_CENTER; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.get_child(0).add_child(c); var co := Painel.TINTA if pr else Painel.CLARO; c.add_child(Painel.rot(q[1], 19, co)); b.get_meta("im").modulate = co
 		if q[3] != "": c.add_child(Painel.rot(q[3], 14, Color(co, 0.8)))
@@ -309,7 +313,7 @@ func ajuda() -> void:
 		"\u0001Ouça o povo.\u0002 “O povo pede” diz o que falta. As lentes, acima do minimapa, mostram onde. Z mostra ou esconde as zonas.",
 		"\u0001Melhore a praça.\u0002 Toque no nome da cidade. Cada praça nova abre uma época e novas construções.",
 		"\u0001Câmera.\u0002 Arraste para mover, botão direito para girar, roda para aproximar. WASD, Q e E também servem. Espaço pausa."])), [["Entendi", func(): ui.fecha_janela()]])
-func tela_graficos() -> void: var v := folha(true, 470); v.add_theme_constant_override("separation", 8); v.add_child(Painel.rot("Gráficos", 32)); graf.controles(v); v.add_child(Painel.texto("Dentro da partida, em Menu, Gráficos, o jogo também acha o melhor nível sozinho.", 13)); var vo := Painel.bot("Voltar", tela_menu); vo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; v.add_child(vo)
+func tela_graficos() -> void: var v := folha(true, 470); v.add_theme_constant_override("separation", 8); v.add_child(Painel.rot("Gráficos", 32)); graf.controles(v); var la := Painel.linha(10); v.add_child(la); var ba := Painel.bot("Abertura ao iniciar: " + ("sim" if ver_abre else "não"), func(): ver_abre = not ver_abre; grava_opcoes(); tela_graficos()); ba.size_flags_horizontal = Control.SIZE_EXPAND_FILL; la.add_child(ba); la.add_child(Painel.bot("Ver a abertura", abertura)); v.add_child(Painel.texto("Dentro da partida, em Menu, Gráficos, o jogo também acha o melhor nível sozinho.", 13)); var vo := Painel.bot("Voltar", tela_menu); vo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; v.add_child(vo)
 func tela_som() -> void: var v := folha(true, 460); v.add_theme_constant_override("separation", 12); v.add_child(Painel.rot("Som", 32)); som_controles(v); v.add_child(Painel.texto("A tecla M liga e desliga tudo.", 14)); var vo := Painel.bot("Voltar", tela_menu); vo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; v.add_child(vo)
 var bot_mudo := []
 func _mudo(x: bool) -> void:
@@ -352,8 +356,8 @@ func monta_vista() -> void:
 	v.add_child(Painel.texto("Arraste move, botão direito gira, roda aproxima. WASD anda, Q e E giram. Espaço pausa; 1, 2 e 3 mudam a velocidade. M tira o som. H esconde o painel. Esc cancela.", 13))
 func _poe_tempo(i: int, C: Array) -> void: tempo_faz.escolhe(i - 1); for k in C.size(): C[k].set_pressed_no_signal(k == i)
 func hora_txt() -> void: rel.text = "%02d:%02d" % [int(amb.hora), int(fmod(amb.hora, 1.0) * 60)]
-func le_opcoes() -> void: var o: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://opcoes.json")) if FileAccess.file_exists("user://opcoes.json") else null; if o is Dictionary: graf.le(o); passa = o.get("passa", false); ver_zona = o.get("zonas", false); som.mudo = o.get("mudo", false); for k in som.vol: som.vol[k] = clampf(float(o.get("vol", {}).get(k, som.vol[k])), 0.0, 1.0)
-func grava_opcoes() -> void: var f := FileAccess.open("user://opcoes.json", FileAccess.WRITE); if f: f.store_string(JSON.stringify({"graf": graf.guarda(), "passa": passa, "zonas": ver_zona, "mudo": som.mudo, "vol": som.vol}))
+func le_opcoes() -> void: var o: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://opcoes.json")) if FileAccess.file_exists("user://opcoes.json") else null; if o is Dictionary: graf.le(o); passa = o.get("passa", false); ver_abre = o.get("abre", true); ver_zona = o.get("zonas", false); som.mudo = o.get("mudo", false); for k in som.vol: som.vol[k] = clampf(float(o.get("vol", {}).get(k, som.vol[k])), 0.0, 1.0)
+func grava_opcoes() -> void: var f := FileAccess.open("user://opcoes.json", FileAccess.WRITE); if f: f.store_string(JSON.stringify({"graf": graf.guarda(), "passa": passa, "abre": ver_abre, "zonas": ver_zona, "mudo": som.mudo, "vol": som.vol}))
 
 func pasta() -> String: var p := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES).path_join("Marco Zero"); return p if DirAccess.make_dir_recursive_absolute(p) == OK else OS.get_user_data_dir()
 func foto() -> void: ui.visible = false; await RenderingServer.frame_post_draw; await RenderingServer.frame_post_draw; var p := pasta().path_join("foto_%s.png" % Time.get_datetime_string_from_system().replace(":", "-")); get_viewport().get_texture().get_image().save_png(p); ui.visible = true; ui.diz("Foto salva em " + p, 5.0)
@@ -442,6 +446,18 @@ func roteiro(a: Array) -> void:
 				print("    barcos: ", bichos.barcos.filter(func(b): return not b.gr).map(func(b): return [b.t, b.get("pesca", false), int(bichos.pesq.map(func(q): return b.p.distance_to(q)).min()) if bichos.pesq.size() else -1]))
 			"seq": # quadros seguidos, para medir movimento: seq:nome:quantos (use com --fixed-fps)
 				for k in int(c[2]): await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/s_%s_%02d.png" % [onde, c[1], k])
+			"abertura": # abertura:segundos
+				var ab := Abertura.new(); add_child(ab); await get_tree().process_frame
+				while ab.video.stream_position < float(c[1]): await get_tree().process_frame
+				await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/j_ab%s.png" % [onde, c[1]]); ab.sai(); await get_tree().create_timer(1.2).timeout
+			"filme": await load("res://ferramentas/filme/grava.gd").new().grava(self, c)
+			"galeria": # galeria:assunto ou galeria:assunto:posição:nível
+				if galeria.dados.is_empty(): galeria.abre()
+				while galeria.dados.is_empty(): await get_tree().process_frame
+				galeria.grupo = c[1]; galeria.tela()
+				if c.size() > 3: galeria.mostra(galeria._lista()[int(c[2])]); galeria.nivel = int(c[3]); galeria._ficha()
+				for k in 12: await get_tree().process_frame
+				await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/j_%s.png" % [onde, c[-1]])
 			"foto":
 				for k in 8: await get_tree().process_frame
 				var lim := Time.get_ticks_msec(); get_viewport().disable_3d = em_jogo # não gasta tempo desenhando enquanto monta

@@ -120,10 +120,10 @@ João gostou dos gráficos e apontou problemas de interface e de terreno. Feito:
 - **Passeio público** tem desenho próprio: gradil, portão, coreto, lago com ponte, palmeiras.
 - **Lampião a óleo** de madeira e **poste a gás** de ferro são diferentes.
 
-### Depois
-Faixa de grama entre calçada e rua nas arborizadas.
+### Ruas arborizadas, galeria, abertura e instalador (1º de janeiro de 2027, 0.21)
+João: "Segue com tudo". Faixa de grama entre a pista e a calçada nas ruas arborizadas; galeria com todas as construções em 3D; animação de abertura de 1500 a 2030; instalador para Windows e Mac.
+Árvores de avenida e de calçada nunca são amarelas: "Variar na mata ok, mas nas avenidas queria que fossem verdes". E "o ideal é que seja uma árvore ornamental, podada", com sorteio do formato por rua.
 
 ## O que falta em relação ao plano
-- Do jogo original: animação de abertura e galeria de construções.
-- Etapa 6: instalador, cidades na nuvem, atualizações e certificado da Apple (só se for distribuir).
+- Etapa 6: cidades na nuvem, atualizações e certificado da Apple (só se for distribuir).
 - Provas nos computadores: RTX 3080 (nunca aberto no Windows), M5, e uma partida longa jogada por João.

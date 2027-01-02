@@ -42,3 +42,7 @@
 - Contra ataque sai toda a tropa pronta, sem limite, por decisão do João. Soldado treinado custa treino, soldo, comida e um braço a menos: não tire nenhum dos quatro. Regras em `regras/tropa.js`, teste `testes/tropa.js`; desenho em `jogo/bandos.gd` e `jogo/luta.gd`, sem sangue.
 - Batalha no mar: desenho em `jogo/naval.gd`, resultado em `vidaMar()` (navio) e `bombardeia()` (forte, em `regras/tropa.js`; avaria em `b.av`). Teste: `testes/forte.js`. Evolução da torre em `MOD` a `MOD5`, com `saltoM()`. Teste dos dois: `testes/mar.js`.
 - Viaduto de avenida: regras em `regras/viaduto.js`, desenho em `jogo/elevado.gd`, teste `testes/viaduto.js`. Embaixo dele a rua continua igual: quem mexer nas pistas da avenida confere a largura das faixas de acesso.
+- Árvore de avenida e de calçada é ornamental, podada e verde (`Arvore.podada()`), com um formato sorteado por rua, por decisão do João. Ipê só na mata.
+- Galeria em `jogo/galeria.gd`; modelo novo em `casas.js` exige refazer `interface/modelos/` (cena `fotos_modelos` do estúdio).
+- Filme de abertura: `ferramentas/filme/faz.sh` grava de novo (mais de uma hora sem placa de vídeo). `ANOS` em `abertura.gd` e em `grava.gd` têm de ser iguais.
+- Instaladores em `ferramentas/instalador`, feitos por `gera.sh`; não há como abri-los aqui, só conferir o conteúdo.

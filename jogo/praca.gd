@@ -92,7 +92,7 @@ static func _bola(m: Malha, s: Malha.Sup, o: Vector3, t: Vector3, c: Color, r: R
 
 # ---------------------------------------------------------------- peças
 static func _arv(no: Node3D, arv: Array, v: int, p: Vector3, e: float, g: float) -> void:
-	for q in [[0, 0.0, 190.0], [1, 190.0, 0.0]]: var t := MeshInstance3D.new(); t.mesh = arv[v % arv.size()][q[0]]; t.visibility_range_begin = q[1]; t.visibility_range_end = q[2]; t.position = p - Vector3(0, 0.05, 0); t.scale = Vector3.ONE * e; t.rotation.y = g; no.add_child(t)
+	for q in [[0, 0.0, 190.0], [1, 190.0, 0.0]]: var t := MeshInstance3D.new(); t.mesh = arv[v % 8][q[0]]; t.visibility_range_begin = q[1]; t.visibility_range_end = q[2]; t.position = p - Vector3(0, 0.05, 0); t.scale = Vector3.ONE * e; t.rotation.y = g; no.add_child(t)
 static func _pedra(m: Malha, o: Vector3, t: float, s: int) -> void: m.torno("rocha", o, [Vector2(t * 0.8, -0.2), Vector2(t, t * 0.35), Vector2(t * 0.62, t * 0.85), Vector2(0, t)], 5 + s % 3, Color(2.0, 1.95, 1.9))
 static func _terra(m: Malha, o: Vector3, R: float, h: float) -> void: m.torno("terra", o, [Vector2(R, -0.15), Vector2(R * 0.82, h * 0.32), Vector2(R * 0.5, h * 0.78), Vector2(R * 0.22, h), Vector2(0, h)], 20, Color(1.0, 0.92, 0.84))
 static func _marco(m: Malha, c: Vector3, dy: float) -> void: # o marco de pedra

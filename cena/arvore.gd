@@ -8,9 +8,26 @@ const ESPECIES := {
 	"ipe": {folha = "folha_ipe", tronco = "tronco_claro", alt = 3.6, copa = Vector3(3.5, 2.9, 3.5), raio = 0.21, blocos = 19, ramo = 1.15, folhas = 46, tam = 0.72, casca = 0.6},
 }
 
+## Árvores ornamentais de rua, sempre verdes, de tronco limpo e copa aparada: altura do tronco, meia copa e quão quadrada ela é (2 = redonda)
+const PODA := {"poda_bola": [2.35, Vector3(1.35, 1.28, 1.35), 2.0], "poda_sol": [2.75, Vector3(1.85, 0.78, 1.85), 2.5], "poda_cubo": [2.45, Vector3(1.22, 1.12, 1.22), 7.0]}
+static func podada(m: Malha, esp: String, sem: int, detalhe: float) -> void:
+	var e: Array = PODA[esp]; var r := RandomNumberGenerator.new(); r.seed = sem * 613 + 11; var z := r.randf_range(0.95, 1.06); var alt: float = e[0] * z; var C: Vector3 = (e[1] as Vector3) * z; var p: float = e[2]; var fase := r.randf(); var longe := detalhe < 0.2; var centro := Vector3(0, alt + C.y * 0.86, 0); var n := 5 if longe else 9
+	m.tubo("tronco", [Vector3(0, -0.15, 0), Vector3(0, 0.12, 0), Vector3(0.02, alt * 0.55, 0.01), Vector3(0, alt, 0), centro], [0.17, 0.115, 0.092, 0.085, 0.04], n, [Color(0, fase, 1, 0), Color(0, fase, 1, 0), Color(0.01, fase, 1, 0), Color(0.03, fase, 0.8, 0), Color(0.05, fase, 0.4, 0)])
+	if not longe: for k in 5: var a := k * TAU / 5 + 0.4; galho(m, "tronco", Vector3(0, alt - 0.12, 0), centro + Vector3(cos(a) * C.x * 0.6, -C.y * 0.3, sin(a) * C.z * 0.6), 0.045, 0.018, r, fase, 0.03, 0.05, 4)
+	var s := m._s("folha_miuda"); var area := C.x * C.z + C.x * C.y * 2.0
+	for cam in [[0.74, 0.34, 0.5], [0.95, 1.0, 1.0]]: # por dentro, folhas escuras que fecham a copa; por fora, a superfície aparada
+		var nq := int(area * (17 if longe else 74) * (cam[2] as float)); var t0 := 0.95 if longe else 0.52
+		for k in nq:
+			var y := 1.0 - 2.0 * (k + 0.5) / nq; var rr := sqrt(1.0 - y * y); var a := k * 2.39996 + r.randf() * 0.2; var d := Vector3(cos(a) * rr, y, sin(a) * rr); var q := d * pow(pow(absf(d.x), p) + pow(absf(d.y), p) + pow(absf(d.z), p), -1.0 / p)
+			var nn := (Vector3(signf(q.x) * pow(absf(q.x), p - 1.0), signf(q.y) * pow(absf(q.y), p - 1.0), signf(q.z) * pow(absf(q.z), p - 1.0)) / C).normalized(); var o: Vector3 = centro + q * C * ((cam[0] as float) + r.randf_range(-0.02, 0.02)); var lado := nn.cross(Vector3(r.randfn(), r.randfn(), r.randfn())).normalized(); var cr := (nn.cross(lado) + nn * r.randf_range(0.05, 0.42)).normalized(); var t := t0 * r.randf_range(0.8, 1.2)
+			var c := Color(0.05, fposmod(fase + r.randf() * 0.5, 1.0), clampf((0.66 + 0.34 * nn.y) * cam[1] + r.randf_range(-0.06, 0.06), 0.1, 1.0), 1.0); var tg := m.T.basis * lado; var k0 := s.v.size(); var ns := (nn + Vector3(0, 0.15, 0)).normalized()
+			for v in [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]: s.v.append(m.T * (o + cr * v[1] * t + lado * v[0] * t)); s.n.append((m.T.basis * ns).normalized()); s.c.append(c); s.t.append_array([tg.x, tg.y, tg.z, 1.0]); s.uv.append(Vector2(v[0] + 0.5, 0.5 - v[1]))
+			s.i.append_array([k0, k0 + 3, k0 + 2, k0, k0 + 2, k0 + 1])
+
 ## detalhe: 1 de perto, 0.3 de longe, 0.1 para a mata do horizonte (só tronco e copa)
 static func constroi(m: Malha, esp: String, sem: int, detalhe := 1.0) -> void:
 	if esp == "palmeira": palmeira(m, sem, detalhe); return
+	if PODA.has(esp): podada(m, esp, sem, detalhe); return
 	if detalhe < 0.2: simples(m, esp, sem); return
 	var e: Dictionary = ESPECIES[esp]; var r := RandomNumberGenerator.new(); r.seed = sem * 977 + 5; var esc := r.randf_range(0.88, 1.14); var alt: float = e.alt * esc; var copa: Vector3 = e.copa * esc; var R: float = e.raio * esc
 	var fase := r.randf(); var tor := Vector3(r.randf_range(-0.3, 0.3), 0, r.randf_range(-0.3, 0.3)); var pt := []; var ra := []; var co := []
